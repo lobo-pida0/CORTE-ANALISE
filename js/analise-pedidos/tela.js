@@ -201,7 +201,7 @@ function renderizarAnalisePedidos() {
         return;
     }
     const aviso = R.locaisSemEtapa.length && ehAdminAP() ? `<div class="ap-alerta"><i class="fas fa-triangle-exclamation"></i> ${R.locaisSemEtapa.length} local(is) da BASE OCUPAÇÃO sem etapa cadastrada (contam como posição 0, gastos por último): ${escHtml(R.locaisSemEtapa.slice(0, 6).join(', '))}${R.locaisSemEtapa.length > 6 ? '…' : ''} — ajuste em <a href="#" data-ir-visao="config">CONFIGURAÇÃO</a>.</div>` : '';
-    const html = { painel: htmlPainelAP, alocacao: htmlAlocacaoAP, faltas: htmlFaltasAP, ops: htmlOPsAP, consulta: htmlConsultaAP, comparacao: htmlComparacaoAP, fechados: htmlFechadosAP }[estadoAP.visao] || htmlPainelAP;
+    const html = { painel: htmlPainelAP, alocacao: htmlAlocacaoAP, faltas: htmlFaltasAP, ops: htmlOPsAP, consulta: htmlConsultaAP, comparacao: htmlComparacaoAP, fechados: htmlFechadosAP, quase: htmlQuaseAP }[estadoAP.visao] || htmlPainelAP;
     const sim = estadoAP.simulacao;
     const notaModo = modo === 'simulacao'
         ? `<div class="ap-modo-nota simulacao"><i class="fas fa-flask"></i> <strong>Simulação:</strong> o saldo físico (todas as empresas somadas) foi redistribuído entre <strong>todos</strong> os pedidos pendentes pela <strong>Necessidade Fat.</strong> (ou Prev. Fat.; empate pela ordem do ERP), ignorando o "Fecha Físico" do ERP. O que continua faltando vai para as OPs na mesma ordem. ${sim.resumo.skusEstimados ? `${fmtNAP(sim.resumo.skusEstimados)} produto(s) fora do relatório de saldo usaram o Fecha Físico do ERP como estimativa.` : ''} <a href="#" data-ir-visao="comparacao">Ver o que muda em relação ao ERP →</a></div>`
@@ -370,6 +370,42 @@ function htmlFechadosAP(R) {
         ${blocoTabelaAP('fechados', 'PEDIDOS QUE FECHAM 100%', tabelasAP.fechados.cols, mostrar, 'var(--cor-despacho)')}`;
 }
 
+// ---------- QUASE FECHANDO ----------
+// Pedidos a que faltam até N peças (só com o estoque) e ONDE está cada peça que falta (OP, local e etapa).
+function htmlQuaseAP(R) {
+    const sim = modoEfetivoAP() === 'simulacao', max = estadoAP.maxFaltaQuase || 1;
+    const linhas = MotorAnalisePedidos.quaseFechados(estadoAP.pedidosEfetivos || estadoAP.pedidos, R, max);
+    const peds = new Map(); linhas.forEach(x => { if (!peds.has(x.pedido)) peds.set(x.pedido, x); });
+    const ps = [...peds.values()], comOP = new Set(linhas.filter(x => x.onde === 'Em OP').map(x => x.pedido));
+    const todosEmOP = ps.filter(p => linhas.filter(x => x.pedido === p.pedido).every(x => x.onde === 'Em OP'));
+    const dataNec = v => typeof v === 'number' ? fmtDataAP(v) : escHtml(v || '');
+    const corOnde = { 'Em OP': 'var(--cor-despacho)', 'Parte em OP': '#B8862A', 'Sem OP': 'var(--cor-alerta)' };
+    const cols = [
+        { t: 'Faltam no pedido', v: x => x.faltaPedido, f: 'n', num: 1 },
+        { t: 'Pedido', v: x => x.pedido, h: x => linkPedidoAP(x.pedido) }, { t: 'Cliente (Coligador)', v: x => x.cliente }, { t: 'Situação', v: x => x.situacao },
+        { t: 'Nec. Fat.', v: x => x.necFat, h: x => dataNec(x.necFat) }, { t: 'Prev. Fat.', v: x => x.prevFat, f: 'data' }, { t: 'Chegada', v: x => x.chegada, f: 'data' },
+        { t: 'Peças pendentes', v: x => x.pendentePedido, f: 'n', num: 1 }, { t: 'Do estoque', v: x => x.doEstoquePedido, f: 'n', num: 1 },
+        { t: 'Item que falta (ref)', v: x => x.ref }, { t: 'Descrição', v: x => x.desc }, { t: 'Cor', v: x => x.cor }, { t: 'Tam', v: x => x.tam }, { t: 'Falta no item', v: x => x.faltaItem, f: 'n', num: 1 },
+        { t: 'Situação da peça', v: x => x.onde, h: x => `<span class="pill" style="background:${corOnde[x.onde]}; color:white;">${escHtml(x.onde)}</span>` },
+        { t: 'OPs (ciclo-OP-peças)', tTela: 'Onde está a peça — OP · peças · local · etapa', v: x => x.opsUsadas, h: x => x.opsUsadas ? htmlListaOPsAP(x.opsUsadas, x.locaisOps) : '<span class="ap-op-vazio">nenhuma OP cobre — precisa de OP nova ou reposição</span>', cls: 'ap-col-ops' },
+        { t: 'Local das OPs [etapa]', v: x => x.locaisOps, soExcel: true }
+    ];
+    if (sim) cols.push({ t: 'Fecha no ERP?', v: x => x.fechaNoERP ? 'Sim' : 'Não' });
+    cols.push({ t: 'R$ pendente', v: x => x.rsPendente, f: 'rs', num: 1 });
+    registrarTabelaAP('quase', cols, linhas, 'Quase fechando');
+    const opt = [1, 2, 3, 5, 10].map(n => `<option value="${n}"${n === max ? ' selected' : ''}>${n === 1 ? '1 peça' : 'até ' + n + ' peças'}</option>`).join('');
+    return `<div class="ap-filtros" style="align-items:center;">
+            <label>FALTAM <select id="apMaxFaltaQuase">${opt}</select></label>
+            <span class="ap-nota" style="margin:0;">Pedidos a que faltam ${max === 1 ? '1 peça' : 'até ' + max + ' peças'} para fechar 100% só com o ${sim ? 'estoque da simulação (saldo físico pela Necessidade Fat.)' : 'estoque do ERP'}. Uma linha por item que falta, com a OP que vai trazer a peça e onde ela está agora.</span>
+        </div>
+        <div class="ap-cartoes">
+            ${cartaoAP('PEDIDOS QUASE FECHANDO', fmtNAP(ps.length), `${fmtNAP(ps.reduce((s, p) => s + p.faltaPedido, 0))} peça(s) faltando · ${fmtRSAP(ps.reduce((s, p) => s + p.rsPendente, 0))}`, 'var(--cor-fila)')}
+            ${cartaoAP('A PEÇA JÁ ESTÁ EM OP', fmtNAP(todosEmOP.length), 'fecham quando a OP chegar', 'var(--cor-despacho)')}
+            ${cartaoAP('SEM OP PARA A PEÇA', fmtNAP(ps.length - todosEmOP.length), 'precisam de OP nova ou reposição', 'var(--cor-alerta)')}
+        </div>
+        ${blocoTabelaAP('quase', `PEDIDOS QUE FECHAM COM ${max === 1 ? '1 PEÇA' : 'ATÉ ' + max + ' PEÇAS'}`, tabelasAP.quase.cols, linhas, 'var(--cor-fila)')}`;
+}
+
 // ---------- SIMULAÇÃO × ERP ----------
 function htmlComparacaoAP() {
     const s = estadoAP.simulacao; if (!s) return '';
@@ -493,6 +529,7 @@ function ligarEventosAnalisePedidos() {
     const redesenhar = debounce(id => desenharTabelaAP(id), 200);
     raiz.addEventListener('input', e => { if (e.target.classList.contains('ap-busca')) { estadoAP.busca[e.target.dataset.tabela] = e.target.value; redesenhar(e.target.dataset.tabela); } });
     raiz.addEventListener('change', e => {
+        if (e.target.id === 'apMaxFaltaQuase') { estadoAP.maxFaltaQuase = Number(e.target.value) || 1; renderizarAnalisePedidos(); return; }
         if (e.target.id === 'apPosDe' || e.target.id === 'apPosAte') {
             estadoAP.posDe = Number($('apPosDe').value); estadoAP.posAte = Number($('apPosAte').value);
             recalcularAnalisePedidos(); renderizarAnalisePedidos();
