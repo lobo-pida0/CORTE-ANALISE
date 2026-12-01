@@ -434,6 +434,8 @@ async function carregarMovimentacoesKPIDaNuvemParaVisitante() {
         const data = await buscarTodasLinhasSupabase('movimentacoes_kpi');
         registrarLogDebug('log', [`[NUVEM] Busca de movimentações de KPI concluída: ${data ? data.length : 0} itens encontrados.`]);
         salvarMovimentacoesPorSetor(linhasSupabaseParaMovimentacoes(data));
+        // se a pessoa já abriu o KPI antes de os dados chegarem, redesenha (senão a tela fica vazia até trocar de aba)
+        if ($('aba-kpi') && $('aba-kpi').classList.contains('ativa') && typeof renderizarGraficoKPI === 'function') executarSeguro('redesenhar KPI', renderizarGraficoKPI);
     } catch (e) {
         registrarLogDebug('error', ['Falha ao carregar movimentações de KPI da nuvem: ' + e.message]);
     }
@@ -487,7 +489,13 @@ async function marcarVersaoKPINuvem() {
 }
 // Junta todo o carregamento de nuvem do visitante num lugar só — usado tanto
 // na abertura da página quanto na atualização automática periódica.
-async function carregarTudoDaNuvemParaVisitante() {
+// No login ele é chamado por dois caminhos ao mesmo tempo (papel + login): a 2ª chamada espera a 1ª em vez de baixar tudo de novo.
+let carregamentoNuvemEmAndamento = null;
+function carregarTudoDaNuvemParaVisitante() {
+    if (!carregamentoNuvemEmAndamento) carregamentoNuvemEmAndamento = carregarTudoDaNuvemAgora().finally(() => { carregamentoNuvemEmAndamento = null; });
+    return carregamentoNuvemEmAndamento;
+}
+async function carregarTudoDaNuvemAgora() {
     if (!supabaseClient) return;
     const v = await lerVersoesNuvem();   // null = não deu pra conferir → baixa tudo (mais seguro)
     const mudouGeral = !v || v.global !== versaoNuvemBaixada.global;

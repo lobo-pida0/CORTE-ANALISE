@@ -1414,7 +1414,7 @@ body.dark-mode #efCosturaCorpo tr.ef-dia-total td:first-child { box-shadow: inse
 @media print { #areaImpressaoGenerica .prep-outros { max-width: none; white-space: normal; } }
 
 /* Papel "sequencia" no KPI: só o bloco de eficiência da costura (o KPI do corte fica de fora) */
-body.modo-sequencia #aba-kpi > .secao:not(#secaoEficienciaCostura):not(#secaoEficienciaAcabamento) { display: none; }
+body.modo-sequencia:not(.ve-kpi-completo) #aba-kpi > .secao:not(#secaoEficienciaCostura):not(#secaoEficienciaAcabamento) { display: none; }   /* com a liberação individual ve_kpi_completo, vê também o KPI POR SETOR (só consulta) */
 
 /* ===================== 📦 ANÁLISE DE PEDIDOS ===================== */
 .ap-topo { margin-bottom: 14px; }
