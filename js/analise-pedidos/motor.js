@@ -216,6 +216,43 @@ const MotorAnalisePedidos = (() => {
         });
     }
 
+    // =====================================================================
+    // QUASE FECHANDO: pedidos a que faltam até `maxFalta` peças (só com o ESTOQUE) — uma linha por item que falta,
+    // com ONDE está a peça: as OPs alocadas a esse item (ciclo-OP-peças e local [etapa]) ou "sem OP".
+    // =====================================================================
+    function quaseFechados(pedidos, R, maxFalta) {
+        const max = num(maxFalta) || 1;
+        const porPed = new Map();
+        for (const l of pedidos) {
+            const p = txt(l.pedido); if (!p) continue;
+            const k = up(p); let a = porPed.get(k);
+            if (!a) { a = { l, pend: 0, est: 0, erp: 0, rs: 0, itens: [] }; porPed.set(k, a); }
+            a.pend += num(l.pendente); a.est += num(l.fechaFisico); a.rs += num(l.rsPendente);
+            a.erp += l.erpFecha !== undefined ? num(l.erpFecha) : num(l.fechaFisico);
+            if (num(l.faltaEstoque) > 0) a.itens.push(l);
+        }
+        const aloc = new Map(); (R ? R.alocacao : []).forEach(x => aloc.set([up(x.pedido), up(x.ref), up(x.cor), up(x.tam)].join('|'), x));
+        const linhas = [];
+        for (const a of porPed.values()) {
+            const falta = a.pend - a.est;
+            if (!(falta > 0 && falta <= max + 1e-9)) continue;
+            const l0 = a.l;
+            for (const it of a.itens) {
+                const x = aloc.get([up(it.pedido), up(it.ref), up(it.cor), up(it.tam)].join('|'));
+                const naOP = x ? x.alocado : 0, semCobertura = num(it.faltaEstoque) - naOP;
+                linhas.push({
+                    pedido: l0.pedido, cliente: l0.coligador ?? '', situacao: l0.situacao, necFat: l0.necFat ?? '', prevFat: num(l0.prevFat) || '', chegada: num(l0.chegada) || '',
+                    pendentePedido: a.pend, doEstoquePedido: a.est, faltaPedido: falta, fechaNoERP: a.erp >= a.pend - 1e-9, rsPendente: a.rs,
+                    ref: it.ref, desc: it.desc, cor: it.cor, tam: it.tam, produto: it.produto ?? '', faltaItem: num(it.faltaEstoque), naOP, semCobertura,
+                    opsUsadas: x ? x.opsUsadas : '', locaisOps: x ? x.locaisOps : '',
+                    onde: naOP >= num(it.faltaEstoque) - 1e-9 ? 'Em OP' : (naOP > 0 ? 'Parte em OP' : 'Sem OP')
+                });
+            }
+        }
+        const dataNec = l => { const s = txt(l.necFat); return typeof l.necFat === 'number' ? l.necFat : (s ? serialDeDMY(s) : 0); };
+        return ordenarIndices(linhas.length, [[linhas.map(x => x.faltaPedido), 1], [linhas.map(x => dataNec(x) || x.prevFat || 99999), 1], [linhas.map(x => x.pedido), 1]]).map(i => linhas[i]);
+    }
+
     function chave(ref, cor, tam, considerarCor) { return up(ref) + '|' + (considerarCor ? up(cor) : '*') + '|' + up(tam); }
 
     // =====================================================================
@@ -495,6 +532,6 @@ const MotorAnalisePedidos = (() => {
         };
     }
 
-    return { calcular, consultarPedido, simularEstoque, situacaoPedidos, CONFIG_PADRAO, NOMES_POSICAO, serialDeData, dataDeSerial, num, listaDe, _cmpExcel: cmpExcel };
+    return { calcular, consultarPedido, simularEstoque, situacaoPedidos, quaseFechados, CONFIG_PADRAO, NOMES_POSICAO, serialDeData, dataDeSerial, num, listaDe, _cmpExcel: cmpExcel };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = MotorAnalisePedidos;
