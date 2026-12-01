@@ -810,6 +810,14 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
     Object.assign(window, guardadas); supabaseClient = velho; return r;
   }), [['OPs', 'Grade', 'TodosPedidos', 'MovimentacoesKPI'], [], ['MovimentacoesKPI'], ['OPs', 'Grade', 'TodosPedidos', 'MovimentacoesKPI'], []]);
 
+  igual('KPI: papel sequencia vê só a eficiência; com a liberação ve_kpi_completo vê também o KPI POR SETOR', await p.evaluate(() => {
+    const vel = [papelUsuarioAtual, veKpiCompletoAtual], blocos = () => [...document.querySelectorAll('#aba-kpi > .secao')].filter(e => getComputedStyle(e).display !== 'none').length;
+    document.body.classList.remove('modo-visitante', 'modo-usuario'); papelUsuarioAtual = 'sequencia'; sessaoAdminAtual = sessaoAdminAtual || {};
+    const r = [];
+    for (const lib of [false, true]) { veKpiCompletoAtual = lib; document.body.classList.toggle('modo-sequencia', true); document.body.classList.toggle('ve-kpi-completo', lib); r.push(blocos()); }
+    [papelUsuarioAtual, veKpiCompletoAtual] = vel; document.body.classList.remove('modo-sequencia', 've-kpi-completo'); return r;
+  }), [2, 3]);
+
   // ---------- 10d. Login obrigatório e papel TV ----------
   {
     const p2 = await b.newPage({ viewport: { width: 1400, height: 1000 } });

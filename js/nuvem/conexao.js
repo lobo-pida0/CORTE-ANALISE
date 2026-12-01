@@ -27,6 +27,7 @@ registrarLogDebug('log', ['[NUVEM v2] window.supabase = ' + (typeof window.supab
 let sessaoAdminAtual = null; // guarda a sessão do usuário logado (null = visitante)
 let papelUsuarioAtual = null; // 'admin', 'usuario', 'sequencia' ou 'tv' — só tem valor quando sessaoAdminAtual existe
 let veAnalisePedidosAtual = false; // liberação individual (coluna ve_analise_pedidos em papeis_usuario) — admin sempre vê
+let veKpiCompletoAtual = false;    // liberação individual (coluna ve_kpi_completo): o papel 'sequencia' vê também o KPI POR SETOR (corte)
 
 // Converte uma OP do formato usado no sistema (bancoDadosOPs) pro formato de
 // colunas da tabela "ops" no Supabase (snake_case)
@@ -90,7 +91,7 @@ async function verificarSessaoSupabase() {
 // Antes virava admin — qualquer conta nova ganhava acesso total.
 const PAPEIS_CONHECIDOS = ['admin', 'usuario', 'sequencia', 'tv'];
 async function verificarPapelUsuario() {
-    papelUsuarioAtual = null; veAnalisePedidosAtual = false;
+    papelUsuarioAtual = null; veAnalisePedidosAtual = false; veKpiCompletoAtual = false;
     if (!sessaoAdminAtual || !supabaseClient) return;
     try {
         const email = sessaoAdminAtual.user.email;
@@ -98,6 +99,7 @@ async function verificarPapelUsuario() {
         if (error) throw error;
         papelUsuarioAtual = data && PAPEIS_CONHECIDOS.includes(data.papel) ? data.papel : 'tv';
         veAnalisePedidosAtual = papelUsuarioAtual === 'admin' || !!(data && data.ve_analise_pedidos);
+        veKpiCompletoAtual = !!(data && data.ve_kpi_completo);
         if (!data) registrarLogDebug('log', [`A conta ${email} não está cadastrada em papeis_usuario — entrou só com acesso ao modo TV.`]);
     } catch (e) {
         registrarLogDebug('error', ['Não consegui checar o papel do usuário, liberando só o modo TV: ' + e.message]);
@@ -116,6 +118,7 @@ function atualizarIndicadorLogin() {
     if (!txt) return;
     document.body.classList.toggle('modo-usuario', papelUsuarioAtual === 'usuario');
     document.body.classList.toggle('modo-sequencia', papelUsuarioAtual === 'sequencia');
+    document.body.classList.toggle('ve-kpi-completo', veKpiCompletoAtual);
     if (sessaoAdminAtual) {
         const nome = sessaoAdminAtual.user.email.split('@')[0].toUpperCase();
         txt.innerText = papelUsuarioAtual === 'usuario' ? `${nome} (USUÁRIO)` : (papelUsuarioAtual === 'sequencia' ? `${nome} (SEQUÊNCIA)` : (papelUsuarioAtual === 'tv' ? `${nome} (TV)` : nome));
