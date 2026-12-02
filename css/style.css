@@ -1479,3 +1479,7 @@ body.modo-sequencia:not(.ve-kpi-completo) #aba-kpi > .secao:not(#secaoEficiencia
 .ap-modo-nota.simulacao { border-left-color: var(--cor-despacho); }
 .ap-chip { border: 1px solid var(--borda-cor); background: var(--bg-painel); color: var(--texto-cor); border-radius: 16px; padding: 6px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
 .ap-chip.ativo { background: var(--cor-despacho); border-color: var(--cor-despacho); color: white; }
+.ap-secao > .secao-header { flex-wrap: wrap; gap: 6px 14px; }
+.ap-somas { display: inline-flex; flex-wrap: wrap; gap: 4px 14px; margin-right: 14px; font-family: inherit; font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; opacity: 0.95; }
+.ap-soma strong { font-size: 14px; font-weight: 800; }
+.ap-cont-linhas { white-space: nowrap; }
