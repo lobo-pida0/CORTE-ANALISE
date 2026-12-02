@@ -47,6 +47,19 @@ function blocoTabelaAP(id, titulo, cols, linhas, cor) {
         <div class="secao-corpo ap-tabela-wrap" id="apTab-${id}"></div>
     </div>`;
 }
+// Soma das colunas marcadas com `soma` (true, ou uma função que devolve a chave pra somar UMA vez por chave — ex.: R$
+// do pedido numa tabela com uma linha por item). Mostrada no cabeçalho e acompanha a busca.
+function htmlSomasAP(cols, linhas) {
+    const partes = cols.filter(c => c.soma).map(c => {
+        const vistos = new Set(); let total = 0;
+        for (const r of linhas) {
+            if (typeof c.soma === 'function') { const k = String(c.soma(r)); if (vistos.has(k)) continue; vistos.add(k); }
+            const v = Number(c.v(r)); if (isFinite(v)) total += v;
+        }
+        return `<span class="ap-soma">${escHtml(c.tTela || c.t)}: <strong>${c.f === 'rs' ? fmtRSAP(total) : fmtNAP(total, c.f === 'n1' ? 1 : 0)}</strong></span>`;
+    });
+    return partes.length ? `<span class="ap-somas">${partes.join('')}</span>` : '';
+}
 const tabelasAP = {};   // id → { cols, linhas, nome }
 function registrarTabelaAP(id, cols, linhas, nome) { tabelasAP[id] = { cols, linhas, nome }; }
 function desenharTabelaAP(id) {
@@ -57,7 +70,8 @@ function desenharTabelaAP(id) {
         <tbody>${mostra.length ? mostra.map(r => `<tr>${vis.map(c => `<td${cl(c)}>${celulaAP(c, r)}</td>`).join('')}</tr>`).join('')
             : `<tr><td colspan="${vis.length}" class="tabela-vazia">Nada encontrado.</td></tr>`}</tbody></table>
         ${f.length > mostra.length ? `<div class="ap-aviso-limite">Mostrando ${fmtNAP(mostra.length)} de ${fmtNAP(f.length)} linhas — use a busca para achar o que precisa, ou BAIXAR EXCEL para ver todas.</div>` : ''}`;
-    const cont = $('apCont-' + id); if (cont) cont.textContent = (f.length === t.linhas.length ? fmtNAP(f.length) : `${fmtNAP(f.length)} de ${fmtNAP(t.linhas.length)}`) + ' linhas';
+    const cont = $('apCont-' + id);
+    if (cont) cont.innerHTML = htmlSomasAP(t.cols, f) + `<span class="ap-cont-linhas">${f.length === t.linhas.length ? fmtNAP(f.length) : `${fmtNAP(f.length)} de ${fmtNAP(t.linhas.length)}`} linhas</span>`;
 }
 function baixarExcelTabelaAP(id) {
     const t = tabelasAP[id]; if (!t || !exigirBibliotecaExcel()) return;
@@ -216,9 +230,9 @@ function htmlPainelAP(R) {
         { t: 'Pedido', v: r => r.pedido, h: r => linkPedidoAP(r.pedido) }, { t: 'Cliente (Coligador)', v: r => r.cliente }, { t: 'Situação', v: r => r.situacao },
         { t: 'Prior', v: r => r.prior, num: 1 }, { t: 'Chegada', v: r => r.chegada, f: 'data' }, { t: 'Nec. Fat. (ou Prev.)', v: r => r.prev, f: 'data' },
         { t: 'Dias atraso', v: r => r.dias, f: 'n', num: 1 }, { t: 'Faixa', v: r => r.faixa }, { t: 'Peças pendentes', v: r => r.pendentes, f: 'n', num: 1 },
-        { t: 'Fecha físico', v: r => r.fechaFisico, f: 'n', num: 1 }, { t: '% atendido', v: r => r.pctAtendido, f: 'pct', num: 1 }, { t: 'Peças em falta', v: r => r.falta, f: 'n', num: 1 },
-        { t: 'R$ total do pedido', v: r => r.rsTotal, f: 'rs', num: 1 }, { t: 'Restrição faturamento', v: r => r.restricao, cls: 'ap-col-texto' }, { t: 'Peças cobertas por OP', v: r => r.cobertoOP, f: 'n', num: 1 },
-        { t: '% fecha c/ OPs', v: r => r.pctComOPs, f: 'pct', num: 1 }, { t: 'Status OPs', v: r => r.statusOPs, h: r => pillAP(r.statusOPs) }, { t: 'R$ em falta', v: r => r.rsFalta, f: 'rs', num: 1 }
+        { t: 'Fecha físico', v: r => r.fechaFisico, f: 'n', num: 1 }, { t: '% atendido', v: r => r.pctAtendido, f: 'pct', num: 1 }, { t: 'Peças em falta', v: r => r.falta, f: 'n', num: 1, soma: 1 },
+        { t: 'R$ total do pedido', v: r => r.rsTotal, f: 'rs', num: 1, soma: 1 }, { t: 'Restrição faturamento', v: r => r.restricao, cls: 'ap-col-texto' }, { t: 'Peças cobertas por OP', v: r => r.cobertoOP, f: 'n', num: 1 },
+        { t: '% fecha c/ OPs', v: r => r.pctComOPs, f: 'pct', num: 1 }, { t: 'Status OPs', v: r => r.statusOPs, h: r => pillAP(r.statusOPs) }, { t: 'R$ em falta', v: r => r.rsFalta, f: 'rs', num: 1, soma: 1 }
     ], R.painel, 'Pedidos atrasados');
     return `<div class="ap-cartoes">
             ${cartaoAP('PEDIDOS NÃO 100% ATENDIDOS', fmtNAP(i.naoAtendidos), 'pendente maior que fecha físico', 'var(--cor-fila)')}
@@ -243,14 +257,14 @@ function htmlAlocacaoAP(R) {
     registrarTabelaAP('alocacao', [
         { t: 'Pedido', v: r => r.pedido, h: r => linkPedidoAP(r.pedido) }, { t: 'Cliente (Coligador)', v: r => r.cliente }, { t: 'Situação', v: r => r.situacao },
         { t: 'Nec. Fat. (ou Prev.)', v: r => r.prev, f: 'data' }, { t: 'Dias atraso', v: r => r.diasAtraso, f: 'n', num: 1 }, { t: 'Referência', v: r => r.ref },
-        { t: 'Descrição do produto', v: r => r.desc }, { t: 'Cor', v: r => r.cor }, { t: 'Tam', v: r => r.tam }, { t: 'Falta', v: r => r.falta, f: 'n', num: 1 },
-        { t: 'Alocado OP', v: r => r.alocado, f: 'n', num: 1 }, { t: 'Descoberto', v: r => r.descoberto, f: 'n', num: 1 }, { t: 'Status', v: r => r.status, h: r => pillAP(r.status) },
+        { t: 'Descrição do produto', v: r => r.desc }, { t: 'Cor', v: r => r.cor }, { t: 'Tam', v: r => r.tam }, { t: 'Falta', v: r => r.falta, f: 'n', num: 1, soma: 1 },
+        { t: 'Alocado OP', v: r => r.alocado, f: 'n', num: 1, soma: 1 }, { t: 'Descoberto', v: r => r.descoberto, f: 'n', num: 1, soma: 1 }, { t: 'Status', v: r => r.status, h: r => pillAP(r.status) },
         { t: 'OPs usadas (ciclo-OP-peças)', tTela: 'OPs usadas — peças · local · etapa', v: r => r.opsUsadas, h: r => htmlListaOPsAP(r.opsUsadas, r.locaisOps), cls: 'ap-col-ops' },
         { t: 'Local das OPs [etapa]', v: r => r.locaisOps, soExcel: true }
     ], R.alocacao, 'Alocação por linha');
     registrarTabelaAP('resumoOP', [
-        { t: 'Ciclo', v: r => r.ciclo }, { t: 'OP', v: r => r.op }, { t: 'Situação OP', v: r => r.situacao }, { t: 'Peças na OP', v: r => r.qtd, f: 'n', num: 1 },
-        { t: 'Alocadas', v: r => r.alocado, f: 'n', num: 1 }, { t: 'Sobra', v: r => r.sobra, f: 'n', num: 1 }, { t: 'Linhas atendidas', v: r => r.linhas, f: 'n', num: 1 }, { t: 'Local', v: r => r.locais, cls: 'ap-col-texto' }
+        { t: 'Ciclo', v: r => r.ciclo }, { t: 'OP', v: r => r.op }, { t: 'Situação OP', v: r => r.situacao }, { t: 'Peças na OP', v: r => r.qtd, f: 'n', num: 1, soma: 1 },
+        { t: 'Alocadas', v: r => r.alocado, f: 'n', num: 1, soma: 1 }, { t: 'Sobra', v: r => r.sobra, f: 'n', num: 1, soma: 1 }, { t: 'Linhas atendidas', v: r => r.linhas, f: 'n', num: 1 }, { t: 'Local', v: r => r.locais, cls: 'ap-col-texto' }
     ], R.resumoOP, 'Resumo por OP');
     return `<div class="ap-cartoes">
             ${cartaoAP('LINHAS DE PEDIDO EM FALTA', fmtNAP(i.linhasEmFalta), fmtNAP(i.pecasEmFalta) + ' peças em falta', 'var(--cor-fila)')}
@@ -269,8 +283,8 @@ function htmlFaltasAP(R) {
     const i = R.indicadoresFaltas;
     registrarTabelaAP('faltas', [
         { t: 'Referência', v: r => r.ref }, { t: 'Descrição', v: r => r.desc }, { t: 'Cor', v: r => r.cor }, { t: 'Tam', v: r => r.tam },
-        { t: 'Falta total', v: r => r.faltaTotal, f: 'n', num: 1 }, { t: 'Peças em OP', v: r => r.pecasOP, f: 'n', num: 1 }, { t: 'Alocado', v: r => r.alocado, f: 'n', num: 1 },
-        { t: 'Falta descoberta', v: r => r.descoberto, f: 'n', num: 1 }, { t: 'Nº pedidos', v: r => r.pedidos, f: 'n', num: 1 }, { t: 'Maior atraso (dias)', v: r => r.maiorAtraso, f: 'n', num: 1 },
+        { t: 'Falta total', v: r => r.faltaTotal, f: 'n', num: 1, soma: 1 }, { t: 'Peças em OP', v: r => r.pecasOP, f: 'n', num: 1 }, { t: 'Alocado', v: r => r.alocado, f: 'n', num: 1 },
+        { t: 'Falta descoberta', v: r => r.descoberto, f: 'n', num: 1, soma: 1 }, { t: 'Nº pedidos', v: r => r.pedidos, f: 'n', num: 1 }, { t: 'Maior atraso (dias)', v: r => r.maiorAtraso, f: 'n', num: 1 },
         { t: 'Situação', v: r => r.situacao, h: r => pillAP(r.situacao) }
     ], R.faltasSemOP, 'Faltas sem OP');
     return `<div class="ap-cartoes">
@@ -286,7 +300,7 @@ function htmlOPsAP(R) {
     registrarTabelaAP('ops', [
         { t: 'Prior.', v: r => r.prioridade, num: 1 }, { t: 'Ciclo', v: r => r.ciclo }, { t: 'OP', v: r => r.op }, { t: 'Situação OP', v: r => r.situacao },
         { t: 'Local', v: r => r.local }, { t: 'Posição', v: r => r.posicao, num: 1 }, { t: 'Ref', v: r => r.ref }, { t: 'Descrição', v: r => r.desc }, { t: 'Cor', v: r => r.cor }, { t: 'Tam', v: r => r.tam },
-        { t: 'Qtd OP', v: r => r.qtd, f: 'n', num: 1 }, { t: 'Alocado p/ pedidos', v: r => r.alocado, f: 'n', num: 1 }, { t: 'Sobra', v: r => r.sobra, f: 'n', num: 1 },
+        { t: 'Qtd OP', v: r => r.qtd, f: 'n', num: 1, soma: 1 }, { t: 'Alocado p/ pedidos', v: r => r.alocado, f: 'n', num: 1, soma: 1 }, { t: 'Sobra', v: r => r.sobra, f: 'n', num: 1 },
         { t: 'Linhas atendidas', v: r => r.linhas, f: 'n', num: 1 }, { t: 'Pedidos atendidos', v: r => r.pedidos, cls: 'ap-col-texto' }, { t: 'Prev. Fat. mais antiga', v: r => r.prevMaisAntiga, f: 'data' },
         { t: 'Dias atraso', v: r => r.diasAtraso, f: 'n', num: 1 }
     ], R.opsAProgramar, 'OPs a programar');
@@ -352,8 +366,8 @@ function htmlFechadosAP(R) {
         { t: 'Como fecha', v: p => p.status, h: p => `<span class="pill" style="background:${corSt[p.status]}; color:white;">${escHtml(p.status)}</span>` },
         { t: 'Pedido', v: p => p.pedido, h: p => linkPedidoAP(p.pedido) }, { t: 'Cliente (Coligador)', v: p => p.cliente }, { t: 'Situação', v: p => p.situacao },
         { t: 'Nec. Fat. (ou Prev.)', v: p => p.prev, f: 'data' }, { t: 'Chegada', v: p => p.chegada, f: 'data' }, { t: 'Prior', v: p => p.prior, num: 1 },
-        { t: 'Peças pendentes', v: p => p.pendente, f: 'n', num: 1 }, { t: 'Do estoque', v: p => p.doEstoque, f: 'n', num: 1 }, { t: 'Das OPs', v: p => p.dasOPs, f: 'n', num: 1 },
-        { t: 'R$ pendente', v: p => p.rsPendente, f: 'rs', num: 1 }
+        { t: 'Peças pendentes', v: p => p.pendente, f: 'n', num: 1, soma: 1 }, { t: 'Do estoque', v: p => p.doEstoque, f: 'n', num: 1, soma: 1 }, { t: 'Das OPs', v: p => p.dasOPs, f: 'n', num: 1, soma: 1 },
+        { t: 'R$ pendente', v: p => p.rsPendente, f: 'rs', num: 1, soma: 1 }
     ];
     if (sim) cols.push({ t: 'Fecha no ERP?', v: p => p.fechaNoERP ? 'Sim' : 'Não', h: p => p.fechaNoERP ? 'Sim' : '<strong style="color:var(--cor-despacho);">Não — só na simulação</strong>' });
     cols.push({ t: 'OPs que completam (ciclo-OP)', v: p => p.ops, cls: 'ap-col-texto' });
@@ -385,13 +399,13 @@ function htmlQuaseAP(R) {
         { t: 'Pedido', v: x => x.pedido, h: x => linkPedidoAP(x.pedido) }, { t: 'Cliente (Coligador)', v: x => x.cliente }, { t: 'Situação', v: x => x.situacao },
         { t: 'Nec. Fat.', v: x => x.necFat, h: x => dataNec(x.necFat) }, { t: 'Prev. Fat.', v: x => x.prevFat, f: 'data' }, { t: 'Chegada', v: x => x.chegada, f: 'data' },
         { t: 'Peças pendentes', v: x => x.pendentePedido, f: 'n', num: 1 }, { t: 'Do estoque', v: x => x.doEstoquePedido, f: 'n', num: 1 },
-        { t: 'Item que falta (ref)', v: x => x.ref }, { t: 'Descrição', v: x => x.desc }, { t: 'Cor', v: x => x.cor }, { t: 'Tam', v: x => x.tam }, { t: 'Falta no item', v: x => x.faltaItem, f: 'n', num: 1 },
+        { t: 'Item que falta (ref)', v: x => x.ref }, { t: 'Descrição', v: x => x.desc }, { t: 'Cor', v: x => x.cor }, { t: 'Tam', v: x => x.tam }, { t: 'Falta no item', v: x => x.faltaItem, f: 'n', num: 1, soma: 1 },
         { t: 'Situação da peça', v: x => x.onde, h: x => `<span class="pill" style="background:${corOnde[x.onde]}; color:white;">${escHtml(x.onde)}</span>` },
         { t: 'OPs (ciclo-OP-peças)', tTela: 'Onde está a peça — OP · peças · local · etapa', v: x => x.opsUsadas, h: x => x.opsUsadas ? htmlListaOPsAP(x.opsUsadas, x.locaisOps) : '<span class="ap-op-vazio">nenhuma OP cobre — precisa de OP nova ou reposição</span>', cls: 'ap-col-ops' },
         { t: 'Local das OPs [etapa]', v: x => x.locaisOps, soExcel: true }
     ];
     if (sim) cols.push({ t: 'Fecha no ERP?', v: x => x.fechaNoERP ? 'Sim' : 'Não' });
-    cols.push({ t: 'R$ pendente', v: x => x.rsPendente, f: 'rs', num: 1 });
+    cols.push({ t: 'R$ pendente', v: x => x.rsPendente, f: 'rs', num: 1, soma: x => x.pedido });   // uma vez por pedido (a tabela tem uma linha por item)
     registrarTabelaAP('quase', cols, linhas, 'Quase fechando');
     const opt = [1, 2, 3, 5, 10].map(n => `<option value="${n}"${n === max ? ' selected' : ''}>${n === 1 ? '1 peça' : 'até ' + n + ' peças'}</option>`).join('');
     return `<div class="ap-filtros" style="align-items:center;">
@@ -418,9 +432,9 @@ function htmlComparacaoAP() {
         { t: 'Mudança', v: c => c.mudanca, h: c => `<span class="pill" style="background:${corMud[c.mudanca]}; color:white;">${escHtml(c.mudanca)}</span>` },
         { t: 'Pedido', v: c => c.pedido, h: c => linkPedidoAP(c.pedido) }, { t: 'Cliente (Coligador)', v: c => c.cliente }, { t: 'Situação', v: c => c.situacao },
         { t: 'Nec. Fat. (ou Prev.)', v: c => c.prev, f: 'data' }, { t: 'Chegada', v: c => c.chegada, f: 'data' }, { t: 'Prior', v: c => c.prior, num: 1 },
-        { t: 'Peças pendentes', v: c => c.pendente, f: 'n', num: 1 }, { t: 'Fecha no ERP', v: c => c.erpFecha, f: 'n', num: 1 }, { t: 'Fecha na simulação', v: c => c.simFecha, f: 'n', num: 1 },
+        { t: 'Peças pendentes', v: c => c.pendente, f: 'n', num: 1, soma: 1 }, { t: 'Fecha no ERP', v: c => c.erpFecha, f: 'n', num: 1 }, { t: 'Fecha na simulação', v: c => c.simFecha, f: 'n', num: 1 },
         { t: '% ERP', v: c => c.erpPct, f: 'pct', num: 1 }, { t: '% simulação', v: c => c.simPct, f: 'pct', num: 1 }, { t: 'Diferença (peças)', v: c => c.diferenca, f: 'n', num: 1 },
-        { t: 'Itens que mudam', v: c => c.itensMudam, num: 1 }, { t: 'R$ pendente', v: c => c.rsPendente, f: 'rs', num: 1 }
+        { t: 'Itens que mudam', v: c => c.itensMudam, num: 1 }, { t: 'R$ pendente', v: c => c.rsPendente, f: 'rs', num: 1, soma: 1 }
     ], ord, 'Simulação x ERP');
     return `<div class="ap-cartoes">
             ${cartaoAP('PASSAM A FECHAR 100%', fmtNAP(r.passamAFechar), 'pedidos mais urgentes que o ERP não fecha hoje', 'var(--cor-despacho)')}

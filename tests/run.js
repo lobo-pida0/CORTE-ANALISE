@@ -810,6 +810,15 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
     Object.assign(window, guardadas); supabaseClient = velho; return r;
   }), [['OPs', 'Grade', 'TodosPedidos', 'MovimentacoesKPI'], [], ['MovimentacoesKPI'], ['OPs', 'Grade', 'TodosPedidos', 'MovimentacoesKPI'], []]);
 
+  igual('tabelas: o cabeçalho soma R$ e peças do que está filtrado (R$ do pedido uma vez só quando a tabela é por item)', await p.evaluate(() => {
+    const cols = [{ t: 'Pedido', v: r => r.p }, { t: 'Peças', v: r => r.q, f: 'n', soma: 1 }, { t: 'R$ pendente', v: r => r.rs, f: 'rs', soma: r => r.p }];
+    const L = [{ p: 'A', q: 1, rs: 100 }, { p: 'A', q: 2, rs: 100 }, { p: 'B', q: 3, rs: 50.5 }];
+    registrarTabelaAP('__t', cols, L, 'teste'); estadoAP.busca.__t = '';
+    const d = document.createElement('div'); d.innerHTML = blocoTabelaAP('__t', 'T', cols, L); document.body.appendChild(d);
+    desenharTabelaAP('__t'); const todos = $('apCont-__t').textContent;
+    estadoAP.busca.__t = 'A'; desenharTabelaAP('__t'); const filtrado = $('apCont-__t').textContent;
+    d.remove(); delete tabelasAP.__t; delete estadoAP.busca.__t; return [todos, filtrado];
+  }), ['Peças: 6R$ pendente: R$ 150,503 linhas', 'Peças: 3R$ pendente: R$ 100,002 de 3 linhas']);
   igual('KPI: papel sequencia vê só a eficiência; com a liberação ve_kpi_completo vê também o KPI POR SETOR', await p.evaluate(() => {
     const vel = [papelUsuarioAtual, veKpiCompletoAtual], blocos = () => [...document.querySelectorAll('#aba-kpi > .secao')].filter(e => getComputedStyle(e).display !== 'none').length;
     document.body.classList.remove('modo-visitante', 'modo-usuario'); papelUsuarioAtual = 'sequencia'; sessaoAdminAtual = sessaoAdminAtual || {};
