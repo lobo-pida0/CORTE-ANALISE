@@ -198,6 +198,7 @@ function infoBasesAP() {
 }
 function renderizarAnalisePedidos() {
     const el = $('apConteudo'); if (!el) return;
+    if (papelUsuarioAtual === 'remessa') estadoAP.visao = 'remessas';   // esse papel só enxerga a lista de remessas
     const modo = modoEfetivoAP(), temSaldo = !!(estadoAP.saldo && estadoAP.saldo.length);
     if (estadoAP.visao === 'comparacao' && modo !== 'simulacao') estadoAP.visao = 'painel';
     $$('.ap-nav button').forEach(b => b.classList.toggle('ativo', b.dataset.visao === estadoAP.visao));
@@ -220,7 +221,7 @@ function renderizarAnalisePedidos() {
         return;
     }
     const aviso = R.locaisSemEtapa.length && ehAdminAP() ? `<div class="ap-alerta"><i class="fas fa-triangle-exclamation"></i> ${R.locaisSemEtapa.length} local(is) da BASE OCUPAÇÃO sem etapa cadastrada (contam como posição 0, gastos por último): ${escHtml(R.locaisSemEtapa.slice(0, 6).join(', '))}${R.locaisSemEtapa.length > 6 ? '…' : ''} — ajuste em <a href="#" data-ir-visao="config">CONFIGURAÇÃO</a>.</div>` : '';
-    const html = { painel: htmlPainelAP, alocacao: htmlAlocacaoAP, faltas: htmlFaltasAP, ops: htmlOPsAP, consulta: htmlConsultaAP, comparacao: htmlComparacaoAP, fechados: htmlFechadosAP, quase: htmlQuaseAP, ordem: htmlOrdemAP }[estadoAP.visao] || htmlPainelAP;
+    const html = { painel: htmlPainelAP, alocacao: htmlAlocacaoAP, faltas: htmlFaltasAP, ops: htmlOPsAP, consulta: htmlConsultaAP, comparacao: htmlComparacaoAP, fechados: htmlFechadosAP, quase: htmlQuaseAP, ordem: htmlOrdemAP, remessas: htmlRemessasAP }[estadoAP.visao] || htmlPainelAP;
     const sim = estadoAP.simulacao;
     const notaModo = modo === 'simulacao'
         ? `<div class="ap-modo-nota simulacao"><i class="fas fa-flask"></i> <strong>Simulação:</strong> o saldo físico (todas as empresas somadas) foi redistribuído entre <strong>todos</strong> os pedidos pendentes pela <strong>Necessidade Fat.</strong> (ou Prev. Fat.; empate pela ordem do ERP), ignorando o "Fecha Físico" do ERP. O que continua faltando vai para as OPs na mesma ordem. ${sim.resumo.skusEstimados ? `${fmtNAP(sim.resumo.skusEstimados)} produto(s) fora do relatório de saldo usaram o Fecha Físico do ERP como estimativa.` : ''} <a href="#" data-ir-visao="comparacao">Ver o que muda em relação ao ERP →</a></div>`
@@ -285,10 +286,7 @@ function htmlAlocacaoAP(R) {
         ${(() => {
             const rm = { ...MotorAnalisePedidos.CONFIG_PADRAO.remessa, ...(cfg.remessa || {}) };
             if (!rm.ativo) return '<p class="ap-nota">Desconto de OPs de remessa: <strong>desligado</strong> (Configuração).</p>';
-            registrarTabelaAP('remessa', [
-                { t: 'OP de remessa (não conta)', v: p => p.remessa }, { t: 'Peças remessa', v: p => p.pecasRemessa, f: 'n', num: 1, soma: 1 }, { t: 'Local da remessa', v: p => p.locaisRemessa, cls: 'ap-col-texto' },
-                { t: 'OP original (conta)', v: p => p.original }, { t: 'Peças original', v: p => p.pecasOriginal, f: 'n', num: 1, soma: 1 }, { t: 'Local da original', v: p => p.locaisOriginal, cls: 'ap-col-texto' }, { t: 'Referência', v: p => p.referencia }
-            ], R.paresRemessa || [], 'Remessas descontadas');
+            registrarTabelaAP('remessa', colsRemessaAP(), R.paresRemessa || [], 'Remessas descontadas');
             return `<p class="ap-nota"><strong>Remessa entre empresas:</strong> OP do ciclo ${escHtml(rm.cicloRemessa)} que é espelho de uma OP ${escHtml(rm.ciclosOriginais)} que ainda existe <strong>não conta</strong> (as peças são as da original). Quando só sobra a ${escHtml(rm.cicloRemessa)}, ela conta normalmente. A ligação é pela mesma referência/cor e grade — confira a lista abaixo.</p>`
                 + blocoTabelaAP('remessa', 'OPs DE REMESSA DESCONTADAS (espelho de uma OP original que ainda existe)', tabelasAP.remessa.cols, R.paresRemessa || [], 'var(--texto-secundario)');
         })()}`;
@@ -473,6 +471,27 @@ function htmlOrdemAP(R) {
         <div class="ap-filtros" style="align-items:center;">${chip('todos', `Todos (${fmtNAP(todos.length)})`)}${chip('prontos', `Prontos (${fmtNAP(prontos.length)})`)}${chip('costura', `Gargalo na costura em diante (${fmtNAP(costura.length)})`)}${chip('op', `Dependem de OP (${fmtNAP(todos.length - prontos.length)})`)}
             <span class="ap-nota" style="margin:0;">O pedido fecha quando a OP mais atrasada chegar. Ordem: prontos → etapa do gargalo mais avançada → menos OPs → Nec. Fat. mais antiga. A distância é pela etapa (0–19), não em dias.</span></div>
         ${blocoTabelaAP('ordem', 'ORDEM DE FECHAMENTO (mais perto primeiro)', tabelasAP.ordem.cols, mostrar, 'var(--cor-sugestao)')}`;
+}
+
+// ---------- REMESSAS ----------
+function htmlRemessasAP(R) {
+    const cfg = configAP(), rm = { ...MotorAnalisePedidos.CONFIG_PADRAO.remessa, ...(cfg.remessa || {}) }, P = R.paresRemessa || [];
+    if (!rm.ativo) return '<div class="ap-vazio">O desconto de OPs de remessa está <strong>desligado</strong> na Configuração.</div>';
+    registrarTabelaAP('remessa', colsRemessaAP(), P, 'Remessas descontadas');
+    return `<div class="ap-cartoes">
+            ${cartaoAP('OPs DE REMESSA DESCONTADAS', fmtNAP(P.length), `ciclo ${escHtml(rm.cicloRemessa)} com a OP original (${escHtml(rm.ciclosOriginais)}) ainda aberta`, 'var(--texto-secundario)')}
+            ${cartaoAP('PEÇAS DE REMESSA', fmtNAP(P.reduce((s, p) => s + p.pecasRemessa, 0)), 'não contam — são as mesmas peças da OP original', 'var(--cor-fila)')}
+            ${cartaoAP('PEÇAS NAS OPs ORIGINAIS', fmtNAP(P.reduce((s, p) => s + p.pecasOriginal, 0)), 'estas contam', 'var(--cor-despacho)')}
+        </div>
+        <p class="ap-nota"><strong>Como ler:</strong> cada linha é uma OP de remessa entre empresas (ciclo ${escHtml(rm.cicloRemessa)}) ligada à OP original (ciclo ${escHtml(rm.ciclosOriginais)}) que ainda existe. Enquanto a original existir, a remessa não conta (as peças são as mesmas). Quando só sobrar a remessa, a original já foi finalizada e a remessa passa a contar — e some desta lista.
+        A ligação é automática: mesma referência/cor, grade da original dentro da remessa, número da original menor.</p>
+        ${blocoTabelaAP('remessa', 'OPs DE REMESSA DESCONTADAS (espelho de uma OP original que ainda existe)', tabelasAP.remessa.cols, P, 'var(--texto-secundario)')}`;
+}
+function colsRemessaAP() {
+    return [
+        { t: 'OP de remessa (não conta)', v: p => p.remessa }, { t: 'Peças remessa', v: p => p.pecasRemessa, f: 'n', num: 1, soma: 1 }, { t: 'Local da remessa', v: p => p.locaisRemessa, cls: 'ap-col-texto' },
+        { t: 'OP original (conta)', v: p => p.original }, { t: 'Peças original', v: p => p.pecasOriginal, f: 'n', num: 1, soma: 1 }, { t: 'Local da original', v: p => p.locaisOriginal, cls: 'ap-col-texto' }, { t: 'Referência', v: p => p.referencia }
+    ];
 }
 
 // ---------- SIMULAÇÃO × ERP ----------

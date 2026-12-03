@@ -835,6 +835,15 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
     return [R.paresRemessa.map(x => x.remessa + '=' + x.original), R.alocacao.map(a => [a.pedido, a.opsUsadas]), R0.alocacao.map(a => a.opsUsadas)];
   }), [['611-5826=211-5659'], [['154115', '211-5659-2'], ['2', '611-5900-3']], ['611-5826-2']]);   // desligado: a remessa (E19) seria usada antes
 
+  igual('papel remessa: só a aba Análise de Pedidos, só a lista de remessas, sem busca global e sem baixar os dados gerais', await p.evaluate(() => {
+    const vel = [papelUsuarioAtual, veAnalisePedidosAtual, estadoAP.visao]; papelUsuarioAtual = 'remessa'; veAnalisePedidosAtual = true;
+    const abas = ['aba-kpi', 'aba-prioridades', 'aba-seq-costura', 'aba-fila', 'aba-analise-pedidos'].filter(abaLiberadaAgora);
+    estadoAP.visao = 'painel'; renderizarAnalisePedidos(); const visao = estadoAP.visao;
+    $('omniSearchOverlay').style.display = 'none'; abrirBuscaGlobal(); const busca = $('omniSearchOverlay').style.display;
+    const dados = precisaDadosGeraisNuvem();
+    [papelUsuarioAtual, veAnalisePedidosAtual, estadoAP.visao] = vel; renderizarAnalisePedidos(); return [abas, visao, busca, dados];
+  }), [['aba-analise-pedidos'], 'remessas', 'none', false]);
+
   igual('KPI: papel sequencia vê só a eficiência; com a liberação ve_kpi_completo vê também o KPI POR SETOR', await p.evaluate(() => {
     const vel = [papelUsuarioAtual, veKpiCompletoAtual], blocos = () => [...document.querySelectorAll('#aba-kpi > .secao')].filter(e => getComputedStyle(e).display !== 'none').length;
     document.body.classList.remove('modo-visitante', 'modo-usuario'); papelUsuarioAtual = 'sequencia'; sessaoAdminAtual = sessaoAdminAtual || {};
