@@ -211,7 +211,7 @@ const MotorAnalisePedidos = (() => {
         return ordem.map(k => porPed.get(k)).filter(a => a.pend > 0).map(a => {
             const l = a.l, eps = 1e-9, falta = Math.max(0, a.pend - a.estoque - a.op);
             const status = a.estoque >= a.pend - eps ? 'Fecha com estoque' : (a.estoque + a.op >= a.pend - eps ? 'Fecha com estoque + OPs' : ((a.estoque + a.op) > eps ? 'Parcial' : 'Sem estoque e sem OP'));
-            return { pedido: l.pedido, cliente: l.coligador ?? '', situacao: l.situacao, prev: dataDoPedido(l), chegada: num(l.chegada) || '', prior: l.prior,
+            return { pedido: l.pedido, cliente: l.coligador ?? '', situacao: l.situacao, prev: dataDoPedido(l), necFat: l.necFat ?? '', prevFat: num(l.prevFat) || '', chegada: num(l.chegada) || '', prior: l.prior,
                 pendente: a.pend, doEstoque: a.estoque, dasOPs: a.op, falta, ops: a.ops.join(', '), rsPendente: a.rs, status, fechaNoERP: a.erp >= a.pend - eps };
         });
     }
@@ -251,6 +251,41 @@ const MotorAnalisePedidos = (() => {
         }
         const dataNec = l => { const s = txt(l.necFat); return typeof l.necFat === 'number' ? l.necFat : (s ? serialDeDMY(s) : 0); };
         return ordenarIndices(linhas.length, [[linhas.map(x => x.faltaPedido), 1], [linhas.map(x => dataNec(x) || x.prevFat || 99999), 1], [linhas.map(x => x.pedido), 1]]).map(i => linhas[i]);
+    }
+
+    // =====================================================================
+    // ORDEM DE FECHAMENTO: quão perto cada pedido está de fechar, pelas OPs alocadas a ele e ONDE elas estão.
+    // O pedido só fecha quando a OP mais atrasada (menor etapa, 0–19) chegar — ela é o "gargalo" do pedido.
+    // Pedidos que fecham só com estoque já estão prontos; os que nem com as OPs fecham ficam de fora do ranking.
+    // =====================================================================
+    function ordemFechamento(pedidos, R) {
+        const sit = situacaoPedidos(pedidos, R), porPed = new Map();
+        for (const x of (R ? R.alocacao : [])) {
+            if (!(x.alocado > 0)) continue;
+            const k = up(x.pedido); let a = porPed.get(k);
+            if (!a) { a = { pecas: new Map(), locais: [], itens: 0 }; porPed.set(k, a); }
+            a.itens++;
+            txt(x.opsUsadas).split(', ').forEach(p => { const m = p.match(/^(.*)-(\d+(?:\.\d+)?)$/); if (m) a.pecas.set(m[1], (a.pecas.get(m[1]) || 0) + Number(m[2])); });
+            txt(x.locaisOps).split(' | ').forEach(s => { const m = s.match(/^(.+?): (.*) \[E(\d+)\]$/); if (m && !a.locais.some(l => l.rot === m[1] && l.local === m[2])) a.locais.push({ rot: m[1], local: m[2], et: Number(m[3]) }); });
+        }
+        const linhas = [];
+        for (const p of sit) {
+            if (p.status === 'Sem estoque e sem OP' || p.status === 'Parcial') continue;
+            const a = porPed.get(up(p.pedido));
+            let gargalo = null;
+            if (a) for (const l of a.locais) if (!gargalo || l.et < gargalo.et) gargalo = l;
+            const ops = a ? [...a.pecas.keys()] : [];
+            linhas.push({
+                ...p, nOPs: ops.length, itensComOP: a ? a.itens : 0,
+                etapaGargalo: gargalo ? gargalo.et : 20, opGargalo: gargalo ? gargalo.rot : '', localGargalo: gargalo ? gargalo.local : '',
+                etapasFaltam: gargalo ? 19 - gargalo.et : 0,
+                opsUsadas: a ? [...a.pecas].map(([r, q]) => r + '-' + q).join(', ') : '',
+                locaisOps: a ? a.locais.map(l => `${l.rot}: ${l.local} [E${l.et}]`).join(' | ') : ''
+            });
+        }
+        const dataNec = l => { const s = txt(l.necFat); return typeof l.necFat === 'number' ? l.necFat : (s ? serialDeDMY(s) : 0); };
+        // mais perto primeiro: prontos (só estoque) → etapa do gargalo mais avançada → menos OPs → Nec. Fat. mais antiga
+        return ordenarIndices(linhas.length, [[linhas.map(x => -x.etapaGargalo), 1], [linhas.map(x => x.nOPs), 1], [linhas.map(x => dataNec(x) || x.prev || 99999), 1], [linhas.map(x => x.pedido), 1]]).map((i, n) => ({ posicao: n + 1, ...linhas[i] }));
     }
 
     function chave(ref, cor, tam, considerarCor) { return up(ref) + '|' + (considerarCor ? up(cor) : '*') + '|' + up(tam); }
@@ -532,6 +567,6 @@ const MotorAnalisePedidos = (() => {
         };
     }
 
-    return { calcular, consultarPedido, simularEstoque, situacaoPedidos, quaseFechados, CONFIG_PADRAO, NOMES_POSICAO, serialDeData, dataDeSerial, num, listaDe, _cmpExcel: cmpExcel };
+    return { calcular, consultarPedido, simularEstoque, situacaoPedidos, quaseFechados, ordemFechamento, CONFIG_PADRAO, NOMES_POSICAO, serialDeData, dataDeSerial, num, listaDe, _cmpExcel: cmpExcel };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = MotorAnalisePedidos;

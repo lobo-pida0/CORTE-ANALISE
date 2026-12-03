@@ -215,7 +215,7 @@ function renderizarAnalisePedidos() {
         return;
     }
     const aviso = R.locaisSemEtapa.length && ehAdminAP() ? `<div class="ap-alerta"><i class="fas fa-triangle-exclamation"></i> ${R.locaisSemEtapa.length} local(is) da BASE OCUPAÇÃO sem etapa cadastrada (contam como posição 0, gastos por último): ${escHtml(R.locaisSemEtapa.slice(0, 6).join(', '))}${R.locaisSemEtapa.length > 6 ? '…' : ''} — ajuste em <a href="#" data-ir-visao="config">CONFIGURAÇÃO</a>.</div>` : '';
-    const html = { painel: htmlPainelAP, alocacao: htmlAlocacaoAP, faltas: htmlFaltasAP, ops: htmlOPsAP, consulta: htmlConsultaAP, comparacao: htmlComparacaoAP, fechados: htmlFechadosAP, quase: htmlQuaseAP }[estadoAP.visao] || htmlPainelAP;
+    const html = { painel: htmlPainelAP, alocacao: htmlAlocacaoAP, faltas: htmlFaltasAP, ops: htmlOPsAP, consulta: htmlConsultaAP, comparacao: htmlComparacaoAP, fechados: htmlFechadosAP, quase: htmlQuaseAP, ordem: htmlOrdemAP }[estadoAP.visao] || htmlPainelAP;
     const sim = estadoAP.simulacao;
     const notaModo = modo === 'simulacao'
         ? `<div class="ap-modo-nota simulacao"><i class="fas fa-flask"></i> <strong>Simulação:</strong> o saldo físico (todas as empresas somadas) foi redistribuído entre <strong>todos</strong> os pedidos pendentes pela <strong>Necessidade Fat.</strong> (ou Prev. Fat.; empate pela ordem do ERP), ignorando o "Fecha Físico" do ERP. O que continua faltando vai para as OPs na mesma ordem. ${sim.resumo.skusEstimados ? `${fmtNAP(sim.resumo.skusEstimados)} produto(s) fora do relatório de saldo usaram o Fecha Físico do ERP como estimativa.` : ''} <a href="#" data-ir-visao="comparacao">Ver o que muda em relação ao ERP →</a></div>`
@@ -420,6 +420,43 @@ function htmlQuaseAP(R) {
         ${blocoTabelaAP('quase', `PEDIDOS QUE FECHAM COM ${max === 1 ? '1 PEÇA' : 'ATÉ ' + max + ' PEÇAS'}`, tabelasAP.quase.cols, linhas, 'var(--cor-fila)')}`;
 }
 
+// ---------- ORDEM DE FECHAMENTO ----------
+// Ranking dos pedidos pelo quão perto estão de fechar: o que manda é a OP mais atrasada (gargalo) alocada ao pedido.
+function htmlOrdemAP(R) {
+    const sim = modoEfetivoAP() === 'simulacao';
+    const todos = MotorAnalisePedidos.ordemFechamento(estadoAP.pedidosEfetivos || estadoAP.pedidos, R);
+    const f = estadoAP.filtroOrdem || 'todos', nomes = MotorAnalisePedidos.NOMES_POSICAO;
+    const mostrar = f === 'prontos' ? todos.filter(x => x.etapaGargalo === 20) : (f === 'op' ? todos.filter(x => x.etapaGargalo < 20) : (f === 'costura' ? todos.filter(x => x.etapaGargalo >= 16 && x.etapaGargalo < 20) : todos));
+    const prontos = todos.filter(x => x.etapaGargalo === 20), costura = todos.filter(x => x.etapaGargalo >= 16 && x.etapaGargalo < 20), antesCorte = todos.filter(x => x.etapaGargalo <= 10);
+    const dataNec = v => typeof v === 'number' ? fmtDataAP(v) : escHtml(v || '');
+    const cols = [
+        { t: 'Posição', v: x => x.posicao, num: 1 },
+        { t: 'Pedido', v: x => x.pedido, h: x => linkPedidoAP(x.pedido) }, { t: 'Cliente (Coligador)', v: x => x.cliente }, { t: 'Situação', v: x => x.situacao },
+        { t: 'Nec. Fat.', v: x => x.necFat, h: x => dataNec(x.necFat) }, { t: 'Prev. Fat.', v: x => x.prevFat, f: 'data' },
+        { t: 'Peças pendentes', v: x => x.pendente, f: 'n', num: 1, soma: 1 }, { t: 'Do estoque', v: x => x.doEstoque, f: 'n', num: 1, soma: 1 }, { t: 'Das OPs', v: x => x.dasOPs, f: 'n', num: 1, soma: 1 },
+        { t: 'Nº OPs', v: x => x.nOPs, num: 1 },
+        { t: 'OP que falta chegar (gargalo)', v: x => x.etapaGargalo === 20 ? 'PRONTO (só estoque)' : `${x.opGargalo} · ${x.localGargalo} · E${x.etapaGargalo}`,
+          h: x => x.etapaGargalo === 20 ? '<span class="pill" style="background:var(--cor-despacho); color:white;">PRONTO — só estoque</span>'
+            : `<div class="ap-op-linha" style="grid-template-columns:74px 1fr auto;"><span class="ap-op-num">${escHtml(x.opGargalo)}</span><span class="ap-op-local">${escHtml(x.localGargalo)}</span><span class="ap-op-etapa" title="Etapa ${x.etapaGargalo}: ${escHtml(nomes[x.etapaGargalo] || '')}">E${x.etapaGargalo}</span></div>`, cls: 'ap-col-texto' },
+        { t: 'Etapa do gargalo', v: x => x.etapaGargalo === 20 ? '' : nomes[x.etapaGargalo] || '' },
+        { t: 'OPs do pedido (ciclo-OP-peças)', tTela: 'Todas as OPs do pedido — peças · local · etapa', v: x => x.opsUsadas, h: x => x.opsUsadas ? htmlListaOPsAP(x.opsUsadas, x.locaisOps) : '<span class="ap-op-vazio">—</span>', cls: 'ap-col-ops' },
+        { t: 'Local das OPs [etapa]', v: x => x.locaisOps, soExcel: true }
+    ];
+    if (sim) cols.push({ t: 'Fecha no ERP?', v: x => x.fechaNoERP ? 'Sim' : 'Não' });
+    cols.push({ t: 'R$ pendente', v: x => x.rsPendente, f: 'rs', num: 1, soma: 1 });
+    registrarTabelaAP('ordem', cols, mostrar, 'Ordem de fechamento');
+    const chip = (v, t) => `<button class="ap-chip${f === v ? ' ativo' : ''}" data-filtro-ordem="${v}">${t}</button>`;
+    return `<div class="ap-cartoes">
+            ${cartaoAP('PRONTOS', fmtNAP(prontos.length), 'fecham só com o estoque', 'var(--cor-despacho)')}
+            ${cartaoAP('GARGALO DA COSTURA EM DIANTE', fmtNAP(costura.length), 'a última OP já está na costura, acabamento ou finalização (E16–E19)', 'var(--cor-sugestao)')}
+            ${cartaoAP('GARGALO ATÉ O CORTE', fmtNAP(antesCorte.length), 'a última OP ainda não passou do corte (E0–E10)', '#B8862A')}
+            ${cartaoAP('PEDIDOS QUE FECHAM 100%', fmtNAP(todos.length), 'com estoque ou estoque + OPs', 'var(--cor-fila)')}
+        </div>
+        <div class="ap-filtros" style="align-items:center;">${chip('todos', `Todos (${fmtNAP(todos.length)})`)}${chip('prontos', `Prontos (${fmtNAP(prontos.length)})`)}${chip('costura', `Gargalo na costura em diante (${fmtNAP(costura.length)})`)}${chip('op', `Dependem de OP (${fmtNAP(todos.length - prontos.length)})`)}
+            <span class="ap-nota" style="margin:0;">O pedido fecha quando a OP mais atrasada chegar. Ordem: prontos → etapa do gargalo mais avançada → menos OPs → Nec. Fat. mais antiga. A distância é pela etapa (0–19), não em dias.</span></div>
+        ${blocoTabelaAP('ordem', 'ORDEM DE FECHAMENTO (mais perto primeiro)', tabelasAP.ordem.cols, mostrar, 'var(--cor-sugestao)')}`;
+}
+
 // ---------- SIMULAÇÃO × ERP ----------
 function htmlComparacaoAP() {
     const s = estadoAP.simulacao; if (!s) return '';
@@ -509,6 +546,7 @@ function ligarEventosAnalisePedidos() {
     raiz.addEventListener('click', e => {
         const nav = e.target.closest('.ap-nav button');
         if (nav) { estadoAP.visao = nav.dataset.visao; renderizarAnalisePedidos(); return; }
+        const fo = e.target.closest('[data-filtro-ordem]'); if (fo) { estadoAP.filtroOrdem = fo.dataset.filtroOrdem; renderizarAnalisePedidos(); return; }
         const ff = e.target.closest('[data-filtro-fechados]'); if (ff) { estadoAP.filtroFechados = ff.dataset.filtroFechados; renderizarAnalisePedidos(); return; }
         const md = e.target.closest('#apModo button[data-modo]');
         if (md && !md.disabled) { estadoAP.modo = md.dataset.modo; recalcularAnalisePedidos(); renderizarAnalisePedidos(); return; }

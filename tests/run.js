@@ -757,6 +757,9 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
       }), [[['900001', 'Fecha com estoque + OPs', 0, 5, '211-200, 211-100'], ['900002', 'Fecha com estoque + OPs', 2, 2, '211-200'], ['900003', 'Fecha com estoque', 3, 0, ''], ['900004', 'Fecha com estoque', 2, 0, '']],
           ['900002', '900001']]);   // estoque 7 do SKU 9 pela Nec. Fat.: 900003 (3) → 900004 (2) → 900002 (2 de 4); o resto vem das OPs (200 primeiro, etapa 18)
       await p.evaluate(() => { estadoAP.visao = 'painel'; estadoAP.filtroFechados = 'todos'; });
+      igual('ordem de fechamento: prontos primeiro, depois quem tem a OP mais atrasada mais avançada (gargalo)', await p.evaluate(() =>
+        MotorAnalisePedidos.ordemFechamento(estadoAP.pedidosEfetivos, estadoAP.resultado).map(x => [x.posicao, x.pedido, x.etapaGargalo === 20 ? 'pronto' : x.opGargalo + ' E' + x.etapaGargalo])),
+        [[1, '900003', 'pronto'], [2, '900004', 'pronto'], [3, '900002', '211-200 E18'], [4, '900001', '211-100 E10']]);   // 900001 tem OP no acabamento (E18) e no corte (E10): manda a do corte
       igual('quase fechando: pedido a 1 peça mostra a OP, o local e a etapa onde a peça está (ou sem OP)', await p.evaluate(() => {
         const L = MotorAnalisePedidos.quaseFechados(estadoAP.pedidosEfetivos, estadoAP.resultado, 2);
         estadoAP.visao = 'quase'; estadoAP.maxFaltaQuase = 2; renderizarAnalisePedidos();
