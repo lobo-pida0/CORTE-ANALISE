@@ -124,7 +124,8 @@ function obterConfigAnalisePedidos(salvoEntrada) {
         ...p, ...salvo,
         naoAlocaveisCicloLocal: { ...p.naoAlocaveisCicloLocal, ...(salvo.naoAlocaveisCicloLocal || {}) },
         naoAlocaveisEmpresaCiclo: { ...p.naoAlocaveisEmpresaCiclo, ...(salvo.naoAlocaveisEmpresaCiclo || {}) },
-        locaisPrioritarios: { ...p.locaisPrioritarios, ...(salvo.locaisPrioritarios || {}) }
+        locaisPrioritarios: { ...p.locaisPrioritarios, ...(salvo.locaisPrioritarios || {}) },
+        remessa: { ...p.remessa, ...(salvo.remessa || {}) }
     };
 }
 function salvarConfigAnalisePedidos(cfg) { localStorage.setItem('configAnalisePedidos', JSON.stringify(cfg)); }
