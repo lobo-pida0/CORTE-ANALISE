@@ -81,6 +81,10 @@ function baixarExcelTabelaAP(id) {
     const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, t.nome.slice(0, 31));
     XLSX.writeFile(wb, `analise-pedidos-${t.nome.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${new Date().toISOString().slice(0, 10)}.xlsx`);
 }
+function diasNoLocalAP(rot, local) {
+    const m = estadoAP.mapaDias; if (!m) return '';
+    const d = m.get(String(rot).toUpperCase() + '|' + String(local).toUpperCase()); return d === undefined ? '' : d;
+}
 // OPs usadas numa linha de pedido: uma OP por linha — número, peças, local e etapa alinhados.
 // opsUsadas = "111-3415-3, 111-4489-5"; locaisOps = "111-3415: SLV ACABAMENTO [E18] | 111-4489: SLV AGUARD ... [E16]"
 function htmlListaOPsAP(opsUsadas, locaisOps) {
@@ -92,9 +96,9 @@ function htmlListaOPsAP(opsUsadas, locaisOps) {
     });
     return '<div class="ap-ops">' + String(opsUsadas).split(', ').map(parte => {
         const m = parte.match(/^(.*)-(\d+(?:\.\d+)?)$/), rot = m ? m[1] : parte, q = m ? Number(m[2]) : '';
-        return (locais.get(rot) || [{ local: '', et: '' }]).map((l, i) => `<div class="ap-op-linha">
+        return (locais.get(rot) || [{ local: '', et: '' }]).map((l, i) => { const d = diasNoLocalAP(rot, l.local); return `<div class="ap-op-linha">
             <span class="ap-op-num">${i ? '' : escHtml(rot)}</span><span class="ap-op-qtd">${i || q === '' ? '' : fmtNAP(q) + ' pç'}</span>
-            <span class="ap-op-local">${escHtml(l.local)}</span>${l.et !== '' ? `<span class="ap-op-etapa" title="Etapa ${l.et}: ${escHtml(MotorAnalisePedidos.NOMES_POSICAO[l.et] || '')}">E${l.et}</span>` : '<span></span>'}</div>`).join('');
+            <span class="ap-op-local">${escHtml(l.local)}</span><span class="ap-op-dias" title="Dias que a OP está neste local">${d === '' ? '' : fmtNAP(d) + ' d'}</span>${l.et !== '' ? `<span class="ap-op-etapa" title="Etapa ${l.et}: ${escHtml(MotorAnalisePedidos.NOMES_POSICAO[l.et] || '')}">E${l.et}</span>` : '<span></span>'}</div>`; }).join('');
     }).join('') + '</div>';
 }
 const cartaoAP = (rotulo, numero, detalhe, cor) => `<div class="card-resumo" style="border-top:4px solid ${cor}; cursor:default;"><div class="cr-rotulo">${rotulo}</div><div class="cr-numero">${numero}</div><div class="cr-detalhe">${detalhe || ''}</div></div>`;
@@ -141,6 +145,7 @@ const modoEfetivoAP = () => (estadoAP.saldo && estadoAP.saldo.length && estadoAP
 function recalcularAnalisePedidos() {
     estadoAP.resultado = null; estadoAP.simulacao = null; estadoAP.pedidosEfetivos = estadoAP.pedidos;
     if (!estadoAP.pedidos || !estadoAP.ocupacao) return;
+    estadoAP.mapaDias = MotorAnalisePedidos.diasNoLocal(estadoAP.ocupacao);   // "Dias Local" de cada OP em cada local
     const cfg = { ...configAP(), posicaoDe: estadoAP.posDe, posicaoAte: estadoAP.posAte };
     const t0 = performance.now();
     if (modoEfetivoAP() === 'simulacao') {
@@ -388,7 +393,7 @@ function htmlFechadosAP(R) {
 // Pedidos a que faltam até N peças (só com o estoque) e ONDE está cada peça que falta (OP, local e etapa).
 function htmlQuaseAP(R) {
     const sim = modoEfetivoAP() === 'simulacao', max = estadoAP.maxFaltaQuase || 1;
-    const linhas = MotorAnalisePedidos.quaseFechados(estadoAP.pedidosEfetivos || estadoAP.pedidos, R, max);
+    const linhas = MotorAnalisePedidos.quaseFechados(estadoAP.pedidosEfetivos || estadoAP.pedidos, R, max, estadoAP.ocupacao);
     const peds = new Map(); linhas.forEach(x => { if (!peds.has(x.pedido)) peds.set(x.pedido, x); });
     const ps = [...peds.values()], comOP = new Set(linhas.filter(x => x.onde === 'Em OP').map(x => x.pedido));
     const todosEmOP = ps.filter(p => linhas.filter(x => x.pedido === p.pedido).every(x => x.onde === 'Em OP'));
@@ -401,6 +406,7 @@ function htmlQuaseAP(R) {
         { t: 'Peças pendentes', v: x => x.pendentePedido, f: 'n', num: 1 }, { t: 'Do estoque', v: x => x.doEstoquePedido, f: 'n', num: 1 },
         { t: 'Item que falta (ref)', v: x => x.ref }, { t: 'Descrição', v: x => x.desc }, { t: 'Cor', v: x => x.cor }, { t: 'Tam', v: x => x.tam }, { t: 'Falta no item', v: x => x.faltaItem, f: 'n', num: 1, soma: 1 },
         { t: 'Situação da peça', v: x => x.onde, h: x => `<span class="pill" style="background:${corOnde[x.onde]}; color:white;">${escHtml(x.onde)}</span>` },
+        { t: 'Dias no local', v: x => x.diasLocal, f: 'n', num: 1 },
         { t: 'OPs (ciclo-OP-peças)', tTela: 'Onde está a peça — OP · peças · local · etapa', v: x => x.opsUsadas, h: x => x.opsUsadas ? htmlListaOPsAP(x.opsUsadas, x.locaisOps) : '<span class="ap-op-vazio">nenhuma OP cobre — precisa de OP nova ou reposição</span>', cls: 'ap-col-ops' },
         { t: 'Local das OPs [etapa]', v: x => x.locaisOps, soExcel: true }
     ];
@@ -424,7 +430,7 @@ function htmlQuaseAP(R) {
 // Ranking dos pedidos pelo quão perto estão de fechar: o que manda é a OP mais atrasada (gargalo) alocada ao pedido.
 function htmlOrdemAP(R) {
     const sim = modoEfetivoAP() === 'simulacao';
-    const todos = MotorAnalisePedidos.ordemFechamento(estadoAP.pedidosEfetivos || estadoAP.pedidos, R);
+    const todos = MotorAnalisePedidos.ordemFechamento(estadoAP.pedidosEfetivos || estadoAP.pedidos, R, estadoAP.ocupacao);
     const f = estadoAP.filtroOrdem || 'todos', nomes = MotorAnalisePedidos.NOMES_POSICAO;
     const mostrar = f === 'prontos' ? todos.filter(x => x.etapaGargalo === 20) : (f === 'op' ? todos.filter(x => x.etapaGargalo < 20) : (f === 'costura' ? todos.filter(x => x.etapaGargalo >= 16 && x.etapaGargalo < 20) : todos));
     const prontos = todos.filter(x => x.etapaGargalo === 20), costura = todos.filter(x => x.etapaGargalo >= 16 && x.etapaGargalo < 20), antesCorte = todos.filter(x => x.etapaGargalo <= 10);
@@ -438,6 +444,7 @@ function htmlOrdemAP(R) {
         { t: 'OP que falta chegar (gargalo)', v: x => x.etapaGargalo === 20 ? 'PRONTO (só estoque)' : `${x.opGargalo} · ${x.localGargalo} · E${x.etapaGargalo}`,
           h: x => x.etapaGargalo === 20 ? '<span class="pill" style="background:var(--cor-despacho); color:white;">PRONTO — só estoque</span>'
             : `<div class="ap-op-linha" style="grid-template-columns:74px 1fr auto;"><span class="ap-op-num">${escHtml(x.opGargalo)}</span><span class="ap-op-local">${escHtml(x.localGargalo)}</span><span class="ap-op-etapa" title="Etapa ${x.etapaGargalo}: ${escHtml(nomes[x.etapaGargalo] || '')}">E${x.etapaGargalo}</span></div>`, cls: 'ap-col-texto' },
+        { t: 'Dias no local', v: x => x.diasGargalo, f: 'n', num: 1 },
         { t: 'Etapa do gargalo', v: x => x.etapaGargalo === 20 ? '' : nomes[x.etapaGargalo] || '' },
         { t: 'OPs do pedido (ciclo-OP-peças)', tTela: 'Todas as OPs do pedido — peças · local · etapa', v: x => x.opsUsadas, h: x => x.opsUsadas ? htmlListaOPsAP(x.opsUsadas, x.locaisOps) : '<span class="ap-op-vazio">—</span>', cls: 'ap-col-ops' },
         { t: 'Local das OPs [etapa]', v: x => x.locaisOps, soExcel: true }

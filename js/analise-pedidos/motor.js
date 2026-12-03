@@ -220,7 +220,8 @@ const MotorAnalisePedidos = (() => {
     // QUASE FECHANDO: pedidos a que faltam até `maxFalta` peças (só com o ESTOQUE) — uma linha por item que falta,
     // com ONDE está a peça: as OPs alocadas a esse item (ciclo-OP-peças e local [etapa]) ou "sem OP".
     // =====================================================================
-    function quaseFechados(pedidos, R, maxFalta) {
+    function quaseFechados(pedidos, R, maxFalta, ocupacao) {
+        const mapaDias = ocupacao ? diasNoLocal(ocupacao) : null;
         const max = num(maxFalta) || 1;
         const porPed = new Map();
         for (const l of pedidos) {
@@ -240,11 +241,15 @@ const MotorAnalisePedidos = (() => {
             for (const it of a.itens) {
                 const x = aloc.get([up(it.pedido), up(it.ref), up(it.cor), up(it.tam)].join('|'));
                 const naOP = x ? x.alocado : 0, semCobertura = num(it.faltaEstoque) - naOP;
+                // onde está a peça: se tiver mais de uma OP/local, o mais atrasado (menor etapa) — é o que segura o item
+                let peca = null;
+                if (x) txt(x.locaisOps).split(' | ').forEach(s => { const m = s.match(/^(.+?): (.*) \[E(\d+)\]$/); if (m && (!peca || Number(m[3]) < peca.et)) peca = { rot: m[1], local: m[2], et: Number(m[3]) }; });
                 linhas.push({
                     pedido: l0.pedido, cliente: l0.coligador ?? '', situacao: l0.situacao, necFat: l0.necFat ?? '', prevFat: num(l0.prevFat) || '', chegada: num(l0.chegada) || '',
                     pendentePedido: a.pend, doEstoquePedido: a.est, faltaPedido: falta, fechaNoERP: a.erp >= a.pend - 1e-9, rsPendente: a.rs,
                     ref: it.ref, desc: it.desc, cor: it.cor, tam: it.tam, produto: it.produto ?? '', faltaItem: num(it.faltaEstoque), naOP, semCobertura,
                     opsUsadas: x ? x.opsUsadas : '', locaisOps: x ? x.locaisOps : '',
+                    opPeca: peca ? peca.rot : '', localPeca: peca ? peca.local : '', etapaPeca: peca ? peca.et : '', diasLocal: peca ? diasDe(mapaDias, peca.rot, peca.local) : '',
                     onde: naOP >= num(it.faltaEstoque) - 1e-9 ? 'Em OP' : (naOP > 0 ? 'Parte em OP' : 'Sem OP')
                 });
             }
@@ -253,12 +258,26 @@ const MotorAnalisePedidos = (() => {
         return ordenarIndices(linhas.length, [[linhas.map(x => x.faltaPedido), 1], [linhas.map(x => dataNec(x) || x.prevFat || 99999), 1], [linhas.map(x => x.pedido), 1]]).map(i => linhas[i]);
     }
 
+    // Dias que cada OP está em cada local (coluna "Dias Local" da BASE OCUPAÇÃO): chave "CICLO-OP|LOCAL" → dias.
+    // Se a mesma OP tiver mais de uma linha no mesmo local (tamanhos diferentes), vale o maior.
+    function diasNoLocal(ocupacao) {
+        const m = new Map();
+        for (const o of (ocupacao || [])) {
+            if (o.diasLocal === undefined || o.diasLocal === null || o.diasLocal === '') continue;
+            const k = up(txt(o.ciclo) + '-' + txt(o.op)) + '|' + up(o.local), d = num(o.diasLocal);
+            if (!m.has(k) || d > m.get(k)) m.set(k, d);
+        }
+        return m;
+    }
+    const diasDe = (mapa, rot, local) => { if (!mapa) return ''; const d = mapa.get(up(rot) + '|' + up(local)); return d === undefined ? '' : d; };
+
     // =====================================================================
     // ORDEM DE FECHAMENTO: quão perto cada pedido está de fechar, pelas OPs alocadas a ele e ONDE elas estão.
     // O pedido só fecha quando a OP mais atrasada (menor etapa, 0–19) chegar — ela é o "gargalo" do pedido.
     // Pedidos que fecham só com estoque já estão prontos; os que nem com as OPs fecham ficam de fora do ranking.
     // =====================================================================
-    function ordemFechamento(pedidos, R) {
+    function ordemFechamento(pedidos, R, ocupacao) {
+        const mapaDias = ocupacao ? diasNoLocal(ocupacao) : null;
         const sit = situacaoPedidos(pedidos, R), porPed = new Map();
         for (const x of (R ? R.alocacao : [])) {
             if (!(x.alocado > 0)) continue;
@@ -278,7 +297,7 @@ const MotorAnalisePedidos = (() => {
             linhas.push({
                 ...p, nOPs: ops.length, itensComOP: a ? a.itens : 0,
                 etapaGargalo: gargalo ? gargalo.et : 20, opGargalo: gargalo ? gargalo.rot : '', localGargalo: gargalo ? gargalo.local : '',
-                etapasFaltam: gargalo ? 19 - gargalo.et : 0,
+                etapasFaltam: gargalo ? 19 - gargalo.et : 0, diasGargalo: gargalo ? diasDe(mapaDias, gargalo.rot, gargalo.local) : '',
                 opsUsadas: a ? [...a.pecas].map(([r, q]) => r + '-' + q).join(', ') : '',
                 locaisOps: a ? a.locais.map(l => `${l.rot}: ${l.local} [E${l.et}]`).join(' | ') : ''
             });
@@ -567,6 +586,6 @@ const MotorAnalisePedidos = (() => {
         };
     }
 
-    return { calcular, consultarPedido, simularEstoque, situacaoPedidos, quaseFechados, ordemFechamento, CONFIG_PADRAO, NOMES_POSICAO, serialDeData, dataDeSerial, num, listaDe, _cmpExcel: cmpExcel };
+    return { calcular, consultarPedido, simularEstoque, situacaoPedidos, quaseFechados, ordemFechamento, diasNoLocal, CONFIG_PADRAO, NOMES_POSICAO, serialDeData, dataDeSerial, num, listaDe, _cmpExcel: cmpExcel };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = MotorAnalisePedidos;
