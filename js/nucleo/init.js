@@ -325,11 +325,11 @@ window.onload = function () {
     verificarSessaoSupabase().then(() => {
         if (!supabaseClient) { mostrarErroTelaLogin('Não foi possível conectar à nuvem (biblioteca não carregou). Confira a internet e recarregue a página (F5).'); return; }
         if (!sessaoAdminAtual) { aplicarTelaDeLogin(); }   // sem login: só a tela de login, nada é carregado da nuvem
-        else carregarTudoDaNuvemParaVisitante();
+        else if (precisaDadosGeraisNuvem()) carregarTudoDaNuvemParaVisitante();
         // Visitante atualiza sozinho a cada 3 minutos — sem precisar recarregar
         // a página na mão pra ver publicação nova. Admin não precisa disso (usa
         // o dado local, ao vivo).
-        setInterval(() => { if (sessaoAdminAtual && papelUsuarioAtual !== 'admin') carregarTudoDaNuvemParaVisitante(); }, 3 * 60 * 1000);
+        setInterval(() => { if (precisaDadosGeraisNuvem()) carregarTudoDaNuvemParaVisitante(); }, 3 * 60 * 1000);
         // Remoções do Seq. Costura são diferentes — precisam ficar iguais em
         // QUALQUER computador, admin incluído, já que o objetivo é o admin
         // conseguir ver o que outra pessoa removeu de outro lugar.

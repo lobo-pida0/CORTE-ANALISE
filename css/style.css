@@ -1484,3 +1484,7 @@ body.modo-sequencia:not(.ve-kpi-completo) #aba-kpi > .secao:not(#secaoEficiencia
 .ap-somas { display: inline-flex; flex-wrap: wrap; gap: 4px 14px; margin-right: 14px; font-family: inherit; font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; opacity: 0.95; }
 .ap-soma strong { font-size: 14px; font-weight: 800; }
 .ap-cont-linhas { white-space: nowrap; }
+/* papel 'remessa' (ex.: Italo): só a lista de remessas da Análise de Pedidos */
+body.modo-remessa .tabs-container > *:not(#abrirAba-aba-analise-pedidos),
+body.modo-remessa .ap-nav, body.modo-remessa #apModo, body.modo-remessa .ap-modo-nota, body.modo-remessa .ap-alerta { display: none !important; }
+body.modo-remessa #toggleSidebarPrioridades-2, body.modo-remessa #btnMenuMaisOpcoes, body.modo-remessa #abrirBuscaGlobal { display: none !important; }
