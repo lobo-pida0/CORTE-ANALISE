@@ -730,7 +730,8 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
       ind: [14, 10, 4], faltas: [['REFA', 2, 'OP insuficiente'], ['REFB', 2, 'Sem nenhuma OP']], ops: [['200', 4, '900003, 900002'], ['100', 6, '900002, 900001']] });
     await p.evaluate(() => { const c = obterConfigAnalisePedidos(); c.incluirBloqueados = false; salvarConfigAnalisePedidos(c); recalcularAnalisePedidos(); });
     igual('análise de pedidos: sem os bloqueados, as OPs vão pros liberados', (await resumoAP()).linhas, [['900004', 0, 'Sem OP', ''], ['900002', 4, 'Coberto', '211-200-4'], ['900001', 5, 'Coberto', '211-100-5']]);
-    igual('análise de pedidos: consulta mostra todas as OPs do item (sem alocação)', await p.evaluate(() => { const r = MotorAnalisePedidos.consultarPedido(estadoAP.pedidos, estadoAP.ocupacao, '900001', '211 811'); return [r.encontrado, r.cliente, r.itens[0].emOPs, r.itens[0].status, r.resumo.map(x => x.op)]; }), [true, 'CLIENTE UM', 110, 'Fecha', ['100', '200', '300', '400']]);
+    igual('análise de pedidos: consulta mostra todas as OPs do item; as bloqueadas aparecem marcadas e não somam', await p.evaluate(() => { const r = MotorAnalisePedidos.consultarPedido(estadoAP.pedidos, estadoAP.ocupacao, '900001', '211 811'); return [r.encontrado, r.cliente, r.itens[0].emOPs, r.itens[0].status, r.resumo.map(x => x.op), r.ops.map(o => o.op + ':' + (o.naoConta || 'conta'))]; }),
+      [true, 'CLIENTE UM', 10, 'Fecha', ['100', '200', '300', '400'], ['100:conta', '200:conta', '300:ciclo 110 bloqueado neste local', '400:ciclo 611 excluído']]);   // OPs bloqueadas aparecem, mas não somam
     await p.evaluate(() => { localStorage.removeItem('configAnalisePedidos'); for (const v of ['painel', 'alocacao', 'faltas', 'ops', 'consulta', 'config']) { estadoAP.visao = v; renderizarAnalisePedidos(); } estadoAP.visao = 'painel'; });
     igual('simulação: saldo físico vai primeiro pro mais urgente (Nec. Fat.), não pra quem chegou antes', await p.evaluate(() => {
       const s = d => Math.round((Date.UTC(2026, d[1] - 1, d[0]) - Date.UTC(1899, 11, 30)) / 864e5);
@@ -822,6 +823,18 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
     estadoAP.busca.__t = 'A'; desenharTabelaAP('__t'); const filtrado = $('apCont-__t').textContent;
     d.remove(); delete tabelasAP.__t; delete estadoAP.busca.__t; return [todos, filtrado];
   }), ['Peças: 6R$ pendente: R$ 150,503 linhas', 'Peças: 3R$ pendente: R$ 100,002 de 3 linhas']);
+  igual('remessa 611: espelho de uma 211 que ainda existe não conta; 611 sem a original conta', await p.evaluate(() => {
+    const oc = (cic, op, ref, tam, qtd, local) => ({ empresa: cic === '611' ? '2' : '1', ciclo: cic, op, situacao: 'Em Andamento', ref, cor: 'VD', tam, qtd, entrada: 46000, local });
+    const ocup = [oc('211', '5659', 'ATAC085', 'M', 8, 'PNP COST SUP MALHA'), oc('211', '5659', 'ATAC085', 'G', 5, 'PNP COST SUP MALHA'),
+      oc('611', '5826', 'ATAC085', 'M', 10, 'SLV AGUARD FINALIZACAO'), oc('611', '5826', 'ATAC085', 'G', 6, 'SLV AGUARD FINALIZACAO'),   // remessa da 211-5659 (grade cheia)
+      oc('611', '5900', 'REFY', 'M', 5, 'SLV AGUARD FINALIZACAO')];                                                                   // 211 original já finalizou
+    const ped = (pedido, ref, tam, falta) => ({ pedido, situacao: 'Em andamento', ref, cor: 'VD', tam, pendente: falta, fechaFisico: 0, faltaEstoque: falta, prevFat: 46300, coligador: 'C' });
+    const cfg = { ciclosExcluidos: '', ciclosPreferenciais: '211 611' };
+    const R = MotorAnalisePedidos.calcular([ped('154115', 'ATAC085', 'M', 2), ped('2', 'REFY', 'M', 3)], ocup, cfg, 46350);
+    const R0 = MotorAnalisePedidos.calcular([ped('154115', 'ATAC085', 'M', 2)], ocup, { ...cfg, remessa: { ativo: false } }, 46350);
+    return [R.paresRemessa.map(x => x.remessa + '=' + x.original), R.alocacao.map(a => [a.pedido, a.opsUsadas]), R0.alocacao.map(a => a.opsUsadas)];
+  }), [['611-5826=211-5659'], [['154115', '211-5659-2'], ['2', '611-5900-3']], ['611-5826-2']]);   // desligado: a remessa (E19) seria usada antes
+
   igual('KPI: papel sequencia vê só a eficiência; com a liberação ve_kpi_completo vê também o KPI POR SETOR', await p.evaluate(() => {
     const vel = [papelUsuarioAtual, veKpiCompletoAtual], blocos = () => [...document.querySelectorAll('#aba-kpi > .secao')].filter(e => getComputedStyle(e).display !== 'none').length;
     document.body.classList.remove('modo-visitante', 'modo-usuario'); papelUsuarioAtual = 'sequencia'; sessaoAdminAtual = sessaoAdminAtual || {};

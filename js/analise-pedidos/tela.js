@@ -281,7 +281,17 @@ function htmlAlocacaoAP(R) {
         Casando por Referência + ${cfg.considerarCor ? 'Cor + ' : ''}Tam · pedidos bloqueados ${cfg.incluirBloqueados ? '<strong>incluídos</strong>' : 'fora'} ·
         peças não alocáveis: ${fmtNAP(i.pecasBloqueadasCicloLocal)} (ciclo + local) e ${fmtNAP(i.pecasBloqueadasEmpresaCiclo)} (empresa + ciclo).</p>
         ${blocoTabelaAP('alocacao', 'ALOCAÇÃO POR LINHA DE PEDIDO (ordem de prioridade)', tabelasAP.alocacao.cols, R.alocacao, 'var(--cor-fila)')}
-        ${blocoTabelaAP('resumoOP', 'RESUMO POR OP', tabelasAP.resumoOP.cols, R.resumoOP, 'var(--cor-historico)')}`;
+        ${blocoTabelaAP('resumoOP', 'RESUMO POR OP', tabelasAP.resumoOP.cols, R.resumoOP, 'var(--cor-historico)')}
+        ${(() => {
+            const rm = { ...MotorAnalisePedidos.CONFIG_PADRAO.remessa, ...(cfg.remessa || {}) };
+            if (!rm.ativo) return '<p class="ap-nota">Desconto de OPs de remessa: <strong>desligado</strong> (Configuração).</p>';
+            registrarTabelaAP('remessa', [
+                { t: 'OP de remessa (não conta)', v: p => p.remessa }, { t: 'Peças remessa', v: p => p.pecasRemessa, f: 'n', num: 1, soma: 1 }, { t: 'Local da remessa', v: p => p.locaisRemessa, cls: 'ap-col-texto' },
+                { t: 'OP original (conta)', v: p => p.original }, { t: 'Peças original', v: p => p.pecasOriginal, f: 'n', num: 1, soma: 1 }, { t: 'Local da original', v: p => p.locaisOriginal, cls: 'ap-col-texto' }, { t: 'Referência', v: p => p.referencia }
+            ], R.paresRemessa || [], 'Remessas descontadas');
+            return `<p class="ap-nota"><strong>Remessa entre empresas:</strong> OP do ciclo ${escHtml(rm.cicloRemessa)} que é espelho de uma OP ${escHtml(rm.ciclosOriginais)} que ainda existe <strong>não conta</strong> (as peças são as da original). Quando só sobra a ${escHtml(rm.cicloRemessa)}, ela conta normalmente. A ligação é pela mesma referência/cor e grade — confira a lista abaixo.</p>`
+                + blocoTabelaAP('remessa', 'OPs DE REMESSA DESCONTADAS (espelho de uma OP original que ainda existe)', tabelasAP.remessa.cols, R.paresRemessa || [], 'var(--texto-secundario)');
+        })()}`;
 }
 
 function htmlFaltasAP(R) {
@@ -333,7 +343,8 @@ function htmlConsultaAP() {
             registrarTabelaAP('cOps', [
                 { t: 'Referência', v: r => r.ref }, { t: 'Cor', v: r => r.cor }, { t: 'Tam', v: r => r.tam }, { t: 'Ciclo', v: r => r.ciclo }, { t: 'OP', v: r => r.op },
                 { t: 'Situação OP', v: r => r.situacao }, { t: 'Qt OP Local', v: r => r.qtd, f: 'n', num: 1 }, { t: 'Local', v: r => r.local }, { t: 'Dias Local', v: r => r.diasLocal, f: 'n', num: 1 },
-                { t: 'Entrada', v: r => r.entrada, f: 'data' }, { t: 'Produto (OP)', v: r => r.produto }, { t: 'Falta do item', v: r => r.faltaItem, f: 'n', num: 1 }
+                { t: 'Entrada', v: r => r.entrada, f: 'data' }, { t: 'Produto (OP)', v: r => r.produto }, { t: 'Falta do item', v: r => r.faltaItem, f: 'n', num: 1 },
+                { t: 'Conta?', v: r => r.naoConta ? 'Não — ' + r.naoConta : 'Sim', h: r => r.naoConta ? `<span class="pill" style="background:var(--texto-secundario); color:white;" title="Não entra na alocação nem no 'Qt em OPs' (mesmas regras da Configuração)">não conta: ${escHtml(r.naoConta)}</span>` : 'Sim' }
             ], r.ops, 'OPs pedido ' + c.pedido);
             registrarTabelaAP('cResumo', [
                 { t: 'Ciclo', v: r => r.ciclo }, { t: 'OP', v: r => r.op }, { t: 'Situação OP', v: r => r.situacao }, { t: 'Peças úteis p/ pedido', v: r => r.pecas, f: 'n', num: 1 }, { t: 'Linhas atendidas', v: r => r.itens, num: 1 }
@@ -344,7 +355,7 @@ function htmlConsultaAP() {
                     ${cartaoAP('PEÇAS COBERTAS POR OP', fmtNAP(r.pecasCobertas), fmtPctAP(r.cobertura) + ' de cobertura', 'var(--cor-despacho)')}
                     ${cartaoAP('ITENS QUE FECHAM', `${fmtNAP(r.itensFecham)} / ${fmtNAP(r.itensTotal)}`, 'com as OPs existentes', 'var(--cor-roxo)')}
                 </div>
-                <p class="ap-nota">A consulta mostra <strong>todas</strong> as OPs com a mesma referência/cor/tamanho, sem descontar o que já foi para pedidos mais atrasados — para a cobertura real (sem contar a mesma peça duas vezes), veja a ALOCAÇÃO.</p>
+                <p class="ap-nota">A consulta mostra <strong>todas</strong> as OPs com a mesma referência/cor/tamanho, sem descontar o que já foi para pedidos mais atrasados — para a cobertura real (sem contar a mesma peça duas vezes), veja a ALOCAÇÃO. OPs de remessa e de ciclos bloqueados aparecem marcadas como "não conta" e ficam fora do "Qt em OPs".</p>
                 ${r.itens.length ? blocoTabelaAP('cItens', 'ITENS DO PEDIDO COM FALTA DE ESTOQUE', tabelasAP.cItens.cols, r.itens, 'var(--cor-alerta)') : '<div class="ap-vazio">Esse pedido não tem item com falta de estoque.</div>'}
                 ${r.ops.length ? blocoTabelaAP('cOps', 'OPs QUE ATENDEM OS ITENS EM FALTA', tabelasAP.cOps.cols, r.ops, 'var(--cor-fila)') : ''}
                 ${r.resumo.length ? blocoTabelaAP('cResumo', 'RESUMO POR OP', tabelasAP.cResumo.cols, r.resumo, 'var(--cor-historico)') : ''}`;
@@ -517,6 +528,11 @@ function htmlConfigAP() {
                 <label>Valem para os ciclos <input type="text" id="apCfgLPCiclos" value="${escHtml(c.locaisPrioritarios.ciclos)}"></label>
                 <label>Locais <textarea id="apCfgLPLocais" rows="8">${escHtml((c.locaisPrioritarios.locais || []).filter(Boolean).join('\n'))}</textarea><small>um por linha — o de cima é usado primeiro</small></label>
             </fieldset>
+            <fieldset><legend>Remessa entre empresas</legend>
+                <label class="ap-check"><input type="checkbox" id="apCfgRemAtivo"${(c.remessa || {}).ativo !== false ? ' checked' : ''}><span>Descontar a OP de <strong>remessa</strong> enquanto a OP original ainda existir <small>(as peças são as mesmas; quando só sobrar a remessa, ela conta)</small></span></label>
+                <label>Ciclo da remessa <input type="text" id="apCfgRemCiclo" value="${escHtml((c.remessa || {}).cicloRemessa ?? '611')}"></label>
+                <label>Ciclo(s) da OP original <input type="text" id="apCfgRemOrig" value="${escHtml((c.remessa || {}).ciclosOriginais ?? '211')}"><small>separados por espaço</small></label>
+            </fieldset>
             <fieldset><legend>Painel de atrasos</legend>
                 <label>Atraso mínimo (dias) <input type="number" id="apCfgAtrasoMin" min="0" value="${escHtml(c.atrasoMinimo)}"></label>
                 ${c.faixas.map((f, i) => `<label class="ap-faixa"><input type="text" class="ap-faixa-nome" value="${escHtml(f[0])}" aria-label="Nome da faixa ${i + 1}"><span>a partir de</span><input type="number" class="ap-faixa-de" value="${escHtml(f[1])}" min="0" aria-label="Dias da faixa ${i + 1}"><span>dias</span></label>`).join('')}
@@ -542,6 +558,7 @@ function lerFormConfigAP() {
         naoAlocaveisCicloLocal: { ciclos: $('apCfgNACiclos').value.trim(), locais: linhas('apCfgNALocais') },
         naoAlocaveisEmpresaCiclo: { empresa: $('apCfgNEEmpresa').value.trim(), ciclos: $('apCfgNECiclos').value.trim() },
         locaisPrioritarios: { ciclos: $('apCfgLPCiclos').value.trim(), locais: linhas('apCfgLPLocais') },
+        remessa: { ativo: $('apCfgRemAtivo').checked, cicloRemessa: $('apCfgRemCiclo').value.trim(), ciclosOriginais: $('apCfgRemOrig').value.trim() },
         atrasoMinimo: Number($('apCfgAtrasoMin').value) || 0, faixas: nomes.map((n, i) => [n || `Faixa ${i + 1}`, des[i]]), etapas
     };
 }
