@@ -1435,7 +1435,8 @@ body.modo-sequencia:not(.ve-kpi-completo) #aba-kpi > .secao:not(#secaoEficiencia
 .ap-tabela .ap-col-texto { white-space: normal; min-width: 220px; }
 .ap-tabela td.ap-col-ops { white-space: normal; min-width: 420px; padding-top: 6px; padding-bottom: 6px; }
 .ap-ops { display: flex; flex-direction: column; gap: 3px; }
-.ap-op-linha { display: grid; grid-template-columns: 74px 48px 1fr auto; gap: 8px; align-items: center; font-size: 12px; line-height: 1.3; }
+.ap-op-linha { display: grid; grid-template-columns: 74px 48px 1fr 40px auto; gap: 8px; align-items: center; font-size: 12px; line-height: 1.3; }
+.ap-op-dias { font-variant-numeric: tabular-nums; color: var(--texto-secundario); font-weight: 700; text-align: right; white-space: nowrap; }
 .ap-op-linha + .ap-op-linha { border-top: 1px dashed var(--borda-cor); padding-top: 3px; }
 .ap-op-num { font-weight: 800; font-variant-numeric: tabular-nums; color: var(--texto-cor); }
 .ap-op-qtd { font-variant-numeric: tabular-nums; color: var(--cor-despacho); font-weight: 700; text-align: right; }

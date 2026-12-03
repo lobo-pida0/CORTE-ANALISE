@@ -758,15 +758,15 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
           ['900002', '900001']]);   // estoque 7 do SKU 9 pela Nec. Fat.: 900003 (3) → 900004 (2) → 900002 (2 de 4); o resto vem das OPs (200 primeiro, etapa 18)
       await p.evaluate(() => { estadoAP.visao = 'painel'; estadoAP.filtroFechados = 'todos'; });
       igual('ordem de fechamento: prontos primeiro, depois quem tem a OP mais atrasada mais avançada (gargalo)', await p.evaluate(() =>
-        MotorAnalisePedidos.ordemFechamento(estadoAP.pedidosEfetivos, estadoAP.resultado).map(x => [x.posicao, x.pedido, x.etapaGargalo === 20 ? 'pronto' : x.opGargalo + ' E' + x.etapaGargalo])),
-        [[1, '900003', 'pronto'], [2, '900004', 'pronto'], [3, '900002', '211-200 E18'], [4, '900001', '211-100 E10']]);   // 900001 tem OP no acabamento (E18) e no corte (E10): manda a do corte
+        MotorAnalisePedidos.ordemFechamento(estadoAP.pedidosEfetivos, estadoAP.resultado, estadoAP.ocupacao).map(x => [x.posicao, x.pedido, x.etapaGargalo === 20 ? 'pronto' : x.opGargalo + ' E' + x.etapaGargalo, x.diasGargalo])),
+        [[1, '900003', 'pronto', ''], [2, '900004', 'pronto', ''], [3, '900002', '211-200 E18', 3], [4, '900001', '211-100 E10', 3]]);   // 900001 tem OP no acabamento (E18) e no corte (E10): manda a do corte
       igual('quase fechando: pedido a 1 peça mostra a OP, o local e a etapa onde a peça está (ou sem OP)', await p.evaluate(() => {
-        const L = MotorAnalisePedidos.quaseFechados(estadoAP.pedidosEfetivos, estadoAP.resultado, 2);
+        const L = MotorAnalisePedidos.quaseFechados(estadoAP.pedidosEfetivos, estadoAP.resultado, 2, estadoAP.ocupacao);
         estadoAP.visao = 'quase'; estadoAP.maxFaltaQuase = 2; renderizarAnalisePedidos();
         const tela = [...document.querySelectorAll('#apTab-quase tbody tr')].map(tr => tr.querySelector('.ap-op-local') ? tr.querySelector('.ap-op-local').textContent : tr.querySelector('.ap-op-vazio').textContent.slice(0, 13));
         estadoAP.visao = 'painel'; estadoAP.maxFaltaQuase = 1;
-        return [L.map(x => [x.pedido, x.faltaPedido, x.faltaItem, x.onde, x.opsUsadas]), tela];
-      }), [[['900002', 2, 2, 'Em OP', '211-200-2']], ['PNP ACABAMENTO']]);
+        return [L.map(x => [x.pedido, x.faltaPedido, x.faltaItem, x.onde, x.opsUsadas, x.diasLocal]), tela];
+      }), [[['900002', 2, 2, 'Em OP', '211-200-2', 3]], ['PNP ACABAMENTO']]);
     }
     igual('análise de pedidos: só admin e quem tem a liberação individual veem a aba', await p.evaluate(() => {
       const r = [], velhoP = papelUsuarioAtual, velhoV = veAnalisePedidosAtual;
