@@ -360,6 +360,26 @@ const MotorAnalisePedidos = (() => {
         return ordenarIndices(pares.length, [[pares.map(p => p.remessa), 1]]).map(i => pares[i]);
     }
 
+    // =====================================================================
+    // GARGALO POR LOCAL: de todos os pedidos que dependem de OP, quantos (e que % do total) têm o gargalo — a OP que falta
+    // chegar — em cada local. É o "mapa de onde os pedidos ficam presos". `ordem` = resultado de ordemFechamento().
+    // =====================================================================
+    function gargaloPorLocal(ordem) {
+        const dep = (ordem || []).filter(x => x.etapaGargalo < 20 && txt(x.localGargalo) !== '');
+        const m = new Map(); let totRs = 0;
+        for (const x of dep) {
+            const k = up(x.localGargalo); let a = m.get(k);
+            if (!a) { a = { local: x.localGargalo, etapa: x.etapaGargalo, pedidos: 0, pecas: 0, rs: 0, ops: new Set(), somaDias: 0, nDias: 0 }; m.set(k, a); }
+            a.pedidos++; a.pecas += x.pendente; a.rs += x.rsPendente; totRs += x.rsPendente; a.ops.add(x.opGargalo);
+            if (x.diasGargalo !== '' && x.diasGargalo !== undefined) { a.somaDias += num(x.diasGargalo); a.nDias++; }
+        }
+        const lista = [...m.values()].map(a => ({ local: a.local, etapa: a.etapa, pedidos: a.pedidos, pct: dep.length ? a.pedidos / dep.length : 0, opsGargalo: a.ops.size,
+            pecas: a.pecas, rs: a.rs, pctRs: totRs ? a.rs / totRs : 0, diasMedios: a.nDias ? a.somaDias / a.nDias : '' }));
+        const ord = ordenarIndices(lista.length, [[lista.map(x => x.pedidos), -1], [lista.map(x => x.rs), -1]]).map(i => lista[i]);
+        let ac = 0; ord.forEach(x => { ac += x.pct; x.pctAcum = ac; });
+        return ord;
+    }
+
     function chave(ref, cor, tam, considerarCor) { return up(ref) + '|' + (considerarCor ? up(cor) : '*') + '|' + up(tam); }
 
     // =====================================================================
@@ -655,6 +675,6 @@ const MotorAnalisePedidos = (() => {
         };
     }
 
-    return { calcular, consultarPedido, simularEstoque, situacaoPedidos, quaseFechados, ordemFechamento, diasNoLocal, paresRemessa, CONFIG_PADRAO, NOMES_POSICAO, serialDeData, dataDeSerial, num, listaDe, _cmpExcel: cmpExcel };
+    return { calcular, consultarPedido, simularEstoque, situacaoPedidos, quaseFechados, ordemFechamento, gargaloPorLocal, diasNoLocal, paresRemessa, CONFIG_PADRAO, NOMES_POSICAO, serialDeData, dataDeSerial, num, listaDe, _cmpExcel: cmpExcel };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = MotorAnalisePedidos;
