@@ -27,7 +27,7 @@ document.addEventListener('keydown', e => {
         if (e.key.toLowerCase() === 's') { e.preventDefault(); processarExcel(); }
         if (e.key.toLowerCase() === 'c') { e.preventDefault(); $('filtroOP').focus(); }
     }
-    if (e.key === 'Escape') { fecharModais(); $$('.dropdown-menu.aberto').forEach(m => m.classList.remove('aberto')); }
+    if (e.key === 'Escape') { fecharModais(); $$('.dropdown-menu.aberto').forEach(m => m.classList.remove('aberto')); if ($('painelConsoleDebug')) $('painelConsoleDebug').classList.remove('aberto'); }
 });
 
 document.addEventListener('mouseover', function (e) {

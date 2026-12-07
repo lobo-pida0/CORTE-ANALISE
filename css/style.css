@@ -161,65 +161,37 @@ h1, h2, h3 {
     margin-bottom: 8px;
 }
 
-/* Console de depuração — vive na borda direita da tela, sempre com uma
-   "alça" pra fora (não atrapalha nada por baixo). Passar o mouse ou tocar
-   nela expande o painel; afastar o mouse esconde de novo. Um clique na
-   alça "trava" aberto, útil pra ler com calma sem precisar manter o mouse
-   ali (funciona bem em touch também, onde não existe :hover). */
+/* Console de depuração — painel flutuante no canto inferior direito, escondido por padrão. Abre pelo
+   menu SISTEMA → CONSOLE DE DEPURAÇÃO (e fecha no X ou no Esc). */
 .console-debug {
-    display: flex;
+    display: none;
     position: fixed;
     bottom: 20px;
-    top: auto;
-    right: 0;
-    transform: translateX(calc(100% - 26px));
+    right: 20px;
     z-index: 9400;
-    transition: transform 0.25s ease;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    border-radius: 10px;
 }
 
 .console-debug.aberto {
-    transform: translateX(0);
-}
-
-.console-debug-alca {
-    width: 26px;
-    opacity: 0.45;
-    transition: opacity 0.2s ease;
-    flex-shrink: 0;
-    background: #0d0d0d;
-    color: #ddd;
     display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    cursor: pointer;
-    font-size: 12px;
-    border-radius: 10px 0 0 10px;
-    border: 1px solid #333;
-    border-right: none;
-    position: relative;
 }
 
-.console-debug.aberto .console-debug-alca {
-    opacity: 1;
-}
-
+/* contador de erros — no botão SISTEMA e no item CONSOLE DE DEPURAÇÃO do menu */
 .console-debug-badge {
     background: var(--cor-alerta);
     color: white;
-    border-radius: 50%;
-    min-width: 14px;
-    height: 14px;
-    padding: 0 2px;
-    font-size: 8px;
-    display: flex;
+    border-radius: 9px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    font-size: 10px;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
     font-weight: bold;
-    position: absolute;
-    top: 4px;
-    right: 2px;
+    margin-left: 6px;
+    vertical-align: middle;
 }
 
 .console-debug-conteudo {
@@ -232,8 +204,7 @@ h1, h2, h3 {
     flex-direction: column;
     overflow: hidden;
     border: 1px solid #333;
-    border-left: none;
-    border-radius: 0 10px 10px 0;
+    border-radius: 10px;
 }
 
 .console-debug-header {

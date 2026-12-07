@@ -848,6 +848,17 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
     [papelUsuarioAtual, veAnalisePedidosAtual, estadoAP.visao] = vel; renderizarAnalisePedidos(); return [abas, visao, busca, dados];
   }), [['aba-analise-pedidos'], 'remessas', 'none', false]);
 
+  igual('console de depuração: some da lateral, abre pelo menu SISTEMA, mostra o contador de erros e fecha no X/Esc', await p.evaluate(async () => {
+    const painel = $('painelConsoleDebug'), vis = () => getComputedStyle(painel).display !== 'none', r = [];
+    r.push(!!$('alcaConsoleDebug'), vis());                                     // sem a alça lateral e escondido
+    $('btnMenuSistema').click(); $('abrirConsoleDebug').click(); r.push(vis()); // abre pelo item do menu
+    $('btnFecharConsoleDebug').click(); r.push(vis());                          // fecha no X
+    toggleConsoleDebug(true); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); r.push(vis());   // fecha no Esc
+    const antes = logsConsoleDebug.length; registrarLogDebug('error', ['teste do contador']); atualizarBadgeConsoleDebug();
+    r.push($('badgeConsoleSistema').style.display !== 'none', $('badgeConsoleDebug').style.display !== 'none');
+    logsConsoleDebug.length = antes; atualizarBadgeConsoleDebug(); return r;
+  }), [false, false, true, false, false, true, true]);
+
   igual('KPI: papel sequencia vê só a eficiência; com a liberação ve_kpi_completo vê também o KPI POR SETOR', await p.evaluate(() => {
     const vel = [papelUsuarioAtual, veKpiCompletoAtual], blocos = () => [...document.querySelectorAll('#aba-kpi > .secao')].filter(e => getComputedStyle(e).display !== 'none').length;
     document.body.classList.remove('modo-visitante', 'modo-usuario'); papelUsuarioAtual = 'sequencia'; sessaoAdminAtual = sessaoAdminAtual || {};

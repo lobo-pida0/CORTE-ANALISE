@@ -24,7 +24,8 @@ function inicializarEventosUI() {
         wireEvento('abrirGuiaSequenciamento-menu', 'click', () => { abrirGuiaSequenciamento(); });
         wireEvento('abrirAgrupamentoReferencia', 'click', () => { abrirAgrupamentoReferencia(); });
         wireEvento('abrirModalPrioridadeManual', 'click', () => { abrirModalPrioridadeManual(); });
-        wireEvento('alcaConsoleDebug', 'click', () => { toggleConsoleDebug(); });
+        wireEvento('abrirConsoleDebug', 'click', () => { toggleConsoleDebug(); $$('.dropdown-menu.aberto').forEach(m => m.classList.remove('aberto')); });
+        wireEvento('btnFecharConsoleDebug', 'click', () => { toggleConsoleDebug(false); });
         wireEvento('btnCopiarConsoleDebug', 'click', () => { copiarLogsConsoleDebug(); });
         wireEvento('btnLimparConsoleDebug', 'click', () => { limparLogsConsoleDebug(); });
         wireEvento('ordenarOPsVinculadas-chegada', 'click', () => { ordenarOPsVinculadasPorData(); });

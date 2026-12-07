@@ -121,17 +121,19 @@ function renderizarConsoleDebug() {
 }
 
 function atualizarBadgeConsoleDebug() {
-    const badge = $('badgeConsoleDebug');
-    if (!badge) return;
     const qtdErros = logsConsoleDebug.filter(l => l.nivel === 'error').length;
-    if (qtdErros > 0) { badge.style.display = 'flex'; badge.innerText = qtdErros > 99 ? '99+' : qtdErros; }
-    else badge.style.display = 'none';
+    ['badgeConsoleDebug', 'badgeConsoleSistema'].forEach(id => {   // um no item do menu, outro no botão SISTEMA
+        const badge = $(id); if (!badge) return;
+        if (qtdErros > 0) { badge.style.display = 'inline-flex'; badge.innerText = qtdErros > 99 ? '99+' : qtdErros; }
+        else badge.style.display = 'none';
+    });
 }
 
-function toggleConsoleDebug() {
+// forcar: true abre, false fecha; sem argumento alterna
+function toggleConsoleDebug(forcar) {
     const painel = $('painelConsoleDebug');
     if (!painel) return;
-    const aberto = painel.classList.toggle('aberto');
+    const aberto = typeof forcar === 'boolean' ? painel.classList.toggle('aberto', forcar) : painel.classList.toggle('aberto');
     if (aberto) renderizarConsoleDebug();
 }
 
