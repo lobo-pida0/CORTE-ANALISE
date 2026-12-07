@@ -124,7 +124,7 @@ function atualizarIndicadorLogin() {
     document.body.classList.toggle('ve-kpi-completo', veKpiCompletoAtual);
     if (sessaoAdminAtual) {
         const nome = sessaoAdminAtual.user.email.split('@')[0].toUpperCase();
-        txt.innerText = papelUsuarioAtual === 'usuario' ? `${nome} (USUÁRIO)` : (papelUsuarioAtual === 'sequencia' ? `${nome} (SEQUÊNCIA)` : (papelUsuarioAtual === 'tv' ? `${nome} (TV)` : (papelUsuarioAtual === 'remessa' ? `${nome} (REMESSA)` : nome)));
+        txt.innerText = papelUsuarioAtual === 'usuario' ? `${nome} (USUÁRIO)` : (papelUsuarioAtual === 'sequencia' ? `${nome} (SEQUÊNCIA)` : (papelUsuarioAtual === 'tv' ? `${nome} (TV)` : nome));
         $('btnLoginAdmin').title = papelUsuarioAtual === 'usuario' ? 'Logado — só pode importar planilhas. Clique pra sair.' : (papelUsuarioAtual === 'sequencia' ? 'Logado — só consulta a Sequência da costura. Clique pra sair.' : 'Logado como admin — clique pra sair');
         if ($('indicadorUltimaPublicacao')) $('indicadorUltimaPublicacao').innerText = ''; // não faz sentido pro admin, ele usa o dado local ao vivo
     } else {

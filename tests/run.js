@@ -865,6 +865,12 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
     logsConsoleDebug.length = antes; atualizarBadgeConsoleDebug(); return r;
   }), [false, false, true, false, false, true, true]);
 
+  igual('nome no topo: papel remessa mostra só o nome (sem o rótulo do papel)', await p.evaluate(() => {
+    const vel = [papelUsuarioAtual, sessaoAdminAtual]; sessaoAdminAtual = { user: { email: 'franciele@unifardas.com' } }; const r = [];
+    for (const papel of ['remessa', 'sequencia', 'usuario']) { papelUsuarioAtual = papel; atualizarIndicadorLogin(); r.push($('txtLoginAdmin').innerText); }
+    [papelUsuarioAtual, sessaoAdminAtual] = vel; return r;   // (não rechama atualizarIndicadorLogin: a sessão de teste dos outros blocos não tem e-mail)
+  }), ['FRANCIELE', 'FRANCIELE (SEQUÊNCIA)', 'FRANCIELE (USUÁRIO)']);
+
   igual('KPI: papel sequencia vê só a eficiência; com a liberação ve_kpi_completo vê também o KPI POR SETOR', await p.evaluate(() => {
     const vel = [papelUsuarioAtual, veKpiCompletoAtual], blocos = () => [...document.querySelectorAll('#aba-kpi > .secao')].filter(e => getComputedStyle(e).display !== 'none').length;
     document.body.classList.remove('modo-visitante', 'modo-usuario'); papelUsuarioAtual = 'sequencia'; sessaoAdminAtual = sessaoAdminAtual || {};
