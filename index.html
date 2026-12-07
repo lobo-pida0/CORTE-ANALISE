@@ -43,16 +43,13 @@
     <div id="tooltip-op"></div>
 
     <div id="painelConsoleDebug" class="console-debug">
-        <div id="alcaConsoleDebug" class="console-debug-alca" title="Console de depuração — clique pra abrir">
-            <i class="fas fa-terminal"></i>
-            <span id="badgeConsoleDebug" class="console-debug-badge" style="display:none;">0</span>
-        </div>
         <div class="console-debug-conteudo">
             <div class="console-debug-header">
                 <span><i class="fas fa-terminal"></i> CONSOLE DE DEPURAÇÃO</span>
                 <div style="display:flex; gap:6px;">
                     <button id="btnCopiarConsoleDebug" class="console-debug-btn"><i class="fas fa-copy"></i> COPIAR</button>
                     <button id="btnLimparConsoleDebug" class="console-debug-btn"><i class="fas fa-trash"></i> LIMPAR</button>
+                    <button id="btnFecharConsoleDebug" class="console-debug-btn" title="Fechar (Esc)"><i class="fas fa-xmark"></i></button>
                 </div>
             </div>
             <div id="corpoConsoleDebug" class="console-debug-corpo"></div>
@@ -257,7 +254,7 @@
             <!-- SISTEMA: configurações e utilitários usados com menos frequência -->
             <div class="dropdown-container somente-admin">
                 <button id="btnMenuSistema" class="btn" style="background:var(--cor-roxo); color:white;"><i
-                        class="fas fa-cog"></i> SISTEMA <i class="fas fa-caret-down" style="font-size:10px; margin-left:4px;"></i></button>
+                        class="fas fa-cog"></i> SISTEMA <span id="badgeConsoleSistema" class="console-debug-badge" style="display:none;" title="Erros no console de depuração">0</span> <i class="fas fa-caret-down" style="font-size:10px; margin-left:4px;"></i></button>
                 <div id="menuSistema" class="dropdown-menu">
                     <button id="verificarEspacoNuvemBtn" class="btn" title="Quanto do limite gratuito de 500MB do Supabase já foi usado" style="background:#2F6B4F; color:white;"><i
                             class="fas fa-database"></i> ESPAÇO DA NUVEM</button>
@@ -282,6 +279,9 @@
                             class="fas fa-shield-halved"></i> BACKUPS NA NUVEM</button>
                     <label class="btn somente-admin" style="background:var(--cor-historico); color:white; cursor:pointer; margin:0;" title="Restaura um backup da nuvem baixado antes — SOBRESCREVE o que está publicado hoje"><i
                             class="fas fa-cloud-upload-alt"></i> RESTAURAR BACKUP DA NUVEM <input id="restaurarBackupNuvem" type="file" accept=".json" style="display:none;"></label>
+                    <div class="dropdown-separador somente-admin"></div>
+                    <button id="abrirConsoleDebug" class="btn" title="Registro do que o sistema está fazendo e dos erros — útil pra investigar problemas" style="background:#0d0d0d; color:#ddd;"><i
+                            class="fas fa-terminal"></i> CONSOLE DE DEPURAÇÃO <span id="badgeConsoleDebug" class="console-debug-badge" style="display:none;">0</span></button>
                     <div class="dropdown-separador somente-admin"></div>
                     <button id="zerarTudo" class="btn btn-perigo somente-admin" title="Apaga todos os dados salvos neste navegador"><i
                             class="fas fa-trash"></i> LIMPAR DADOS</button>
