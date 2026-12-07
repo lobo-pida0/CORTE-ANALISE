@@ -1488,3 +1488,6 @@ body.modo-sequencia:not(.ve-kpi-completo) #aba-kpi > .secao:not(#secaoEficiencia
 body.modo-remessa .tabs-container > *:not(#abrirAba-aba-analise-pedidos),
 body.modo-remessa .ap-nav, body.modo-remessa #apModo, body.modo-remessa .ap-modo-nota, body.modo-remessa .ap-alerta { display: none !important; }
 body.modo-remessa #toggleSidebarPrioridades-2, body.modo-remessa #btnMenuMaisOpcoes, body.modo-remessa #abrirBuscaGlobal { display: none !important; }
+.ap-barra-pct { position: relative; min-width: 150px; height: 22px; background: rgba(0,0,0,0.06); border-radius: 4px; overflow: hidden; }
+.ap-barra-pct span { position: absolute; inset: 0 auto 0 0; background: #B8862A; opacity: 0.45; }
+.ap-barra-pct b { position: relative; display: block; line-height: 22px; padding-left: 8px; font-size: 12px; }
