@@ -221,7 +221,7 @@ function renderizarAnalisePedidos() {
         return;
     }
     const aviso = R.locaisSemEtapa.length && ehAdminAP() ? `<div class="ap-alerta"><i class="fas fa-triangle-exclamation"></i> ${R.locaisSemEtapa.length} local(is) da BASE OCUPAÇÃO sem etapa cadastrada (contam como posição 0, gastos por último): ${escHtml(R.locaisSemEtapa.slice(0, 6).join(', '))}${R.locaisSemEtapa.length > 6 ? '…' : ''} — ajuste em <a href="#" data-ir-visao="config">CONFIGURAÇÃO</a>.</div>` : '';
-    const html = { painel: htmlPainelAP, alocacao: htmlAlocacaoAP, faltas: htmlFaltasAP, ops: htmlOPsAP, consulta: htmlConsultaAP, comparacao: htmlComparacaoAP, fechados: htmlFechadosAP, quase: htmlQuaseAP, ordem: htmlOrdemAP, remessas: htmlRemessasAP }[estadoAP.visao] || htmlPainelAP;
+    const html = { painel: htmlPainelAP, alocacao: htmlAlocacaoAP, faltas: htmlFaltasAP, ops: htmlOPsAP, consulta: htmlConsultaAP, comparacao: htmlComparacaoAP, fechados: htmlFechadosAP, quase: htmlQuaseAP, ordem: htmlOrdemAP, gargalo: htmlGargaloLocalAP, remessas: htmlRemessasAP }[estadoAP.visao] || htmlPainelAP;
     const sim = estadoAP.simulacao;
     const notaModo = modo === 'simulacao'
         ? `<div class="ap-modo-nota simulacao"><i class="fas fa-flask"></i> <strong>Simulação:</strong> o saldo físico (todas as empresas somadas) foi redistribuído entre <strong>todos</strong> os pedidos pendentes pela <strong>Necessidade Fat.</strong> (ou Prev. Fat.; empate pela ordem do ERP), ignorando o "Fecha Físico" do ERP. O que continua faltando vai para as OPs na mesma ordem. ${sim.resumo.skusEstimados ? `${fmtNAP(sim.resumo.skusEstimados)} produto(s) fora do relatório de saldo usaram o Fecha Físico do ERP como estimativa.` : ''} <a href="#" data-ir-visao="comparacao">Ver o que muda em relação ao ERP →</a></div>`
@@ -461,19 +461,6 @@ function htmlOrdemAP(R) {
     if (sim) cols.push({ t: 'Fecha no ERP?', v: x => x.fechaNoERP ? 'Sim' : 'Não' });
     cols.push({ t: 'R$ pendente', v: x => x.rsPendente, f: 'rs', num: 1, soma: 1 });
     registrarTabelaAP('ordem', cols, mostrar, 'Ordem de fechamento');
-    const gl = MotorAnalisePedidos.gargaloPorLocal(todos), depTotal = todos.filter(x => x.etapaGargalo < 20).length;
-    registrarTabelaAP('gargaloLocal', [
-        { t: 'Local onde falta chegar a OP', v: x => x.local, h: x => `<strong>${escHtml(x.local)}</strong>`, cls: 'ap-col-texto' },
-        { t: 'Etapa', v: x => `E${x.etapa} · ${nomes[x.etapa] || ''}` },
-        { t: 'Pedidos presos aqui', v: x => x.pedidos, f: 'n', num: 1, soma: 1 },
-        { t: '% do gargalo da fábrica', v: x => x.pct, f: 'pct', h: x => `<div class="ap-barra-pct" title="${fmtNAP(x.pedidos)} de ${fmtNAP(depTotal)} pedidos que dependem de OP"><span style="width:${(x.pct * 100).toFixed(1)}%"></span><b>${fmtPctAP(x.pct)}</b></div>` },
-        { t: '% acumulado', v: x => x.pctAcum, f: 'pct', num: 1 },
-        { t: 'OPs gargalo', v: x => x.opsGargalo, f: 'n', num: 1 },
-        { t: 'Peças pendentes dos pedidos', v: x => x.pecas, f: 'n', num: 1, soma: 1 },
-        { t: 'R$ pendente', v: x => x.rs, f: 'rs', num: 1, soma: 1 },
-        { t: '% do R$', v: x => x.pctRs, f: 'pct', num: 1 },
-        { t: 'Dias médios no local', v: x => x.diasMedios, f: 'n1', num: 1 }
-    ], gl, 'Gargalo por local');
     const chip = (v, t) => `<button class="ap-chip${f === v ? ' ativo' : ''}" data-filtro-ordem="${v}">${t}</button>`;
     return `<div class="ap-cartoes">
             ${cartaoAP('PRONTOS', fmtNAP(prontos.length), 'fecham só com o estoque', 'var(--cor-despacho)')}
@@ -483,8 +470,6 @@ function htmlOrdemAP(R) {
         </div>
         <div class="ap-filtros" style="align-items:center;">${chip('todos', `Todos (${fmtNAP(todos.length)})`)}${chip('prontos', `Prontos (${fmtNAP(prontos.length)})`)}${chip('costura', `Gargalo na costura em diante (${fmtNAP(costura.length)})`)}${chip('op', `Dependem de OP (${fmtNAP(todos.length - prontos.length)})`)}
             <span class="ap-nota" style="margin:0;">O pedido fecha quando a OP mais atrasada chegar. Ordem: prontos → etapa do gargalo mais avançada → menos OPs → Nec. Fat. mais antiga. A distância é pela etapa (0–19), não em dias.</span></div>
-        ${blocoTabelaAP('gargaloLocal', 'GARGALO POR LOCAL — % dos pedidos que dependem de OP presos em cada local', tabelasAP.gargaloLocal.cols, gl, '#B8862A')}
-        <p class="ap-nota">Cada pedido entra uma vez só, no local da OP que falta chegar para ele fechar. ${fmtNAP(depTotal)} pedidos dependem de OP (os prontos só com estoque ficam de fora). "Dias médios" = há quantos dias essa OP está no local.</p>
         ${blocoTabelaAP('ordem', 'ORDEM DE FECHAMENTO (mais perto primeiro)', tabelasAP.ordem.cols, mostrar, 'var(--cor-sugestao)')}`;
 }
 
@@ -507,6 +492,34 @@ function colsRemessaAP() {
         { t: 'OP de remessa (não conta)', v: p => p.remessa }, { t: 'Peças remessa', v: p => p.pecasRemessa, f: 'n', num: 1, soma: 1 }, { t: 'Local da remessa', v: p => p.locaisRemessa, cls: 'ap-col-texto' },
         { t: 'OP original (conta)', v: p => p.original }, { t: 'Peças original', v: p => p.pecasOriginal, f: 'n', num: 1, soma: 1 }, { t: 'Local da original', v: p => p.locaisOriginal, cls: 'ap-col-texto' }, { t: 'Referência', v: p => p.referencia }
     ];
+}
+
+// ---------- GARGALO POR LOCAL ----------
+// De todos os pedidos que dependem de OP, a parte presa em cada local (o local da OP que falta chegar para o pedido fechar).
+function htmlGargaloLocalAP(R) {
+    const nomes = MotorAnalisePedidos.NOMES_POSICAO;
+    const todos = MotorAnalisePedidos.ordemFechamento(estadoAP.pedidosEfetivos || estadoAP.pedidos, R, estadoAP.ocupacao);
+    const gl = MotorAnalisePedidos.gargaloPorLocal(todos), depTotal = todos.filter(x => x.etapaGargalo < 20).length;
+    registrarTabelaAP('gargaloLocal', [
+        { t: 'Local onde falta chegar a OP', v: x => x.local, h: x => `<strong>${escHtml(x.local)}</strong>`, cls: 'ap-col-texto' },
+        { t: 'Etapa', v: x => `E${x.etapa} · ${nomes[x.etapa] || ''}` },
+        { t: 'Pedidos presos aqui', v: x => x.pedidos, f: 'n', num: 1, soma: 1 },
+        { t: '% do gargalo da fábrica', v: x => x.pct, f: 'pct', h: x => `<div class="ap-barra-pct" title="${fmtNAP(x.pedidos)} de ${fmtNAP(depTotal)} pedidos que dependem de OP"><span style="width:${(x.pct * 100).toFixed(1)}%"></span><b>${fmtPctAP(x.pct)}</b></div>` },
+        { t: '% acumulado', v: x => x.pctAcum, f: 'pct', num: 1 },
+        { t: 'OPs gargalo', v: x => x.opsGargalo, f: 'n', num: 1 },
+        { t: 'Peças pendentes dos pedidos', v: x => x.pecas, f: 'n', num: 1, soma: 1 },
+        { t: 'R$ pendente', v: x => x.rs, f: 'rs', num: 1, soma: 1 },
+        { t: '% do R$', v: x => x.pctRs, f: 'pct', num: 1 },
+        { t: 'Dias médios no local', v: x => x.diasMedios, f: 'n1', num: 1 }
+    ], gl, 'Gargalo por local');
+    const top = gl[0], metade = gl.findIndex(x => x.pctAcum >= 0.5) + 1;
+    return `<div class="ap-cartoes">
+            ${cartaoAP('PEDIDOS QUE DEPENDEM DE OP', fmtNAP(depTotal), 'os prontos só com estoque ficam de fora', 'var(--cor-fila)')}
+            ${cartaoAP('LOCAIS COM PEDIDO PRESO', fmtNAP(gl.length), top ? `${fmtNAP(metade)} locais seguram metade dos pedidos` : '', '#B8862A')}
+            ${cartaoAP('MAIOR GARGALO', top ? fmtPctAP(top.pct) : '—', top ? escHtml(top.local) : '', 'var(--cor-alerta)')}
+        </div>
+        ${blocoTabelaAP('gargaloLocal', 'GARGALO POR LOCAL — % dos pedidos que dependem de OP presos em cada local', tabelasAP.gargaloLocal.cols, gl, '#B8862A')}
+        <p class="ap-nota">Cada pedido entra uma vez só, no local da OP que falta chegar para ele fechar. "Dias médios" = há quantos dias essa OP está no local. A porcentagem mostra <strong>onde</strong> os pedidos ficam presos, não por que estão parados.</p>`;
 }
 
 // ---------- SIMULAÇÃO × ERP ----------

@@ -765,6 +765,12 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
         const O = MotorAnalisePedidos.ordemFechamento(estadoAP.pedidosEfetivos, estadoAP.resultado, estadoAP.ocupacao), G = MotorAnalisePedidos.gargaloPorLocal(O);
         return [G.map(x => [x.local, x.pedidos, Math.round(x.pct * 100), Math.round(x.pctAcum * 100)]), Math.round(G.reduce((s, x) => s + x.pct, 0) * 100)];
       }), [[['PNP CORTE', 1, 50, 50], ['PNP ACABAMENTO', 1, 50, 100]], 100]);   // 900001 depende da OP do corte (a mais atrasada), 900002 da do acabamento; empate de pedidos desempata pelo R$ maior
+      igual('gargalo por local: botão próprio; a ORDEM DE FECHAMENTO fica só com o ranking', await p.evaluate(() => {
+        const r = [];
+        estadoAP.visao = 'ordem'; renderizarAnalisePedidos(); r.push(!!$('apTab-ordem'), !!$('apTab-gargaloLocal'));
+        document.querySelector('.ap-nav [data-visao=gargalo]').click(); r.push(estadoAP.visao, !!$('apTab-gargaloLocal'), !!$('apTab-ordem'), tabelasAP.gargaloLocal.linhas.length);
+        estadoAP.visao = 'painel'; renderizarAnalisePedidos(); return r;
+      }), [true, false, 'gargalo', true, false, 2]);
       igual('quase fechando: pedido a 1 peça mostra a OP, o local e a etapa onde a peça está (ou sem OP)', await p.evaluate(() => {
         const L = MotorAnalisePedidos.quaseFechados(estadoAP.pedidosEfetivos, estadoAP.resultado, 2, estadoAP.ocupacao);
         estadoAP.visao = 'quase'; estadoAP.maxFaltaQuase = 2; renderizarAnalisePedidos();
