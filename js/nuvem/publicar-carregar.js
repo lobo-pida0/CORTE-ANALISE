@@ -10,19 +10,41 @@
 // devolve as primeiras 1000 linhas por padrão. Sem isso, uma tabela grande
 // (a de localização completa tem mais de 2000 linhas) perderia mais da
 // metade dos dados silenciosamente, sem erro nenhum avisando.
+//
+// ⚡ Duas melhorias: (1) ordena por id — paginar SEM ordem no Postgres não garante a mesma ordem entre uma página e
+// outra, então uma linha podia vir repetida e outra sumir sem erro; (2) a 1ª página já traz o total de linhas e as
+// demais são buscadas em paralelo (até 4 por vez) em vez de uma atrás da outra — movimentacoes_kpi tem ~16 páginas.
 async function buscarTodasLinhasSupabase(nomeTabela, colunas) {
-    const TAMANHO_PAGINA = 1000;
-    let todas = [];
-    let pagina = 0;
-    while (true) {
-        const { data, error } = await supabaseClient.from(nomeTabela).select(colunas || '*').range(pagina * TAMANHO_PAGINA, (pagina + 1) * TAMANHO_PAGINA - 1);
+    const TAMANHO_PAGINA = 1000, EM_PARALELO = 4;
+    const buscarPagina = async (pagina, comTotal) => {
+        let q = supabaseClient.from(nomeTabela).select(colunas || '*', comTotal ? { count: 'exact' } : undefined);
+        if (typeof q.order === 'function') q = q.order('id', { ascending: true });
+        const { data, error, count } = await q.range(pagina * TAMANHO_PAGINA, (pagina + 1) * TAMANHO_PAGINA - 1);
         if (error) throw error;
-        if (!data || !data.length) break;
-        todas = todas.concat(data);
-        if (data.length < TAMANHO_PAGINA) break;
-        pagina++;
+        return { linhas: data || [], total: typeof count === 'number' ? count : null };
+    };
+    const primeira = await buscarPagina(0, true);
+    const todas = primeira.linhas.slice();
+    if (primeira.linhas.length < TAMANHO_PAGINA) return todas;
+
+    let proxima = 1;
+    if (primeira.total !== null) {
+        const totalPaginas = Math.ceil(primeira.total / TAMANHO_PAGINA);
+        while (proxima < totalPaginas) {
+            const fim = Math.min(proxima + EM_PARALELO, totalPaginas);
+            const paginas = [];
+            for (let i = proxima; i < fim; i++) paginas.push(buscarPagina(i, false));
+            for (const r of await Promise.all(paginas)) for (const l of r.linhas) todas.push(l);
+            proxima = fim;
+        }
+        if (todas.length < proxima * TAMANHO_PAGINA) return todas;   // última página incompleta = acabou
     }
-    return todas;
+    // Sem total (ou a tabela cresceu durante a busca): segue página a página até vir uma incompleta.
+    while (true) {
+        const r = await buscarPagina(proxima++, false);
+        for (const l of r.linhas) todas.push(l);
+        if (r.linhas.length < TAMANHO_PAGINA) return todas;
+    }
 }
 
 // Publica linhas SEM NUNCA apagar nada da nuvem, mesmo que não existam mais
@@ -300,7 +322,7 @@ async function carregarOPsDaNuvemParaVisitante() {
             renderizarFiltroDataCorte();
             renderizarFiltroMesDestino();
             reconstruirFiltrosPrioridades();
-            renderizarTudoImediato();
+            renderizarTudo();   // com espera curta: as tabelas chegam juntas e a tela redesenha 1 vez só
             showToast(`<i class="fas fa-cloud"></i> ${data.length} OPs carregadas da nuvem (modo visitante).`);
         }
     } catch (e) {
@@ -322,7 +344,7 @@ async function carregarPedidosDaNuvemParaVisitante() {
             const pendentes = data.map(linhaSupabaseParaPedido);
             localStorage.setItem('pedidosPendentes', JSON.stringify(pendentes));
             renderizarPedidosPendentes();
-            renderizarTudoImediato();
+            renderizarTudo();   // com espera curta: as tabelas chegam juntas e a tela redesenha 1 vez só
         }
     } catch (e) {
         registrarLogDebug('error', ['Falha ao carregar pedidos da nuvem: ' + e.message]);
@@ -354,7 +376,7 @@ async function carregarPrioridadeClientesDaNuvemParaVisitante() {
         registrarLogDebug('log', [`[NUVEM] Busca de prioridade de clientes concluída: ${data ? data.length : 0} clientes encontrados.`]);
         if (data && data.length) {
             salvarListaPrioridadeClientes(linhasSupabaseParaListaPrioridade(data));
-            renderizarTudoImediato();
+            renderizarTudo();   // com espera curta: as tabelas chegam juntas e a tela redesenha 1 vez só
             renderizarPedidosPendentes();
         }
     } catch (e) {

@@ -54,7 +54,6 @@ function verificarBibliotecas() {
         { nome: 'Excel (SheetJS)', ok: () => typeof XLSX !== 'undefined', usadaEm: 'importar planilhas' },
         { nome: 'Gráficos (Chart.js)', ok: () => typeof Chart !== 'undefined', usadaEm: 'todos os gráficos' },
         { nome: 'Rótulos de gráfico', ok: () => typeof ChartDataLabels !== 'undefined', usadaEm: 'o gráfico de OTD' },
-        { nome: 'Imagem (html2canvas)', ok: () => typeof html2canvas !== 'undefined', usadaEm: 'baixar painel como imagem' },
         { nome: 'Nuvem (Supabase)', ok: () => typeof window.supabase !== 'undefined', usadaEm: 'login de admin e publicar/carregar da nuvem' },
     ];
     const faltando = libs.filter(l => { try { return !l.ok(); } catch (e) { return true; } });
@@ -473,6 +472,10 @@ function carregarScriptSobDemanda(url, prontoSe, tempoLimiteMs = 20000) {
         document.head.appendChild(s);
     });
     return scriptsCarregando[url];
+}
+// html2canvas (~200 KB) só serve pra BAIXAR a fila como imagem: carrega na hora do clique, não na abertura.
+function garantirHtml2Canvas() {
+    return carregarScriptSobDemanda('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', () => typeof html2canvas !== 'undefined');
 }
 function garantirExcelJS() {
     return carregarScriptSobDemanda('https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js', () => typeof ExcelJS !== 'undefined');

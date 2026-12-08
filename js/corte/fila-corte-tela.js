@@ -110,8 +110,8 @@ function montarTabelaFilaCorte(setores, media) {
 
 // Baixa o painel inteiro (cabeçalho + tabela) como imagem PNG — útil pra
 // anexar ou colar direto num e-mail.
-function baixarImagemFilaCorte() {
-    if (typeof html2canvas === 'undefined') { showToast("<i class='fas fa-exclamation-triangle'></i> Biblioteca de imagem não carregada.", true); return; }
+async function baixarImagemFilaCorte() {
+    if (!(await garantirHtml2Canvas())) { showToast("<i class='fas fa-exclamation-triangle'></i> Biblioteca de imagem não carregou (sem internet?).", true); return; }
     const painel = $('painel-fila-corte');
     if (!painel) return;
     const botoesAcao = $('botoes-acao-filacorte');

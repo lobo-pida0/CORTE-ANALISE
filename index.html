@@ -6,11 +6,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
     <title>Corte Pro - Sistema Integrado Master</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
-    <script src="js/lib/xlsx.full.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
+    <!-- Abre a conexão com os servidores externos já no começo (economiza o "aperto de mão" de cada um) -->
+    <link rel="preconnect" href="https://cdn.jsdelivr.net">
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://tqvlitrwhvufynrnxwxx.supabase.co" crossorigin>
+    <!-- "defer": baixa os scripts sem travar o desenho da página e executa na MESMA ORDEM, depois do HTML pronto -->
+    <script defer src="js/lib/xlsx.full.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
@@ -1185,60 +1190,60 @@
 
         <!-- A ORDEM IMPORTA: cada arquivo pode usar o que os de cima já criaram. Ver README.md. -->
         <!-- Núcleo: atalhos, console de depuração, utilitários -->
-        <script src="js/nucleo/base.js"></script>
+        <script defer src="js/nucleo/base.js"></script>
         <!-- Nuvem (Supabase): conexão, publicar/carregar, backups, permissões -->
-        <script src="js/nuvem/conexao.js"></script>
-        <script src="js/nuvem/publicar-carregar.js"></script>
-        <script src="js/nuvem/backup-manual.js"></script>
-        <script src="js/nuvem/permissoes.js"></script>
+        <script defer src="js/nuvem/conexao.js"></script>
+        <script defer src="js/nuvem/publicar-carregar.js"></script>
+        <script defer src="js/nuvem/backup-manual.js"></script>
+        <script defer src="js/nuvem/permissoes.js"></script>
         <!-- Núcleo: estado global, interface, menus, datas, chave da OP -->
-        <script src="js/nucleo/estado.js"></script>
-        <script src="js/nucleo/interface.js"></script>
-        <script src="js/nuvem/backup-automatico.js"></script>
-        <script src="js/corte/prioridade-clientes.js"></script>
-        <script src="js/nucleo/menus-e-busca.js"></script>
-        <script src="js/corte/etapas-op.js"></script>
-        <script src="js/nucleo/datas-e-excel.js"></script>
-        <script src="js/nucleo/chave-op.js"></script>
+        <script defer src="js/nucleo/estado.js"></script>
+        <script defer src="js/nucleo/interface.js"></script>
+        <script defer src="js/nuvem/backup-automatico.js"></script>
+        <script defer src="js/corte/prioridade-clientes.js"></script>
+        <script defer src="js/nucleo/menus-e-busca.js"></script>
+        <script defer src="js/corte/etapas-op.js"></script>
+        <script defer src="js/nucleo/datas-e-excel.js"></script>
+        <script defer src="js/nucleo/chave-op.js"></script>
         <!-- Importação das planilhas -->
-        <script src="js/importacao/sincronizacao.js"></script>
-        <script src="js/importacao/grades.js"></script>
-        <script src="js/importacao/pedidos-pendentes.js"></script>
-        <script src="js/importacao/destino-producao.js"></script>
+        <script defer src="js/importacao/sincronizacao.js"></script>
+        <script defer src="js/importacao/grades.js"></script>
+        <script defer src="js/importacao/pedidos-pendentes.js"></script>
+        <script defer src="js/importacao/destino-producao.js"></script>
         <!-- Costura (parte 1) -->
-        <script src="js/costura/sequenciamento-costura.js"></script>
-        <script src="js/costura/plano-costura.js"></script>
-        <script src="js/costura/producao-grupo.js"></script>
-        <script src="js/costura/preparacao.js"></script>
+        <script defer src="js/costura/sequenciamento-costura.js"></script>
+        <script defer src="js/costura/plano-costura.js"></script>
+        <script defer src="js/costura/producao-grupo.js"></script>
+        <script defer src="js/costura/preparacao.js"></script>
         <!-- KPI -->
-        <script src="js/kpi/kpi.js"></script>
-        <script src="js/kpi/eficiencia-costura.js"></script>
-        <script src="js/kpi/eficiencia-acabamento.js"></script>
-        <script src="js/kpi/kpi-detalhe.js"></script>
+        <script defer src="js/kpi/kpi.js"></script>
+        <script defer src="js/kpi/eficiencia-costura.js"></script>
+        <script defer src="js/kpi/eficiencia-acabamento.js"></script>
+        <script defer src="js/kpi/kpi-detalhe.js"></script>
         <!-- Corte, pedidos e prioridades -->
-        <script src="js/corte/prioridades-manual.js"></script>
-        <script src="js/corte/busca-pedido.js"></script>
-        <script src="js/corte/fila-corte.js"></script>
-        <script src="js/corte/meta-corte.js"></script>
-        <script src="js/costura/elaboracao-costura.js"></script>
+        <script defer src="js/corte/prioridades-manual.js"></script>
+        <script defer src="js/corte/busca-pedido.js"></script>
+        <script defer src="js/corte/fila-corte.js"></script>
+        <script defer src="js/corte/meta-corte.js"></script>
+        <script defer src="js/costura/elaboracao-costura.js"></script>
         <!-- Calendário, cronograma da costura, fila de corte e gargalo -->
-        <script src="js/costura/calendario-producao.js"></script>
-        <script src="js/costura/cronograma-costura.js"></script>
-        <script src="js/corte/fila-corte-tela.js"></script>
-        <script src="js/corte/ritmo-gargalo.js"></script>
-        <script src="js/costura/busca-sequencia-costura.js"></script>
+        <script defer src="js/costura/calendario-producao.js"></script>
+        <script defer src="js/costura/cronograma-costura.js"></script>
+        <script defer src="js/corte/fila-corte-tela.js"></script>
+        <script defer src="js/corte/ritmo-gargalo.js"></script>
+        <script defer src="js/costura/busca-sequencia-costura.js"></script>
         <!-- Telas do corte -->
-        <script src="js/corte/painel-grade.js"></script>
-        <script src="js/corte/enfesto.js"></script>
-        <script src="js/corte/sugestao-sequencia.js"></script>
-        <script src="js/corte/agrupamento-referencia.js"></script>
+        <script defer src="js/corte/painel-grade.js"></script>
+        <script defer src="js/corte/enfesto.js"></script>
+        <script defer src="js/corte/sugestao-sequencia.js"></script>
+        <script defer src="js/corte/agrupamento-referencia.js"></script>
         <!-- Análise de pedidos (falta de estoque × OPs) -->
-        <script src="js/analise-pedidos/motor.js"></script>
-        <script src="js/analise-pedidos/dados.js"></script>
-        <script src="js/analise-pedidos/tela.js"></script>
+        <script defer src="js/analise-pedidos/motor.js"></script>
+        <script defer src="js/analise-pedidos/dados.js"></script>
+        <script defer src="js/analise-pedidos/tela.js"></script>
         <!-- Por último: colunas fixas e ligação dos botões (init precisa ser o ÚLTIMO) -->
-        <script src="js/nucleo/colunas-fixas.js"></script>
-        <script src="js/nucleo/init.js"></script>
+        <script defer src="js/nucleo/colunas-fixas.js"></script>
+        <script defer src="js/nucleo/init.js"></script>
 </body>
 
 </html>
