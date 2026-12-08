@@ -940,11 +940,11 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
   igual('reposição: disponível = estoque − pendente + OP; negativo é ruptura', rep.bbb, [-200, 0, 300]);
   igual('reposição: ordem prioridade (falta + giro), sobrando fica de fora', rep.ranking, ['AAA001', 'EEE005', 'BBB002']);
   igual('reposição: fila — adicionar, subir e marcar cortado', await p.evaluate(() => {
-    localStorage.setItem('reposicaoEstoqueBase', JSON.stringify({ importadoEm: new Date().toISOString(), itens: lerLinhasReposicao([['Referência', 'Descrição', 'Qt Vendas', 'Estoque Físico', 'Média Vendas'], ['X1', 'A', 100, 0, 50], ['X2', 'B', 100, 0, 20]]).itens }));
+    definirBaseReposicao({ importadoEm: new Date().toISOString(), itens: lerLinhasReposicao([['Referência', 'Descrição', 'Qt Vendas', 'Estoque Físico', 'Média Vendas'], ['X1', 'A', 100, 0, 50], ['X2', 'B', 100, 0, 20]]).itens });
     localStorage.removeItem('reposicaoFilaCorte');
     adicionarNaFilaReposicao(['X1', 'X2']); moverNaFilaReposicao(1, -1); removerDaFilaReposicao(1, true);
     const f = obterFilaReposicao().map(x => x.ref + ':' + x.qtd);
-    ['reposicaoEstoqueBase', 'reposicaoFilaCorte', 'reposicaoFilaCortados'].forEach(k => localStorage.removeItem(k));
+    ['reposicaoFilaCorte', 'reposicaoFilaCortados'].forEach(k => localStorage.removeItem(k)); definirBaseReposicao(null);
     return f;
   }), ['X2:40']);
 
