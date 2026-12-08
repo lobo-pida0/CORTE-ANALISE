@@ -54,6 +54,17 @@ tests/                  testes automáticos (ver tests/README.md)
 `busca-pedido.js`, `sugestao-sequencia.js`, `agrupamento-referencia.js`, `meta-corte.js`, `painel-grade.js`,
 `ritmo-gargalo.js`.
 
+### Aba REPOSIÇÃO (`js/corte/reposicao-estoque.js`, só admin)
+Importa o relatório **SALDO_ESTOQUE_POR_REFERENCIA** e mostra o que mais precisa repor, para montar a **fila de corte de
+reposição**. Linhas com a descrição começando por **"CORTE"** ficam de fora.
+- **Disponível** = Estoque Físico − Pendente Pedido + Qt OP Local · **Cobertura** = Disponível ÷ Média de vendas/mês.
+- **Cortar** = (cobertura alvo × média) − disponível (ou o Estoque Mínimo, se marcado), arredondado para cima.
+- **Nível:** RUPTURA (disponível negativo) → CRÍTICO (< 1 mês) → BAIXO (< alvo). Curva ABC pelas vendas.
+- **Ordem padrão "Prioridade":** ruptura e crítico juntos no topo, de quem precisa de mais peças para quem precisa de menos
+  (o que sai muito e está sem cobertura vem primeiro). Também dá para ordenar só por cobertura ou só por volume.
+- A fila (ordem, quantidade editável, ✔ cortado) fica no navegador (`reposicaoFilaCorte`); mostra as OPs da referência que
+  já estão no caminho do corte (da Sincronização). Exporta Excel e imprime.
+
 ### js/costura
 `sequenciamento-costura.js`, `cronograma-costura.js`, `busca-sequencia-costura.js`, `calendario-producao.js`
 (feriados e dias extras), `plano-costura.js`, `preparacao.js`, `producao-grupo.js`, `elaboracao-costura.js`.
