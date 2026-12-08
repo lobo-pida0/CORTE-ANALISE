@@ -13,7 +13,8 @@
 //   • Ordem padrão (Prioridade): RUPTURA e CRÍTICO juntos no topo, de quem precisa de MAIS peças (sai muito e está
 //     sem cobertura) para quem precisa de menos; depois os BAIXO. Também dá para ordenar só por cobertura ou só por volume.
 //   • Curva ABC pelas vendas do período (A = 80% das vendas, B = até 95%, C = o resto).
-// Tudo fica no navegador (localStorage); a fila não depende de reimportar (reimportar só atualiza os números).
+// O saldo importado (milhares de linhas) fica no IndexedDB do navegador — no localStorage não cabe junto com o resto do
+// sistema. A configuração e a fila (pequenas) ficam no localStorage. A fila não depende de reimportar.
 // =========================================================================
 const CHAVE_BASE_REPOSICAO = 'reposicaoEstoqueBase';
 const CHAVE_CONFIG_REPOSICAO = 'reposicaoEstoqueConfig';
@@ -81,7 +82,34 @@ function lerLinhasReposicao(linhas) {
 
 function obterConfigReposicao() { return Object.assign({}, CONFIG_PADRAO_REPOSICAO, lerJSONLocal(CHAVE_CONFIG_REPOSICAO, {})); }
 function salvarConfigReposicao(cfg) { try { localStorage.setItem(CHAVE_CONFIG_REPOSICAO, JSON.stringify(cfg)); } catch (e) { /* ignora */ } }
-function obterBaseReposicao() { return lerJSONLocal(CHAVE_BASE_REPOSICAO, null); }
+let baseReposicaoMemoria = null;
+function obterBaseReposicao() { return baseReposicaoMemoria; }
+function definirBaseReposicao(base) { baseReposicaoMemoria = base; }
+function abrirIDBReposicao() {
+    return new Promise((ok, erro) => {
+        const r = indexedDB.open('corte-pro-reposicao', 1);
+        r.onupgradeneeded = () => r.result.createObjectStore('kv');
+        r.onsuccess = () => ok(r.result); r.onerror = () => erro(r.error);
+    });
+}
+async function salvarBaseReposicaoIDB(base) {
+    const db = await abrirIDBReposicao();
+    return new Promise((ok, erro) => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(base, 'base'); tx.oncomplete = () => ok(); tx.onerror = () => erro(tx.error); });
+}
+// Lê o saldo guardado (uma vez por página). Aproveita e tira do localStorage uma cópia antiga, se houver.
+async function carregarBaseReposicao() {
+    if (baseReposicaoMemoria) return baseReposicaoMemoria;
+    try {
+        const db = await abrirIDBReposicao();
+        const base = await new Promise((ok, erro) => { const r = db.transaction('kv').objectStore('kv').get('base'); r.onsuccess = () => ok(r.result || null); r.onerror = () => erro(r.error); });
+        if (base && !baseReposicaoMemoria) baseReposicaoMemoria = base;
+    } catch (e) { registrarLogDebug('error', ['Reposição: não consegui ler o banco do navegador: ' + e.message]); }
+    try {
+        const antiga = lerJSONLocal(CHAVE_BASE_REPOSICAO, null);
+        if (antiga) { if (!baseReposicaoMemoria) { baseReposicaoMemoria = antiga; await salvarBaseReposicaoIDB(antiga); } localStorage.removeItem(CHAVE_BASE_REPOSICAO); }
+    } catch (e) { /* ignora */ }
+    return baseReposicaoMemoria;
+}
 function obterFilaReposicao() { const f = lerJSONLocal(CHAVE_FILA_REPOSICAO, []); return Array.isArray(f) ? f : []; }
 function salvarFilaReposicao(fila) {
     try { localStorage.setItem(CHAVE_FILA_REPOSICAO, JSON.stringify(fila)); }
@@ -142,7 +170,7 @@ function importarSaldoReposicao(ev) {
     if (!exigirBibliotecaExcel()) { input.value = ''; return; }
     const arquivo = input.files[0];
     const r = new FileReader();
-    r.onload = e => {
+    r.onload = async e => {
         try {
             const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array', raw: /\.csv$/i.test(arquivo.name) ? true : undefined });
             let res = null, erro = null;
@@ -152,7 +180,10 @@ function importarSaldoReposicao(ev) {
             }
             if (!res) throw erro || new Error('Planilha vazia.');
             if (!res.itens.length) throw new Error('Nenhuma referência encontrada.');
-            localStorage.setItem(CHAVE_BASE_REPOSICAO, JSON.stringify({ importadoEm: new Date().toISOString(), arquivo: arquivo.name, periodo: res.periodo, ignoradosCorte: res.ignoradosCorte, itens: res.itens }));
+            const base = { importadoEm: new Date().toISOString(), arquivo: arquivo.name, periodo: res.periodo, ignoradosCorte: res.ignoradosCorte, itens: res.itens };
+            baseReposicaoMemoria = base;
+            try { await salvarBaseReposicaoIDB(base); }
+            catch (err) { registrarLogDebug('error', ['Reposição: não consegui guardar o saldo no navegador: ' + err.message]); showToast('<i class="fas fa-triangle-exclamation"></i> O saldo foi lido, mas não consegui guardá-lo no navegador: ao recarregar a página, importe de novo.', true); }
             registrarAtualizacao('reposicaoEstoque'); atualizarIndicadoresDeAtualizacao();
             renderizarReposicao();
             showToast(`<i class="fas fa-check-double"></i> Saldo importado: ${fmtRep(res.itens.length)} referências${res.ignoradosCorte.length ? ` (${res.ignoradosCorte.length} com "CORTE" na descrição ficaram de fora)` : ''}.`);

@@ -62,7 +62,7 @@ reposição**. Linhas com a descrição começando por **"CORTE"** ficam de fora
 - **Nível:** RUPTURA (disponível negativo) → CRÍTICO (< 1 mês) → BAIXO (< alvo). Curva ABC pelas vendas.
 - **Ordem padrão "Prioridade":** ruptura e crítico juntos no topo, de quem precisa de mais peças para quem precisa de menos
   (o que sai muito e está sem cobertura vem primeiro). Também dá para ordenar só por cobertura ou só por volume.
-- A fila (ordem, quantidade editável, ✔ cortado) fica no navegador (`reposicaoFilaCorte`); mostra as OPs da referência que
+- O saldo importado fica no IndexedDB do navegador (banco `corte-pro-reposicao`; no localStorage não cabe). A fila (ordem, quantidade editável, ✔ cortado) fica no localStorage (`reposicaoFilaCorte`); mostra as OPs da referência que
   já estão no caminho do corte (da Sincronização). Exporta Excel e imprime.
 
 ### js/costura
