@@ -231,6 +231,12 @@ function renderizarTudoImediato() {
     // Agrupa os pedidos pendentes por referência, pra achar rápido se alguma OP
     // da Programação está ligada a uma necessidade real de cliente ainda em aberto.
     const pendentesPorReferencia = obterPendentesPorReferencia();
+    // Pedido mais urgente de cada referência — calculado 1 vez por referência (antes ordenava de novo pra cada OP)
+    const pedidoMaisUrgentePorRef = new Map();
+    const pedidoMaisUrgente = ref => {
+        if (!pedidoMaisUrgentePorRef.has(ref)) pedidoMaisUrgentePorRef.set(ref, [...pendentesPorReferencia.get(ref)].sort(compararUrgenciaPedidos)[0]);
+        return pedidoMaisUrgentePorRef.get(ref);
+    };
 
     // Ao buscar uma OP específica, expande o resultado pra mostrar junto
     // outras OPs da MESMA matéria-prima — mesmo que o número delas não bata
@@ -261,7 +267,7 @@ function renderizarTudoImediato() {
             const pendentesRef = op.referencia ? pendentesPorReferencia.get(op.referencia) : null;
             let pedidoVinculado = null;
             if (pendentesRef && pendentesRef.length) {
-                pedidoVinculado = [...pendentesRef].sort(compararUrgenciaPedidos)[0];
+                pedidoVinculado = pedidoMaisUrgente(op.referencia);
                 const especial = pedidoVinculado.prior !== 99;
                 const dataChegada = pedidoVinculado.chegada ? new Date(pedidoVinculado.chegada) : null;
                 const vencido = dataChegada && dataChegada < hoje;
