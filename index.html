@@ -303,6 +303,7 @@
         <button id="abrirAba-aba-urgencias" class="tab-btn">META CORTE</button>
         <button id="abrirAba-aba-preparacao" class="tab-btn somente-admin tambem-usuario">PREPARAÇÃO</button>
         <button id="abrirAba-aba-analise-pedidos" class="tab-btn">ANÁLISE PEDIDOS</button>
+        <button id="abrirAba-aba-reposicao" class="tab-btn somente-admin">REPOSIÇÃO</button>
         <div class="dropdown-container">
             <button id="btnMenuMaisAbas" class="tab-btn">MAIS <i class="fas fa-caret-down" style="font-size:10px; margin-left:4px;"></i></button>
             <div id="menuMaisAbas" class="dropdown-menu">
@@ -1164,6 +1165,21 @@
         <div id="apConteudo"></div>
     </div>
 
+    <!-- 📦 REPOSIÇÃO DE ESTOQUE → FILA DE CORTE (relatório SALDO_ESTOQUE_POR_REFERENCIA) -->
+    <div id="aba-reposicao" class="aba-conteudo">
+        <div class="secao ap-topo">
+            <div class="secao-header" style="background:var(--cor-fila);"><span><i class="fas fa-boxes-stacked"></i> REPOSIÇÃO DE ESTOQUE — O QUE CORTAR PRIMEIRO</span><span id="reposicaoInfo" style="font-size:11px; font-weight:400; text-transform:none;"></span></div>
+            <div class="ap-barra">
+                <label class="btn btn-acao somente-admin" style="margin:0; cursor:pointer;" title="Relatório SALDO_ESTOQUE_POR_REFERENCIA (.xlsx) — Referência, Descrição, Qt Vendas, Estoque Físico, Pendente Pedido, Qt OP Local, Média Vendas">
+                    <i class="fas fa-file-import"></i> IMPORTAR SALDO
+                    <input id="inputSaldoReposicao" type="file" accept=".xlsx,.xls,.csv" style="display:none;">
+                </label>
+                <span style="font-size:12px; color:var(--texto-secundario);">Referências com "CORTE" no começo da descrição não entram na análise.</span>
+            </div>
+        </div>
+        <div id="reposicaoConteudo"></div>
+    </div>
+
     <div id="aba-urgencias" class="aba-conteudo">
         <div class="secao">
             <div class="secao-header" style="background:var(--cor-primaria);"><span><i class="fas fa-scissors"></i> META DE CORTE — PALETÓ / BLAZER</span></div>
@@ -1237,6 +1253,7 @@
         <script defer src="js/corte/enfesto.js"></script>
         <script defer src="js/corte/sugestao-sequencia.js"></script>
         <script defer src="js/corte/agrupamento-referencia.js"></script>
+        <script defer src="js/corte/reposicao-estoque.js"></script>
         <!-- Análise de pedidos (falta de estoque × OPs) -->
         <script defer src="js/analise-pedidos/motor.js"></script>
         <script defer src="js/analise-pedidos/dados.js"></script>

@@ -917,6 +917,37 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
     papelUsuarioAtual = 'admin'; aplicarRestricaoDeAbaVisitante(); return r;
   }), [true, true, 'aba-fila', 'flex', false]);
 
+  // ---------- 10b. Reposição de estoque → fila de corte ----------
+  const rep = await p.evaluate(() => {
+    const linhas = [
+      ['Referência', 'Descrição', 'Qt Vendas', 'Estoque Físico', 'Pendente Pedido', 'Estoque - Pendente', 'Qt OP Local', 'Média Vendas', 'Estoque Minimo', 'Meses', 'Status Saldo Estoque Meses'],
+      ['AAA001', 'CAMISA QUE SAI MUITO AAA001', 12000, 100, 0, 100, 0, 1000, null, null, null],     // 0,1 mês → crítico, cortar 1900
+      ['BBB002', 'CALCA EM RUPTURA BBB002', 600, 0, 300, -300, 100, 50, null, null, null],          // disponível -200 → ruptura
+      ['CCC003', 'JAQUETA SOBRANDO CCC003', 1200, 5000, 0, 5000, 0, 100, null, null, null],          // 50 meses → fora
+      ['DDD004', 'CORTE CALCA FEM DDD004', 9000, 0, 0, 0, 0, 750, 596, null, null],                  // começa com CORTE → ignorada
+      ['EEE005', 'SHORT CORTE V', 2400, 0, 0, 0, 0, 200, null, null, null],                          // CORTE no meio → entra
+      ['Total', null, 1, 1, 1, 1, 1, 1, 1, 1, null],
+      ['Filtros aplicados:\nDt Calendario 09/12/2025 - 08/12/2026', null]
+    ];
+    const r = lerLinhasReposicao(linhas), cfg = { alvoMeses: 2, mediaMin: 10, arredondar: 10, ordem: 'prioridade' };
+    const calc = calcularReposicao(r.itens, cfg), porRef = Object.fromEntries(calc.map(i => [i.ref, i]));
+    return { refs: r.itens.map(i => i.ref), ign: r.ignoradosCorte, periodo: r.periodo,
+      ranking: rankingReposicao(calc, cfg).map(i => i.ref), aaa: [porRef.AAA001.nivel, porRef.AAA001.aCortar], bbb: [porRef.BBB002.disponivel, porRef.BBB002.nivel, porRef.BBB002.aCortar] };
+  });
+  igual('reposição: descrição começando com CORTE fica de fora (no meio da descrição não)', [rep.refs, rep.ign], [['AAA001', 'BBB002', 'CCC003', 'EEE005'], ['DDD004']]);
+  igual('reposição: período lido dos filtros', rep.periodo, '09/12/2025 - 08/12/2026');
+  igual('reposição: crítico com 0,1 mês corta até 2 meses (2000 − 100)', rep.aaa, [1, 1900]);
+  igual('reposição: disponível = estoque − pendente + OP; negativo é ruptura', rep.bbb, [-200, 0, 300]);
+  igual('reposição: ordem prioridade (falta + giro), sobrando fica de fora', rep.ranking, ['AAA001', 'EEE005', 'BBB002']);
+  igual('reposição: fila — adicionar, subir e marcar cortado', await p.evaluate(() => {
+    localStorage.setItem('reposicaoEstoqueBase', JSON.stringify({ importadoEm: new Date().toISOString(), itens: lerLinhasReposicao([['Referência', 'Descrição', 'Qt Vendas', 'Estoque Físico', 'Média Vendas'], ['X1', 'A', 100, 0, 50], ['X2', 'B', 100, 0, 20]]).itens }));
+    localStorage.removeItem('reposicaoFilaCorte');
+    adicionarNaFilaReposicao(['X1', 'X2']); moverNaFilaReposicao(1, -1); removerDaFilaReposicao(1, true);
+    const f = obterFilaReposicao().map(x => x.ref + ':' + x.qtd);
+    ['reposicaoEstoqueBase', 'reposicaoFilaCorte', 'reposicaoFilaCortados'].forEach(k => localStorage.removeItem(k));
+    return f;
+  }), ['X2:40']);
+
   // ---------- 11. Fumaça: todas as abas abrem sem erro ----------
   const abas = await p.evaluate(() => [...document.querySelectorAll('[id^=aba-]')].map(e => e.id));
   for (const a of abas) { try { await p.evaluate(id => abrirAba(null, id), a); } catch (e) { falhas.push('abrir aba ' + a + ': ' + e.message.slice(0, 100)); } }
