@@ -89,9 +89,10 @@ async function verificarSessaoSupabase() {
 // 'admin', 'usuario' (importa planilhas), 'sequencia' (Sequência da costura) ou 'tv'.
 // Quem NÃO está cadastrado lá (ou se a consulta falhar) vira 'tv': só vê o modo TV.
 // Antes virava admin — qualquer conta nova ganhava acesso total.
-const PAPEIS_CONHECIDOS = ['admin', 'usuario', 'sequencia', 'tv', 'remessa'];   // 'remessa': só vê a lista de OPs de remessa (Análise de Pedidos)
+const PAPEIS_CONHECIDOS = ['admin', 'usuario', 'sequencia', 'tv', 'remessa', 'analise'];   // 'remessa': só a lista de remessas; 'analise': só a aba Análise de Pedidos, com todas as visões (ambos só consultam)
 // Quem precisa baixar os dados gerais publicados (OPs, pedidos, KPI...) — o papel 'remessa' só usa a Análise de Pedidos.
-const precisaDadosGeraisNuvem = () => !!sessaoAdminAtual && papelUsuarioAtual !== 'admin' && papelUsuarioAtual !== 'remessa';
+const papelSoAnalise = () => papelUsuarioAtual === 'remessa' || papelUsuarioAtual === 'analise';   // só usam a Análise de Pedidos
+const precisaDadosGeraisNuvem = () => !!sessaoAdminAtual && papelUsuarioAtual !== 'admin' && !papelSoAnalise();
 async function verificarPapelUsuario() {
     papelUsuarioAtual = null; veAnalisePedidosAtual = false; veKpiCompletoAtual = false;
     if (!sessaoAdminAtual || !supabaseClient) return;
@@ -121,6 +122,7 @@ function atualizarIndicadorLogin() {
     document.body.classList.toggle('modo-usuario', papelUsuarioAtual === 'usuario');
     document.body.classList.toggle('modo-sequencia', papelUsuarioAtual === 'sequencia');
     document.body.classList.toggle('modo-remessa', papelUsuarioAtual === 'remessa');
+    document.body.classList.toggle('modo-analise', papelUsuarioAtual === 'analise');
     document.body.classList.toggle('ve-kpi-completo', veKpiCompletoAtual);
     if (sessaoAdminAtual) {
         const nome = sessaoAdminAtual.user.email.split('@')[0].toUpperCase();
@@ -166,20 +168,20 @@ function abaLiberadaAgora(idAba) {
     if (!sessaoAdminAtual) return false;   // sem login não vê nenhuma aba (fica na tela de login)
     if (papelUsuarioAtual === 'admin') return true;
     if (idAba === 'aba-analise-pedidos') return veAnalisePedidosAtual && papelUsuarioAtual !== 'tv';   // liberação por pessoa, não por papel
-    if (papelUsuarioAtual === 'remessa') return false;   // só a Análise de Pedidos (e lá dentro, só as remessas)
+    if (papelSoAnalise()) return false;   // só a Análise de Pedidos (remessa: e lá dentro só as remessas; analise: todas as visões)
     if (papelUsuarioAtual === 'usuario') return ABAS_LIBERADAS_PARA_USUARIO.includes(idAba);
     if (papelUsuarioAtual === 'sequencia') return ABAS_LIBERADAS_PARA_SEQUENCIA.includes(idAba);
     return ABAS_LIBERADAS_PARA_TV.includes(idAba);
 }
 // Primeira aba que o papel pode ver — pra onde vai quando tenta abrir uma aba proibida.
 function abaInicialDoPapel() {
-    if (papelUsuarioAtual === 'remessa') return 'aba-analise-pedidos';
+    if (papelSoAnalise()) return 'aba-analise-pedidos';
     if (papelUsuarioAtual === 'tv') return 'aba-fila';
     if (papelUsuarioAtual === 'sequencia') return 'aba-seq-costura';
     return 'aba-prioridades';
 }
 function aplicarRestricaoDeAbaVisitante() {
-    document.body.classList.toggle('modo-visitante', !sessaoAdminAtual || papelUsuarioAtual === 'sequencia' || papelUsuarioAtual === 'remessa');   // o papel "sequencia" vê a tela como visitante (sem botões de admin)
+    document.body.classList.toggle('modo-visitante', !sessaoAdminAtual || papelUsuarioAtual === 'sequencia' || papelSoAnalise());   // o papel "sequencia" vê a tela como visitante (sem botões de admin)
     // Seletor por ID (não por classe .tab-btn) de propósito — algumas abas
     // moraram pra dentro do menu "MAIS" e usam outra classe visual (.btn),
     // mas ainda precisam ser escondidas certinho pra quem não é admin.
@@ -197,7 +199,7 @@ function aplicarRestricaoDeAbaVisitante() {
     // joga pra Prioridades em vez de deixar a tela numa aba escondida.
     const abaAtivaEl = document.querySelector('.aba-conteudo.ativa');
     if (sessaoAdminAtual && abaAtivaEl && !abaLiberadaAgora(abaAtivaEl.id)) {
-        if (papelUsuarioAtual === 'remessa' && $('abrirAba-aba-analise-pedidos')) $('abrirAba-aba-analise-pedidos').click();   // abre direto a lista de remessas
+        if (papelSoAnalise() && $('abrirAba-aba-analise-pedidos')) $('abrirAba-aba-analise-pedidos').click();   // abre direto a Análise de Pedidos
         else if (papelUsuarioAtual === 'sequencia' && $('abrirAba-aba-seq-costura')) $('abrirAba-aba-seq-costura').click();   // abre a única aba dele (o clique também carrega a tela)
         else abrirAba(null, abaInicialDoPapel());
     }

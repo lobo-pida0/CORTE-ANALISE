@@ -1,7 +1,7 @@
 // -------------------------------------------------------------------------
 // (separado de ops-prioridades.js) Busca global (omni), menu de contexto da OP e menus suspensos.
 // -------------------------------------------------------------------------
-function abrirBuscaGlobal() { if (typeof papelUsuarioAtual !== 'undefined' && papelUsuarioAtual === 'remessa') return;   // o papel 'remessa' só vê a lista de remessas (vale também pro Ctrl+K)
+function abrirBuscaGlobal() { if (typeof papelUsuarioAtual !== 'undefined' && (papelUsuarioAtual === 'remessa' || papelUsuarioAtual === 'analise')) return;   // o papel 'remessa' só vê a lista de remessas (vale também pro Ctrl+K)
     $('omniSearchOverlay').style.display = 'flex'; $('omniInput').value = ''; $('omniResults').innerHTML = ''; setTimeout(() => $('omniInput').focus(), 100); }
 
 function pesquisaOmni() {
