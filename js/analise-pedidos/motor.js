@@ -497,12 +497,6 @@ const MotorAnalisePedidos = (() => {
         const refs = ordenarIndices(refsL.length, [[refsL.map(x => x.tier), 1], [refsL.map(x => x.tier <= 2 ? -x.atraso : (x.cobDias === '' ? 1e9 : x.cobDias)), 1], [refsL.map(x => x.tier <= 2 ? -x.faltaPedidos : -x.sugestao), 1]]).map((i, n) => ({ posicao_rank: n + 1, ...refsL[i] }));
         const cont = t => skus.filter(x => x.tier === t).length;
         let refsFinal = refs, resumoRef = null;
-        // sem o relatório por referência: soma o saldo por produto (que tem referência, mínimo e média) por referência
-        if (!(saldoRef && saldoRef.length) && (saldo || []).some(x => txt(x.ref) !== '' && (x.minimo !== undefined || x.media !== undefined))) {
-            const g = new Map();
-            for (const x of saldo) { const r = txt(x.ref); if (r === '') continue; const k = up(r); let a = g.get(k); if (!a) { a = { ref: r, desc: txt(x.desc), estoque: 0, minimo: 0, media: 0 }; g.set(k, a); } a.estoque += num(x.estoque); a.minimo += num(x.minimo); a.media += num(x.media); }
-            saldoRef = [...g.values()];
-        }
         if (saldoRef && saldoRef.length) { refsFinal = refsDoRelatorio(saldoRef, pedidos, ocupacao, cfg, hoje, limiteDias); resumoRef = resumirAbast(refsFinal); }
         const resumo = { skus: skus.length, refs: refs.length, sem: cont(1), parcial: cont(2), minimo: cont(3), curta: cont(4), faltaPedidos: skus.reduce((s, x) => s + x.faltaPedidos, 0),
             sugestao: skus.reduce((s, x) => s + x.sugestao, 0), opsACaminho: skus.reduce((s, x) => s + x.ops, 0), estimados: skus.filter(x => x.estimado).length,
