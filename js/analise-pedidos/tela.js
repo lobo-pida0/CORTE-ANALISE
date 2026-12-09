@@ -143,7 +143,7 @@ async function publicarAnalisePedidosAP(oQue) {
 // Modo 'simulacao' (saldo físico redistribuído pela Necessidade Fat.) só existe com o saldo importado; senão 'erp'.
 const modoEfetivoAP = () => (estadoAP.saldo && estadoAP.saldo.length && estadoAP.modo !== 'erp') ? 'simulacao' : 'erp';
 function recalcularAnalisePedidos() {
-    estadoAP.resultado = null; estadoAP.simulacao = null; estadoAP.pedidosEfetivos = estadoAP.pedidos;
+    estadoAP.resultado = null; estadoAP.simulacao = null; estadoAP.necAbast = null; estadoAP.pedidosEfetivos = estadoAP.pedidos;
     if (!estadoAP.pedidos || !estadoAP.ocupacao) return;
     estadoAP.mapaDias = MotorAnalisePedidos.diasNoLocal(estadoAP.ocupacao);   // "Dias Local" de cada OP em cada local
     const cfg = { ...configAP(), posicaoDe: estadoAP.posDe, posicaoAte: estadoAP.posAte };
@@ -221,7 +221,7 @@ function renderizarAnalisePedidos() {
         return;
     }
     const aviso = R.locaisSemEtapa.length && ehAdminAP() ? `<div class="ap-alerta"><i class="fas fa-triangle-exclamation"></i> ${R.locaisSemEtapa.length} local(is) da BASE OCUPAÇÃO sem etapa cadastrada (contam como posição 0, gastos por último): ${escHtml(R.locaisSemEtapa.slice(0, 6).join(', '))}${R.locaisSemEtapa.length > 6 ? '…' : ''} — ajuste em <a href="#" data-ir-visao="config">CONFIGURAÇÃO</a>.</div>` : '';
-    const html = { painel: htmlPainelAP, alocacao: htmlAlocacaoAP, faltas: htmlFaltasAP, ops: htmlOPsAP, consulta: htmlConsultaAP, comparacao: htmlComparacaoAP, fechados: htmlFechadosAP, quase: htmlQuaseAP, ordem: htmlOrdemAP, gargalo: htmlGargaloLocalAP, remessas: htmlRemessasAP }[estadoAP.visao] || htmlPainelAP;
+    const html = { painel: htmlPainelAP, alocacao: htmlAlocacaoAP, faltas: htmlFaltasAP, ops: htmlOPsAP, consulta: htmlConsultaAP, comparacao: htmlComparacaoAP, fechados: htmlFechadosAP, quase: htmlQuaseAP, ordem: htmlOrdemAP, gargalo: htmlGargaloLocalAP, abastecer: htmlAbastecerAP, remessas: htmlRemessasAP }[estadoAP.visao] || htmlPainelAP;
     const sim = estadoAP.simulacao;
     const notaModo = modo === 'simulacao'
         ? `<div class="ap-modo-nota simulacao"><i class="fas fa-flask"></i> <strong>Simulação:</strong> o saldo físico (todas as empresas somadas) foi redistribuído entre <strong>todos</strong> os pedidos pendentes pela <strong>Necessidade Fat.</strong> (ou Prev. Fat.; empate pela ordem do ERP), ignorando o "Fecha Físico" do ERP. O que continua faltando vai para as OPs na mesma ordem. ${sim.resumo.skusEstimados ? `${fmtNAP(sim.resumo.skusEstimados)} produto(s) fora do relatório de saldo usaram o Fecha Físico do ERP como estimativa.` : ''} <a href="#" data-ir-visao="comparacao">Ver o que muda em relação ao ERP →</a></div>`
@@ -295,7 +295,7 @@ function htmlAlocacaoAP(R) {
 function htmlFaltasAP(R) {
     const i = R.indicadoresFaltas;
     registrarTabelaAP('faltas', [
-        { t: 'Referência', v: r => r.ref }, { t: 'Descrição', v: r => r.desc }, { t: 'Cor', v: r => r.cor }, { t: 'Tam', v: r => r.tam },
+        { t: 'Referência', v: r => r.ref, h: r => `<a href="#" class="ap-link-ref" data-ref="${escHtml(r.ref)}" title="Ver o abastecimento desta referência">${escHtml(r.ref)}</a>` }, { t: 'Descrição', v: r => r.desc }, { t: 'Cor', v: r => r.cor }, { t: 'Tam', v: r => r.tam },
         { t: 'Falta total', v: r => r.faltaTotal, f: 'n', num: 1, soma: 1 }, { t: 'Peças em OP', v: r => r.pecasOP, f: 'n', num: 1 }, { t: 'Alocado', v: r => r.alocado, f: 'n', num: 1 },
         { t: 'Falta descoberta', v: r => r.descoberto, f: 'n', num: 1, soma: 1 }, { t: 'Nº pedidos', v: r => r.pedidos, f: 'n', num: 1 }, { t: 'Maior atraso (dias)', v: r => r.maiorAtraso, f: 'n', num: 1 },
         { t: 'Situação', v: r => r.situacao, h: r => pillAP(r.situacao) }
@@ -522,6 +522,65 @@ function htmlGargaloLocalAP(R) {
         <p class="ap-nota">Cada pedido entra uma vez só, no local da OP que falta chegar para ele fechar. "Dias médios" = há quantos dias essa OP está no local. A porcentagem mostra <strong>onde</strong> os pedidos ficam presos, não por que estão parados.</p>`;
 }
 
+// ---------- ABASTECIMENTO ----------
+// O que mais precisa entrar no estoque, pela demanda (pedidos pendentes + estoque mínimo + cobertura em dias de venda),
+// já descontando as OPs abertas. Não é fila de corte. Liga com o resto da análise: as OPs em andamento de cada linha
+// (com local, dias e etapa) e os números dos pedidos (levam à Consulta Pedido).
+function htmlOPsAbastAP(x) {
+    if (!x.opsUsadas) return '<span class="ap-op-vazio">nenhuma OP aberta</span>';
+    const ops = x.opsUsadas.split(', '), N = 10, mostrar = ops.slice(0, N);
+    const rot = new Set(mostrar.map(s => s.replace(/-\d+(\.\d+)?$/, '')));
+    const locs = x.locaisOps.split(' | ').filter(s => rot.has(s.split(': ')[0])).join(' | ');
+    return htmlListaOPsAP(mostrar.join(', '), locs) + (ops.length > N ? `<div class="ap-op-mais">+ ${ops.length - N} OPs (todas no BAIXAR EXCEL)</div>` : '');
+}
+function htmlPedidosAbastAP(x) {
+    if (!x.pedidos.length) return '<span class="ap-op-vazio">—</span>';
+    const N = 6; return x.pedidos.slice(0, N).map(p => linkPedidoAP(p)).join(', ') + (x.pedidos.length > N ? ` <span class="ap-op-vazio">+${x.pedidos.length - N}</span>` : '');
+}
+function htmlAbastecerAP(R) {
+    const saldo = estadoAP.saldo;
+    if (!saldo || !saldo.length) return `<div class="ap-vazio"><i class="fas fa-boxes-packing" style="font-size:28px; color:var(--cor-roxo);"></i>
+        <p><strong>Esta visão precisa do relatório de saldo físico.</strong></p>
+        <p>${ehAdminAP() ? 'Importe o POR_REFERENCIA_PRODUTO em IMPORTAR BASES (ele traz estoque, estoque mínimo e média de vendas).' : 'O admin ainda não publicou o saldo físico.'}</p></div>`;
+    if (!estadoAP.necAbast) estadoAP.necAbast = MotorAnalisePedidos.necessidadeAbastecimento(estadoAP.pedidos, saldo, estadoAP.ocupacao, configAP(), hojeSerialAP());
+    const N = estadoAP.necAbast, rs = N.resumo, nivel = estadoAP.nivelAbast || 'ref', fil = estadoAP.filtroAbast || 'todos';
+    const base = nivel === 'sku' ? N.skus : N.refs, rotulos = { 1: 'Pedido sem cobertura', 2: 'Pedido com OP parcial', 3: 'Abaixo do mínimo', 4: 'Cobertura curta' };
+    const cont = t => base.filter(x => x.tier === t).length;
+    const linhas = fil === 'todos' ? base : base.filter(x => x.tier === Number(fil));
+    const cor = { 1: 'var(--cor-alerta)', 2: '#B8862A', 3: 'var(--cor-sugestao)', 4: 'var(--texto-secundario)' };
+    const pill = x => `<span class="pill" style="background:${cor[x.tier]}; color:white;">${escHtml(x.status)}</span>`;
+    const cols = [{ t: 'Prior.', v: x => x.posicao_rank, num: 1 }, { t: 'Situação', v: x => x.status, h: pill }];
+    if (nivel === 'sku') cols.push({ t: 'Produto (SKU)', v: x => x.produto }, { t: 'Referência', v: x => x.ref }, { t: 'Cor', v: x => x.cor }, { t: 'Tam', v: x => x.tam });
+    else cols.push({ t: 'Referência', v: x => x.ref, h: x => `<a href="#" class="ap-link-ref" data-ref="${escHtml(x.ref)}" title="Abrir os tamanhos/cores desta referência">${escHtml(x.ref)}</a>` }, { t: 'SKUs', v: x => x.nSkus, f: 'n', num: 1 });
+    cols.push(
+        { t: 'Descrição', v: x => x.desc }, { t: 'Estoque', v: x => x.estoque, f: 'n', num: 1, soma: 1 }, { t: 'Mínimo', v: x => x.minimo, f: 'n', num: 1 },
+        { t: 'Média mensal', v: x => x.media, f: 'n', num: 1 }, { t: 'Cobertura (dias de venda)', v: x => x.cobDias, f: 'n', num: 1 },
+        { t: 'Pedidos pendentes (peças)', v: x => x.demanda, f: 'n', num: 1, soma: 1 }, { t: 'Nº pedidos', v: x => x.nPedidos, f: 'n', num: 1 }, { t: 'Maior atraso (dias)', v: x => x.atraso, f: 'n', num: 1 },
+        { t: 'OPs em andamento (peças)', v: x => x.ops, f: 'n', num: 1, soma: 1 },
+        { t: 'Falta p/ pedidos', v: x => x.faltaPedidos, f: 'n', num: 1, soma: 1 }, { t: 'Falta p/ mínimo', v: x => x.paraMinimo, f: 'n', num: 1, soma: 1 },
+        { t: 'SUGESTÃO A ABASTECER', v: x => x.sugestao, f: 'n', num: 1, soma: 1, h: x => `<strong>${fmtNAP(x.sugestao)}</strong>` },
+        { t: 'OPs abertas (ciclo-OP-peças)', tTela: 'OPs em andamento — peças · local · dias · etapa', v: x => x.opsUsadas, h: htmlOPsAbastAP, cls: 'ap-col-ops' },
+        { t: 'Local das OPs [etapa]', v: x => x.locaisOps, soExcel: true },
+        { t: 'Pedidos pendentes (nº, do mais atrasado)', tTela: 'Pedidos (do mais atrasado)', v: x => x.pedidos.join(', '), h: htmlPedidosAbastAP, cls: 'ap-col-texto' });
+    registrarTabelaAP('abast', cols, linhas, nivel === 'sku' ? 'Abastecimento por produto' : 'Abastecimento por referência');
+    const chip = (v, t) => `<button class="ap-chip${fil === String(v) ? ' ativo' : ''}" data-filtro-abast="${v}">${t}</button>`;
+    const nv = (v, t) => `<button class="ap-chip${nivel === v ? ' ativo' : ''}" data-nivel-abast="${v}">${t}</button>`;
+    const aviso = rs.saldoTemMinimoMedia ? '' : `<div class="ap-alerta"><i class="fas fa-triangle-exclamation"></i> O saldo publicado ainda não traz <strong>Estoque Mínimo</strong> e <strong>Média de Vendas</strong>${ehAdminAP() ? ' — importe de novo o relatório POR_REFERENCIA_PRODUTO (as colunas já vêm nele)' : ' — o admin precisa importar de novo o relatório de saldo'}. Por enquanto a lista usa só pedidos pendentes e OPs.</div>`;
+    return `${aviso}<div class="ap-cartoes">
+            ${cartaoAP('PEDIDO SEM COBERTURA', fmtNAP(rs.sem), 'produtos com pedido e nenhuma OP aberta', 'var(--cor-alerta)')}
+            ${cartaoAP('PEDIDO COM OP PARCIAL', fmtNAP(rs.parcial), 'a OP aberta não cobre tudo', '#B8862A')}
+            ${cartaoAP('ABAIXO DO MÍNIMO', fmtNAP(rs.minimo), `+ ${fmtNAP(rs.curta)} com cobertura curta`, 'var(--cor-sugestao)')}
+            ${cartaoAP('PEÇAS A ABASTECER', fmtNAP(rs.sugestao), `${fmtNAP(rs.faltaPedidos)} p/ pedidos · ${fmtNAP(rs.opsACaminho)} já em OPs`, 'var(--cor-fila)')}
+        </div>
+        <div class="ap-filtros" style="align-items:center;">${nv('ref', 'Por referência')}${nv('sku', 'Por produto (cor/tamanho)')}<span style="width:14px;"></span>
+            ${chip('todos', `Todos (${fmtNAP(base.length)})`)}${[1, 2, 3, 4].map(t => chip(t, `${rotulos[t]} (${fmtNAP(cont(t))})`)).join('')}</div>
+        <p class="ap-nota"><strong>Como ler:</strong> sugestão = o que falta para cobrir os pedidos pendentes <em>e</em> chegar ao estoque mínimo, já descontando o estoque e as OPs abertas
+        (posição = estoque + OPs − pedidos). Cobertura = quantos dias o estoque aguenta pela média de vendas (média mensal ÷ 30). Prioridade: pedido sem cobertura → pedido com OP parcial → abaixo do mínimo → cobertura curta
+        (menos de ${fmtNAP(configAP().abastecimento.coberturaCurtaDias)} dias). Nos dois primeiros, o mais atrasado vem antes; nos outros, a menor cobertura. Os pedidos pendentes são os do ERP (independe do modo simulação/ERP).
+        ${rs.estimados ? ` ${fmtNAP(rs.estimados)} produto(s) fora do relatório de saldo usaram o Fecha Físico do ERP como estoque.` : ''}</p>
+        ${blocoTabelaAP('abast', nivel === 'sku' ? 'ABASTECIMENTO POR PRODUTO (do mais ao menos urgente)' : 'ABASTECIMENTO POR REFERÊNCIA (do mais ao menos urgente)', tabelasAP.abast.cols, linhas, 'var(--cor-fila)')}`;
+}
+
 // ---------- SIMULAÇÃO × ERP ----------
 function htmlComparacaoAP() {
     const s = estadoAP.simulacao; if (!s) return '';
@@ -580,6 +639,9 @@ function htmlConfigAP() {
                 <label>Ciclo da remessa <input type="text" id="apCfgRemCiclo" value="${escHtml((c.remessa || {}).cicloRemessa ?? '611')}"></label>
                 <label>Ciclo(s) da OP original <input type="text" id="apCfgRemOrig" value="${escHtml((c.remessa || {}).ciclosOriginais ?? '211')}"><small>separados por espaço</small></label>
             </fieldset>
+            <fieldset><legend>Abastecimento</legend>
+                <label>Cobertura curta: abaixo de (dias de venda) <input type="number" id="apCfgCobCurta" min="0" value="${escHtml((c.abastecimento || {}).coberturaCurtaDias ?? 15)}"><small>produto sem pedido e acima do mínimo, mas com estoque para menos dias que isso, entra na lista como "cobertura curta" (0 = não usar)</small></label>
+            </fieldset>
             <fieldset><legend>Painel de atrasos</legend>
                 <label>Atraso mínimo (dias) <input type="number" id="apCfgAtrasoMin" min="0" value="${escHtml(c.atrasoMinimo)}"></label>
                 ${c.faixas.map((f, i) => `<label class="ap-faixa"><input type="text" class="ap-faixa-nome" value="${escHtml(f[0])}" aria-label="Nome da faixa ${i + 1}"><span>a partir de</span><input type="number" class="ap-faixa-de" value="${escHtml(f[1])}" min="0" aria-label="Dias da faixa ${i + 1}"><span>dias</span></label>`).join('')}
@@ -605,6 +667,7 @@ function lerFormConfigAP() {
         naoAlocaveisCicloLocal: { ciclos: $('apCfgNACiclos').value.trim(), locais: linhas('apCfgNALocais') },
         naoAlocaveisEmpresaCiclo: { empresa: $('apCfgNEEmpresa').value.trim(), ciclos: $('apCfgNECiclos').value.trim() },
         locaisPrioritarios: { ciclos: $('apCfgLPCiclos').value.trim(), locais: linhas('apCfgLPLocais') },
+        abastecimento: { coberturaCurtaDias: Number($('apCfgCobCurta').value) || 0 },
         remessa: { ativo: $('apCfgRemAtivo').checked, cicloRemessa: $('apCfgRemCiclo').value.trim(), ciclosOriginais: $('apCfgRemOrig').value.trim() },
         atrasoMinimo: Number($('apCfgAtrasoMin').value) || 0, faixas: nomes.map((n, i) => [n || `Faixa ${i + 1}`, des[i]]), etapas
     };
@@ -618,6 +681,10 @@ function ligarEventosAnalisePedidos() {
         const nav = e.target.closest('.ap-nav button');
         if (nav) { estadoAP.visao = nav.dataset.visao; renderizarAnalisePedidos(); return; }
         const fo = e.target.closest('[data-filtro-ordem]'); if (fo) { estadoAP.filtroOrdem = fo.dataset.filtroOrdem; renderizarAnalisePedidos(); return; }
+        const nvA = e.target.closest('[data-nivel-abast]'); if (nvA) { estadoAP.nivelAbast = nvA.dataset.nivelAbast; renderizarAnalisePedidos(); return; }
+        const fiA = e.target.closest('[data-filtro-abast]'); if (fiA) { estadoAP.filtroAbast = fiA.dataset.filtroAbast; renderizarAnalisePedidos(); return; }
+        const lr = e.target.closest('.ap-link-ref');
+        if (lr) { e.preventDefault(); estadoAP.visao = 'abastecer'; estadoAP.nivelAbast = 'sku'; estadoAP.filtroAbast = 'todos'; estadoAP.busca.abast = lr.dataset.ref; renderizarAnalisePedidos(); window.scrollTo({ top: 0 }); return; }
         const ff = e.target.closest('[data-filtro-fechados]'); if (ff) { estadoAP.filtroFechados = ff.dataset.filtroFechados; renderizarAnalisePedidos(); return; }
         const md = e.target.closest('#apModo button[data-modo]');
         if (md && !md.disabled) { estadoAP.modo = md.dataset.modo; recalcularAnalisePedidos(); renderizarAnalisePedidos(); return; }

@@ -25,7 +25,7 @@ const OBRIGATORIAS_OCUPACAO_AP = ['ciclo', 'op', 'ref', 'tam', 'qtd', 'local'];
 const CAMPOS_TEXTO_AP = ['pedido', 'nome', 'coligador', 'situacao', 'ref', 'desc', 'produto', 'cor', 'tam', 'restricao', 'empresa', 'ciclo', 'op', 'descRef', 'local'];
 const CAMPOS_DATA_AP = ['chegada', 'prevFat', 'entrada', 'inclusao'];
 // SALDO FÍSICO (relatório POR_REFERENCIA_PRODUTO, com "in_matprima é F ou T" pra trazer as peças de revenda) — por SKU
-const COLUNAS_SALDO_AP = { produto: ['PRODUTO'], ref: ['REFERENCIA'], desc: ['DESCRICAO'], estoque: ['ESTOQUE FISICO'] };
+const COLUNAS_SALDO_AP = { produto: ['PRODUTO'], ref: ['REFERENCIA'], desc: ['DESCRICAO'], estoque: ['ESTOQUE FISICO'], vendas: ['QT VENDAS'], media: ['MEDIA VENDAS'], minimo: ['ESTOQUE MINIMO'] };
 const OBRIGATORIAS_SALDO_AP = ['produto', 'estoque'];
 const NOMES_CAMPOS_AP = { produto: 'Produto', estoque: 'Estoque Físico', pedido: 'Pedido', situacao: 'Situação', ref: 'Referência', tam: 'Tam', pendente: 'Pendente', faltaEstoque: 'Falta Estoque', ciclo: 'Ciclo', op: 'OP', qtd: 'Qt OP Local', local: 'Descrição Local' };
 
@@ -89,7 +89,7 @@ async function lerArquivoAnalisePedidosAP(arquivo) {
             const m = mapearColunasAP(linhas, COLUNAS_SALDO_AP, OBRIGATORIAS_SALDO_AP);
             if (m && !m.faltando.length && m.idx.produto !== undefined && m.idx.estoque !== undefined) {
                 achado.saldo = converterLinhasAP(linhas, m).filter(l => l.produto && normCabAP(l.ref) !== 'TOTAL' && !/^FILTROS/i.test(String(l.ref || '')));
-                achado.saldo.forEach(l => { l.estoque = MotorAnalisePedidos.num(l.estoque); });
+                achado.saldo.forEach(l => { l.estoque = MotorAnalisePedidos.num(l.estoque); if (l.minimo !== undefined) l.minimo = MotorAnalisePedidos.num(l.minimo); if (l.media !== undefined) l.media = MotorAnalisePedidos.num(l.media); if (l.vendas !== undefined) l.vendas = MotorAnalisePedidos.num(l.vendas); if (l.desc) l.desc = String(l.desc).slice(0, 60); });   // mínimo/média alimentam a visão ABASTECIMENTO
                 achado.abaSaldo = nome;
             }
         }
@@ -125,7 +125,8 @@ function obterConfigAnalisePedidos(salvoEntrada) {
         naoAlocaveisCicloLocal: { ...p.naoAlocaveisCicloLocal, ...(salvo.naoAlocaveisCicloLocal || {}) },
         naoAlocaveisEmpresaCiclo: { ...p.naoAlocaveisEmpresaCiclo, ...(salvo.naoAlocaveisEmpresaCiclo || {}) },
         locaisPrioritarios: { ...p.locaisPrioritarios, ...(salvo.locaisPrioritarios || {}) },
-        remessa: { ...p.remessa, ...(salvo.remessa || {}) }
+        remessa: { ...p.remessa, ...(salvo.remessa || {}) },
+        abastecimento: { ...p.abastecimento, ...(salvo.abastecimento || {}) }
     };
 }
 function salvarConfigAnalisePedidos(cfg) { localStorage.setItem('configAnalisePedidos', JSON.stringify(cfg)); }
@@ -134,7 +135,7 @@ function salvarConfigAnalisePedidos(cfg) { localStorage.setItem('configAnalisePe
 // Só o ADMIN publica (as duas bases compactadas + a configuração). Quem tem a liberação individual
 // (papeis_usuario.ve_analise_pedidos — hoje Luis e Raquel) só lê; a regra está no banco (RLS), não só na tela.
 // As bases vão em formato enxuto (lista de campos + linhas) e compactadas com gzip: ~0,5 MB no total.
-const CAMPOS_NUVEM_PEDIDOS_AP = Object.keys(COLUNAS_PEDIDOS_AP), CAMPOS_NUVEM_OCUPACAO_AP = Object.keys(COLUNAS_OCUPACAO_AP), CAMPOS_NUVEM_SALDO_AP = ['produto', 'estoque'];
+const CAMPOS_NUVEM_PEDIDOS_AP = Object.keys(COLUNAS_PEDIDOS_AP), CAMPOS_NUVEM_OCUPACAO_AP = Object.keys(COLUNAS_OCUPACAO_AP), CAMPOS_NUVEM_SALDO_AP = ['produto', 'ref', 'desc', 'estoque', 'media', 'minimo'];
 async function compactarBaseAP(linhas, campos) {
     return comprimirTextoBackup(JSON.stringify({ campos, linhas: linhas.map(l => campos.map(c => l[c] === undefined ? null : l[c])) }));
 }
