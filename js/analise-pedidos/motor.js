@@ -128,6 +128,8 @@ const MotorAnalisePedidos = (() => {
         // OP de REMESSA (ciclo 611, empresa 2) é espelho da OP original (ciclo 211): enquanto a 211 existir, a 611 não conta
         // (só existe pra justificar o saldo entre as empresas). Quando só sobra a 611, a 211 já finalizou e a 611 conta.
         remessa: { ativo: true, cicloRemessa: '611', ciclosOriginais: '211' },
+        // ABASTECIMENTO: cobertura abaixo desse nº de dias de venda entra como "cobertura curta"
+        abastecimento: { coberturaCurtaDias: 15 },
         locaisPrioritarios: { ciclos: '211 811', locais: ['PNP ACABAMENTO', 'PNP ACABAMENTO TERCEIROS', 'PNP AGUARD DEFINICAO COST INF', 'PNP AGUARD DEFINICAO COST SUP', 'PNP AGUARD FINALIZACAO', 'PNP COST CEL HIBRIDA', 'PNP COST INF CALCA', 'PNP COST SUP CAMISA', 'PNP COST SUP MALHA', 'PNP DISTRIBUICAO INT', 'PNP QUAL - CONSERTOS', 'PNP QUAL - INSPECAO EXT', 'PNP RECEB EXT'] },
         etapas: ETAPAS_PADRAO,                     // [[descrição do local, posição 0–19], ...]
         atrasoMinimo: 1,
@@ -217,6 +219,22 @@ const MotorAnalisePedidos = (() => {
             return { pedido: l.pedido, cliente: l.coligador ?? '', situacao: l.situacao, prev: dataDoPedido(l), necFat: l.necFat ?? '', prevFat: num(l.prevFat) || '', chegada: num(l.chegada) || '', prior: l.prior,
                 pendente: a.pend, doEstoque: a.estoque, dasOPs: a.op, falta, ops: a.ops.join(', '), rsPendente: a.rs, status, fechaNoERP: a.erp >= a.pend - eps };
         });
+    }
+
+    // Regras que decidem se uma linha da BASE OCUPAÇÃO conta como oferta: devolve '' (conta) ou o motivo de não contar
+    // (remessa de uma OP original que ainda existe, ciclo excluído, empresa+ciclo ou ciclo+local bloqueados).
+    function criarAvaliadorOP(ocupacao, cfg, remessaDeEntrada) {
+        const remessaDe = remessaDeEntrada || new Map(paresRemessa(ocupacao, cfg).map(p => [up(p.remessa), p.original]));
+        const bcl = listaDe(cfg.naoAlocaveisCicloLocal.ciclos), blLoc = (cfg.naoAlocaveisCicloLocal.locais || []).filter(x => txt(x) !== '');
+        const ecl = listaDe(cfg.naoAlocaveisEmpresaCiclo.ciclos), empBloq = txt(cfg.naoAlocaveisEmpresaCiclo.empresa), xcl = listaDe(cfg.ciclosExcluidos);
+        return o => {
+            const cic = txt(o.ciclo), rem = remessaDe.get(up(cic + '-' + txt(o.op)));
+            if (rem) return 'remessa de ' + rem;
+            if (posNaLista(cic, xcl)) return 'ciclo ' + cic + ' excluído';
+            if (eqi(o.empresa, empBloq) && posNaLista(cic, ecl)) return 'empresa ' + txt(o.empresa) + ' + ciclo ' + cic + ' bloqueado';
+            if (posNaLista(cic, bcl) && posNaLista(o.local, blLoc)) return 'ciclo ' + cic + ' bloqueado neste local';
+            return '';
+        };
     }
 
     // =====================================================================
@@ -378,6 +396,112 @@ const MotorAnalisePedidos = (() => {
         const ord = ordenarIndices(lista.length, [[lista.map(x => x.pedidos), -1], [lista.map(x => x.rs), -1]]).map(i => lista[i]);
         let ac = 0; ord.forEach(x => { ac += x.pct; x.pctAcum = ac; });
         return ord;
+    }
+
+    // =====================================================================
+    // NECESSIDADE DE ABASTECIMENTO — o que mais precisa entrar no estoque, pela demanda (não é fila de corte).
+    // Por SKU (produto): estoque físico (relatório de saldo), pedidos pendentes (a demanda), OPs abertas que contam (o que já
+    // está a caminho), estoque mínimo e média mensal de vendas.
+    //   posição = estoque + OPs − pedidos pendentes
+    //   falta p/ pedidos = o que os pedidos pedem e nem o estoque nem as OPs cobrem
+    //   sugestão = o que falta pra cobrir os pedidos E chegar ao mínimo = máx(0, mínimo − posição)
+    //   cobertura (dias) = posição (≥0) ÷ (média mensal ÷ 30)
+    // Situação (prioridade, da mais urgente): 1 pedido sem cobertura (nenhuma OP) · 2 pedido com OP parcial · 3 abaixo do
+    // mínimo · 4 cobertura curta (< cfg.abastecimento.coberturaCurtaDias dias de venda).
+    // saldo: [{ produto, ref, desc, estoque, minimo, media }]. Devolve { skus, refs, resumo }.
+    // =====================================================================
+    const ROTULOS_ABAST = { 1: 'Pedido sem cobertura', 2: 'Pedido com OP parcial', 3: 'Abaixo do mínimo', 4: 'Cobertura curta' };
+    function necessidadeAbastecimento(pedidos, saldo, ocupacao, cfgEntrada, hoje) {
+        const cfg = { ...CONFIG_PADRAO, ...(cfgEntrada || {}), abastecimento: { ...CONFIG_PADRAO.abastecimento, ...((cfgEntrada || {}).abastecimento || {}) } };
+        const limiteDias = num(cfg.abastecimento.coberturaCurtaDias);
+        const skuDe = (produto, ref, cor, tam) => txt(produto) !== '' ? up(produto) : up(ref) + '|' + up(cor) + '|' + up(tam);
+        const m = new Map();
+        const pega = k => { let a = m.get(k); if (!a) { a = { chave: k, produto: '', ref: '', desc: '', cor: '', tam: '', estoque: 0, temSaldo: false, fisicoERP: 0, minimo: 0, media: 0, demanda: 0, pedidos: new Map(), ops: new Map(), opsTotal: 0 }; m.set(k, a); } return a; };
+        for (const s of saldo || []) {
+            const k = skuDe(s.produto, s.ref, '', ''); if (txt(s.produto) === '') continue;
+            const a = pega(k); a.produto = txt(s.produto); a.temSaldo = true; a.estoque += num(s.estoque); a.minimo = Math.max(a.minimo, num(s.minimo)); a.media = Math.max(a.media, num(s.media));
+            if (!a.ref) a.ref = txt(s.ref); if (!a.desc) a.desc = txt(s.desc);
+        }
+        for (const l of pedidos || []) {
+            const pend = num(l.pendente); if (!(pend > 0) || txt(l.pedido) === '') continue;
+            if (eqi(l.situacao, 'Bloqueado') && !cfg.incluirBloqueados) continue;
+            const a = pega(skuDe(l.produto, l.ref, l.cor, l.tam));
+            if (!a.produto) a.produto = txt(l.produto); if (!a.ref) a.ref = txt(l.ref); if (!a.desc) a.desc = txt(l.desc);
+            if (!a.cor) a.cor = txt(l.cor); if (!a.tam) a.tam = txt(l.tam);
+            a.demanda += pend; a.fisicoERP += num(l.fechaFisico);
+            const pk = up(l.pedido); let p = a.pedidos.get(pk); if (!p) { p = { pedido: l.pedido, pend: 0, prev: 0 }; a.pedidos.set(pk, p); }
+            p.pend += pend; const pv = dataDoPedido(l); if (pv > 0 && (p.prev === 0 || pv < p.prev)) p.prev = pv;
+        }
+        const conta = criarAvaliadorOP(ocupacao, cfg);
+        for (const o of ocupacao || []) {
+            const q = num(o.qtd); if (!(q > 0) || conta(o) !== '') continue;
+            const k = skuDe(o.produto, o.ref, o.cor, o.tam), a = pega(k);
+            if (!a.produto) a.produto = txt(o.produto); if (!a.ref) a.ref = txt(o.ref); if (!a.desc) a.desc = txt(o.descRef);
+            if (!a.cor) a.cor = txt(o.cor); if (!a.tam) a.tam = txt(o.tam);
+            const rot = txt(o.ciclo) + '-' + txt(o.op); let r = a.ops.get(rot); if (!r) { r = { q: 0, locais: new Map() }; a.ops.set(rot, r); }
+            r.q += q; a.opsTotal += q;
+            const lk = up(o.local); let lc = r.locais.get(lk); if (!lc) { lc = { local: txt(o.local), et: etapaPadrao(o.local, cfg) }; r.locais.set(lk, lc); }
+        }
+        const dias = d => d > 0 && hoje > d ? hoje - d : 0;
+        const linhas = [];
+        for (const a of m.values()) {
+            // SKU que não veio no relatório de saldo: usa o Fecha Físico do ERP como estimativa (igual à simulação)
+            const estimado = !a.temSaldo; if (estimado) a.estoque = a.fisicoERP;
+            const posicao = a.estoque + a.opsTotal - a.demanda;
+            const faltaPedidos = Math.max(0, a.demanda - a.estoque - a.opsTotal);
+            const sugestao = Math.max(0, a.minimo - posicao), paraMinimo = Math.max(0, sugestao - faltaPedidos);
+            const cobDias = a.media > 0 ? Math.max(posicao, 0) / (a.media / 30) : '';
+            let tier = 0;
+            if (faltaPedidos > 0) tier = a.opsTotal > 0 ? 2 : 1;
+            else if (sugestao > 0) tier = 3;
+            else if (a.media > 0 && cobDias !== '' && limiteDias > 0 && cobDias < limiteDias) tier = 4;
+            if (!tier) continue;
+            const pedidosOrd = [...a.pedidos.values()].sort((x, y) => (x.prev || 99999) - (y.prev || 99999));
+            const prevMin = pedidosOrd.reduce((s, p) => p.prev > 0 && (s === 0 || p.prev < s) ? p.prev : s, 0);
+            // OPs: mais avançadas primeiro (etapa maior), com peças e locais
+            const lista = [...a.ops].map(([rot, r]) => ({ rot, q: r.q, locais: [...r.locais.values()], et: Math.max(...[...r.locais.values()].map(l => l.et)) }));
+            lista.sort((x, y) => y.et - x.et || y.q - x.q);
+            linhas.push({
+                produto: a.produto, ref: a.ref, desc: a.desc, cor: a.cor, tam: a.tam, estoque: a.estoque, estimado, minimo: a.minimo, media: a.media,
+                demanda: a.demanda, nPedidos: a.pedidos.size, pedidos: pedidosOrd.map(p => txt(p.pedido)), atraso: dias(prevMin), prevMin,
+                ops: a.opsTotal, nOPs: lista.length, opsUsadas: lista.map(x => x.rot + '-' + x.q).join(', '),
+                locaisOps: lista.flatMap(x => x.locais.map(l => `${x.rot}: ${l.local} [E${l.et}]`)).join(' | '),
+                posicao, faltaPedidos, paraMinimo, sugestao, cobDias, tier, status: ROTULOS_ABAST[tier]
+            });
+        }
+        const cmp = (x, y) => x.tier - y.tier
+            || (x.tier <= 2 ? (y.atraso - x.atraso || y.faltaPedidos - x.faltaPedidos)
+                : ((x.cobDias === '' ? 1e9 : x.cobDias) - (y.cobDias === '' ? 1e9 : y.cobDias) || y.sugestao - x.sugestao));
+        const skus = ordenarIndices(linhas.length, [[linhas.map(x => x.tier), 1], [linhas.map(x => x.tier <= 2 ? -x.atraso : (x.cobDias === '' ? 1e9 : x.cobDias)), 1], [linhas.map(x => x.tier <= 2 ? -x.faltaPedidos : -x.sugestao), 1]]).map((i, n) => ({ posicao_rank: n + 1, ...linhas[i] }));
+        // por referência: soma dos SKUs; situação = a mais urgente; OPs juntadas por OP
+        const gr = new Map();
+        for (const x of skus) {
+            const k = up(x.ref) || ('(sem ref) ' + x.produto); let g = gr.get(k);
+            if (!g) { g = { ref: x.ref, desc: x.desc, nSkus: 0, estoque: 0, minimo: 0, media: 0, demanda: 0, ops: 0, faltaPedidos: 0, paraMinimo: 0, sugestao: 0, posicao: 0, tier: 9, atraso: 0, pedidos: new Set(), opsMap: new Map(), estimados: 0 }; gr.set(k, g); }
+            g.nSkus++; g.estoque += x.estoque; g.minimo += x.minimo; g.media += x.media; g.demanda += x.demanda; g.ops += x.ops; g.faltaPedidos += x.faltaPedidos;
+            g.paraMinimo += x.paraMinimo; g.sugestao += x.sugestao; g.posicao += Math.max(x.posicao, 0); if (x.tier < g.tier) g.tier = x.tier; if (x.atraso > g.atraso) g.atraso = x.atraso; if (x.estimado) g.estimados++;
+            x.pedidos.forEach(p => g.pedidos.add(p));
+            const ops = x.opsUsadas ? x.opsUsadas.split(', ') : [], locs = x.locaisOps ? x.locaisOps.split(' | ') : [];
+            ops.forEach(s => { const mm = s.match(/^(.*)-(\d+(?:\.\d+)?)$/); if (mm) { const e = g.opsMap.get(mm[1]) || { q: 0, locs: [] }; e.q += Number(mm[2]); g.opsMap.set(mm[1], e); } });
+            locs.forEach(s => { const mm = s.match(/^(.+?): (.*) \[E(\d+)\]$/); if (mm) { const e = g.opsMap.get(mm[1]); if (e && !e.locs.some(l => l.local === mm[2])) e.locs.push({ local: mm[2], et: Number(mm[3]) }); } });
+        }
+        const refsL = [...gr.values()].map(g => {
+            const lista = [...g.opsMap].map(([rot, e]) => ({ rot, q: e.q, locs: e.locs, et: e.locs.length ? Math.max(...e.locs.map(l => l.et)) : 0 })).sort((a, b) => b.et - a.et || b.q - a.q);
+            return { ref: g.ref, desc: g.desc, nSkus: g.nSkus, estoque: g.estoque, minimo: g.minimo, media: g.media, demanda: g.demanda, ops: g.ops, nOPs: lista.length,
+                faltaPedidos: g.faltaPedidos, paraMinimo: g.paraMinimo, sugestao: g.sugestao, cobDias: g.media > 0 ? g.posicao / (g.media / 30) : '', tier: g.tier, status: ROTULOS_ABAST[g.tier],
+                atraso: g.atraso, nPedidos: g.pedidos.size, pedidos: [...g.pedidos], estimados: g.estimados,
+                opsUsadas: lista.map(x => x.rot + '-' + x.q).join(', '), locaisOps: lista.flatMap(x => x.locs.map(l => `${x.rot}: ${l.local} [E${l.et}]`)).join(' | ') };
+        });
+        const refs = ordenarIndices(refsL.length, [[refsL.map(x => x.tier), 1], [refsL.map(x => x.tier <= 2 ? -x.atraso : (x.cobDias === '' ? 1e9 : x.cobDias)), 1], [refsL.map(x => x.tier <= 2 ? -x.faltaPedidos : -x.sugestao), 1]]).map((i, n) => ({ posicao_rank: n + 1, ...refsL[i] }));
+        const cont = t => skus.filter(x => x.tier === t).length;
+        const resumo = { skus: skus.length, refs: refs.length, sem: cont(1), parcial: cont(2), minimo: cont(3), curta: cont(4), faltaPedidos: skus.reduce((s, x) => s + x.faltaPedidos, 0),
+            sugestao: skus.reduce((s, x) => s + x.sugestao, 0), opsACaminho: skus.reduce((s, x) => s + x.ops, 0), estimados: skus.filter(x => x.estimado).length,
+            saldoTemMinimoMedia: (saldo || []).some(s => s.minimo !== undefined || s.media !== undefined) };
+        return { skus, refs, resumo };
+    }
+    // etapa (0–19) de um local, pela tabela de etapas da configuração (0 se não estiver nela)
+    function etapaPadrao(local, cfg) {
+        const k = up(local); for (const [loc, pos] of (cfg.etapas || [])) if (up(loc) === k) return num(pos); return 0;
     }
 
     function chave(ref, cor, tam, considerarCor) { return up(ref) + '|' + (considerarCor ? up(cor) : '*') + '|' + up(tam); }
@@ -633,17 +757,7 @@ const MotorAnalisePedidos = (() => {
         const cfg = { ...CONFIG_PADRAO, ...(cfgEntrada || {}) }; const cc = !!cfg.considerarCor;
         const alvo = up(numeroPedido);
         const remessaDe = new Map(paresRemessa(ocupacao, cfg).map(p => [up(p.remessa), p.original]));
-        // mesmas regras de bloqueio da alocação — a consulta mostra a OP, mas diz por que ela não conta
-        const bcl = listaDe(cfg.naoAlocaveisCicloLocal.ciclos), blLoc = (cfg.naoAlocaveisCicloLocal.locais || []).filter(x => txt(x) !== '');
-        const ecl = listaDe(cfg.naoAlocaveisEmpresaCiclo.ciclos), empBloq = txt(cfg.naoAlocaveisEmpresaCiclo.empresa), xcl = listaDe(cfg.ciclosExcluidos);
-        const motivoNaoConta = o => {
-            const cic = txt(o.ciclo), rem = remessaDe.get(up(cic + '-' + txt(o.op)));
-            if (rem) return 'remessa de ' + rem;
-            if (posNaLista(cic, xcl)) return 'ciclo ' + cic + ' excluído';
-            if (eqi(o.empresa, empBloq) && posNaLista(cic, ecl)) return 'empresa ' + txt(o.empresa) + ' + ciclo ' + cic + ' bloqueado';
-            if (posNaLista(cic, bcl) && posNaLista(o.local, blLoc)) return 'ciclo ' + cic + ' bloqueado neste local';
-            return '';
-        };
+        const motivoNaoConta = criarAvaliadorOP(ocupacao, cfg, remessaDe);   // mesmas regras da alocação: a consulta mostra a OP, mas diz por que ela não conta
         const ehRemessa = o => motivoNaoConta(o) !== '';
         const linhasPed = pedidos.filter(l => up(l.pedido) === alvo);
         const cab = linhasPed[0];
@@ -675,6 +789,6 @@ const MotorAnalisePedidos = (() => {
         };
     }
 
-    return { calcular, consultarPedido, simularEstoque, situacaoPedidos, quaseFechados, ordemFechamento, gargaloPorLocal, diasNoLocal, paresRemessa, CONFIG_PADRAO, NOMES_POSICAO, serialDeData, dataDeSerial, num, listaDe, _cmpExcel: cmpExcel };
+    return { calcular, consultarPedido, simularEstoque, situacaoPedidos, quaseFechados, ordemFechamento, gargaloPorLocal, necessidadeAbastecimento, diasNoLocal, paresRemessa, CONFIG_PADRAO, NOMES_POSICAO, serialDeData, dataDeSerial, num, listaDe, _cmpExcel: cmpExcel };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = MotorAnalisePedidos;

@@ -743,12 +743,13 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
     {
       const wbS = new ExcelJSnode.Workbook(), ws = wbS.addWorksheet('Export');
       ws.addRow(['Referência', 'Produto', 'Descrição', 'Qt Vendas', '% Partic', 'Média Vendas', 'Estoque Minimo', 'Estoque Físico']);
-      ws.addRow(['REFA', '9', 'DESC REFA', 10, 0.1, 1, 0, 7]); ws.addRow(['REFB', '8', 'DESC REFB', 5, 0.1, 1, 0, 1]); ws.addRow(['Total', '', '', 15, 1, 2, 0, 8]); ws.addRow([]); ws.addRow(['Filtros aplicados:\nTipo Saldo é 1 - FISICO']);
+      ws.addRow(['REFA', '9', 'DESC REFA', 10, 0.1, 1, 20, 7]); ws.addRow(['REFB', '8', 'DESC REFB', 5, 0.1, 1, 0, 1]); ws.addRow(['Total', '', '', 15, 1, 2, 0, 8]); ws.addRow([]); ws.addRow(['Filtros aplicados:\nTipo Saldo é 1 - FISICO']);
       const arqS = path.join(os.tmpdir(), 'corte-pro-saldo.xlsx'); await wbS.xlsx.writeFile(arqS);
       await p.setInputFiles('#inputAnalisePedidos', arqS);
       await p.waitForFunction(() => estadoAP.simulacao, null, { timeout: 15000 });
       igual('simulação: importa o saldo (sem a linha Total/filtros) e liga a simulação sozinho', await p.evaluate(() => [estadoAP.saldo.map(s => [s.produto, s.estoque]), modoEfetivoAP(), getComputedStyle($('apNavComparacao')).display !== 'none']), [[['9', 7], ['8', 1]], 'simulacao', true]);
       await p.evaluate(() => { estadoAP.visao = 'comparacao'; renderizarAnalisePedidos(); $('apModo').querySelector('[data-modo=erp]').click(); });
+      igual('saldo: importa também Estoque Mínimo e Média de Vendas (alimentam o ABASTECIMENTO)', await p.evaluate(() => estadoAP.saldo.map(x => [x.produto, x.media, x.minimo])), [['9', 1, 20], ['8', 1, 0]]);
       igual('simulação: voltar pro modo ERP esconde a comparação e usa a falta do ERP', await p.evaluate(() => [modoEfetivoAP(), estadoAP.visao, estadoAP.resultado.indicadores.pecasEmFalta]), ['erp', 'painel', 14]);
       await p.evaluate(() => { estadoAP.modo = null; recalcularAnalisePedidos(); });
       igual('pedidos 100%: separa quem fecha com estoque, com estoque + OPs e quem não fecha', await p.evaluate(() => {
@@ -879,6 +880,24 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
     const dados = precisaDadosGeraisNuvem(), inicial = abaInicialDoPapel();
     [papelUsuarioAtual, veAnalisePedidosAtual, estadoAP.visao] = vel; renderizarAnalisePedidos(); return [abas, visao, busca, dados, inicial];
   }), [['aba-analise-pedidos'], 'ordem', 'none', false, 'aba-analise-pedidos']);
+
+  igual('abastecimento: pedido sem cobertura > OP parcial > abaixo do mínimo > cobertura curta; OP bloqueada não conta', await p.evaluate(() => {
+    const ped = (pedido, produto, ref, pend, fis) => ({ pedido, situacao: 'Em andamento', produto, ref, cor: 'AZ', tam: 'M', pendente: pend, fechaFisico: fis, prevFat: 46300, coligador: 'C' });
+    const sd = (produto, ref, estoque, minimo, media) => ({ produto, ref, desc: 'D' + ref, estoque, minimo, media });
+    const op = (empresa, ciclo, op, produto, ref, qtd, local) => ({ empresa, ciclo, op, situacao: 'Em Andamento', produto, ref, cor: 'AZ', tam: 'M', qtd, local });
+    const R = MotorAnalisePedidos.necessidadeAbastecimento(
+      [ped('1', 'A1', 'RA', 10, 4), ped('2', 'B1', 'RB', 5, 0)],
+      [sd('A1', 'RA', 4, 0, 0), sd('B1', 'RB', 0, 0, 0), sd('C1', 'RC', 4, 10, 0), sd('D1', 'RD', 5, 0, 30), sd('E1', 'RE', 100, 10, 30)],
+      [op('2', '211', '1', 'A1', 'RA', 3, 'PNP CORTE'), op('1', '111', '2', 'B1', 'RB', 50, 'PNP CORTE')],   // a 2ª é empresa 1 + ciclo 111 (bloqueada): não cobre o pedido B1
+      {}, 46350);
+    return [R.skus.map(x => [x.produto, x.tier, x.faltaPedidos, x.sugestao, x.ops, x.cobDias]), R.refs.length, R.skus[1].opsUsadas, R.skus[1].locaisOps];
+  }), [[['B1', 1, 5, 5, 0, ''], ['A1', 2, 3, 3, 3, ''], ['C1', 3, 0, 6, 0, ''], ['D1', 4, 0, 0, 0, 5]], 4, '211-1-3', '211-1: PNP CORTE [E10]']);
+  igual('abastecimento: tela abre, tem as OPs/pedidos ligados e o link da referência leva ao nível de produto', await p.evaluate(() => {
+    estadoAP.visao = 'abastecer'; estadoAP.nivelAbast = 'ref'; estadoAP.filtroAbast = 'todos'; estadoAP.busca.abast = ''; renderizarAnalisePedidos();
+    const r = [!!document.querySelector('.ap-nav [data-visao=abastecer]'), !!$('apTab-abast'), tabelasAP.abast.cols.some(c => /OPs abertas/.test(c.t)), tabelasAP.abast.cols.some(c => /Pedidos pendentes \(nº/.test(c.t))];
+    const lk = document.querySelector('#apTab-abast .ap-link-ref'); if (lk) lk.click(); r.push(estadoAP.visao, estadoAP.nivelAbast, lk ? estadoAP.busca.abast === lk.dataset.ref : false);
+    estadoAP.visao = 'painel'; estadoAP.nivelAbast = 'ref'; estadoAP.busca.abast = ''; renderizarAnalisePedidos(); return r;
+  }), [true, true, true, true, 'abastecer', 'sku', true]);
 
   igual('KPI: papel sequencia vê só a eficiência; com a liberação ve_kpi_completo vê também o KPI POR SETOR', await p.evaluate(() => {
     const vel = [papelUsuarioAtual, veKpiCompletoAtual], blocos = () => [...document.querySelectorAll('#aba-kpi > .secao')].filter(e => getComputedStyle(e).display !== 'none').length;
