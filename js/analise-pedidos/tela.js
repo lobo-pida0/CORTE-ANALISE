@@ -143,7 +143,7 @@ async function publicarAnalisePedidosAP(oQue) {
 // Modo 'simulacao' (saldo físico redistribuído pela Necessidade Fat.) só existe com o saldo importado; senão 'erp'.
 const modoEfetivoAP = () => (estadoAP.saldo && estadoAP.saldo.length && estadoAP.modo !== 'erp') ? 'simulacao' : 'erp';
 function recalcularAnalisePedidos() {
-    estadoAP.resultado = null; estadoAP.simulacao = null; estadoAP.necAbast = null; estadoAP.pedidosEfetivos = estadoAP.pedidos;
+    estadoAP.resultado = null; estadoAP.simulacao = null; estadoAP.necAbast = null; estadoAP.atrasados = null; estadoAP.pedidosEfetivos = estadoAP.pedidos;
     if (!estadoAP.pedidos || !estadoAP.ocupacao) return;
     estadoAP.mapaDias = MotorAnalisePedidos.diasNoLocal(estadoAP.ocupacao);   // "Dias Local" de cada OP em cada local
     const cfg = { ...configAP(), posicaoDe: estadoAP.posDe, posicaoAte: estadoAP.posAte };
@@ -222,7 +222,7 @@ function renderizarAnalisePedidos() {
         return;
     }
     const aviso = R.locaisSemEtapa.length && ehAdminAP() ? `<div class="ap-alerta"><i class="fas fa-triangle-exclamation"></i> ${R.locaisSemEtapa.length} local(is) da BASE OCUPAÇÃO sem etapa cadastrada (contam como posição 0, gastos por último): ${escHtml(R.locaisSemEtapa.slice(0, 6).join(', '))}${R.locaisSemEtapa.length > 6 ? '…' : ''} — ajuste em <a href="#" data-ir-visao="config">CONFIGURAÇÃO</a>.</div>` : '';
-    const html = { painel: htmlPainelAP, alocacao: htmlAlocacaoAP, faltas: htmlFaltasAP, ops: htmlOPsAP, consulta: htmlConsultaAP, comparacao: htmlComparacaoAP, fechados: htmlFechadosAP, quase: htmlQuaseAP, ordem: htmlOrdemAP, gargalo: htmlGargaloLocalAP, abastecer: htmlAbastecerAP, remessas: htmlRemessasAP }[estadoAP.visao] || htmlPainelAP;
+    const html = { painel: htmlPainelAP, alocacao: htmlAlocacaoAP, faltas: htmlFaltasAP, ops: htmlOPsAP, consulta: htmlConsultaAP, comparacao: htmlComparacaoAP, fechados: htmlFechadosAP, quase: htmlQuaseAP, ordem: htmlOrdemAP, gargalo: htmlGargaloLocalAP, abastecer: htmlAbastecerAP, atrasados: htmlAtrasadosAP, remessas: htmlRemessasAP }[estadoAP.visao] || htmlPainelAP;
     const sim = estadoAP.simulacao;
     const notaModo = modo === 'simulacao'
         ? `<div class="ap-modo-nota simulacao"><i class="fas fa-flask"></i> <strong>Simulação:</strong> o saldo físico (todas as empresas somadas) foi redistribuído entre <strong>todos</strong> os pedidos pendentes pela <strong>Necessidade Fat.</strong> (ou Prev. Fat.; empate pela ordem do ERP), ignorando o "Fecha Físico" do ERP. O que continua faltando vai para as OPs na mesma ordem. ${sim.resumo.skusEstimados ? `${fmtNAP(sim.resumo.skusEstimados)} produto(s) fora do relatório de saldo usaram o Fecha Físico do ERP como estimativa.` : ''} <a href="#" data-ir-visao="comparacao">Ver o que muda em relação ao ERP →</a></div>`
@@ -538,6 +538,44 @@ function htmlPedidosAbastAP(x) {
     if (!x.pedidos.length) return '<span class="ap-op-vazio">—</span>';
     const N = 6; return x.pedidos.slice(0, N).map(p => linkPedidoAP(p)).join(', ') + (x.pedidos.length > N ? ` <span class="ap-op-vazio">+${x.pedidos.length - N}</span>` : '');
 }
+// ---------- PEDIDOS ATRASADOS × OPs ----------
+// As referências dos pedidos mais atrasados e as OPs que existem pra elas — pra decidir quais OPs puxar primeiro.
+function htmlAtrasadosAP() {
+    if (!estadoAP.atrasados) estadoAP.atrasados = MotorAnalisePedidos.atrasadosComOPs(estadoAP.pedidosEfetivos || estadoAP.pedidos, estadoAP.ocupacao, configAP(), hojeSerialAP());
+    const A = estadoAP.atrasados, rs = A.resumo, nivel = estadoAP.nivelAtr || 'ref', minDias = Number(estadoAP.diasAtr || 0), fs = estadoAP.statusAtr || 'todos';
+    const corSt = { 'Sem OP': 'var(--cor-alerta)', 'OP não cobre tudo': '#B8862A', 'OP cobre': 'var(--cor-despacho)', 'Estoque cobre': 'var(--texto-secundario)' };
+    const pill = x => `<span class="pill" style="background:${corSt[x.status]}; color:white;">${escHtml(x.status)}</span>`;
+    const base = (nivel === 'op' ? A.ops : A.refs).filter(x => x.atrasoMax >= minDias && (fs === 'todos' || x.status === fs));
+    const cols = [{ t: 'Prior.', v: x => x.posicao_rank, num: 1 }, { t: 'Situação', v: x => x.status, h: pill }];
+    if (nivel === 'op') cols.push({ t: 'OP (ciclo-OP)', v: x => x.op }, { t: 'Referência', v: x => x.ref, h: x => `<a href="#" class="ap-link-ref" data-ref="${escHtml(x.ref)}" title="Ver o abastecimento desta referência">${escHtml(x.ref)}</a>` }, { t: 'Descrição', v: x => x.desc },
+        { t: 'Peças da OP', v: x => x.q, f: 'n', num: 1, soma: 1 }, { t: 'Local', v: x => x.local }, { t: 'Dias no local', v: x => x.dias, f: 'n', num: 1 }, { t: 'Etapa', v: x => x.et, num: 1 },
+        { t: 'Maior atraso da referência (dias)', v: x => x.atrasoMax, f: 'n', num: 1 }, { t: 'Pedidos atrasados', v: x => x.nPedidosAtr, f: 'n', num: 1 }, { t: 'Peças atrasadas', v: x => x.pecasAtr, f: 'n', num: 1 },
+        { t: 'Falta de estoque (ref.)', v: x => x.faltaTotal, f: 'n', num: 1 }, { t: 'OPs na referência', v: x => x.nOPsRef, f: 'n', num: 1 });
+    else cols.push({ t: 'Referência', v: x => x.ref, h: x => `<a href="#" class="ap-link-ref" data-ref="${escHtml(x.ref)}" title="Ver o abastecimento desta referência">${escHtml(x.ref)}</a>` }, { t: 'Descrição', v: x => x.desc },
+        { t: 'Maior atraso (dias)', v: x => x.atrasoMax, f: 'n', num: 1 }, { t: 'Pedidos atrasados', v: x => x.nPedidosAtr, f: 'n', num: 1 }, { t: 'Peças atrasadas', v: x => x.pecasAtr, f: 'n', num: 1, soma: 1 },
+        { t: 'Falta de estoque (peças atrasadas)', v: x => x.faltaAtr, f: 'n', num: 1, soma: 1 }, { t: 'Falta de estoque (todos os pedidos)', v: x => x.faltaTotal, f: 'n', num: 1 },
+        { t: 'OPs em andamento (peças)', v: x => x.ops, f: 'n', num: 1, soma: 1 }, { t: 'Nº OPs', v: x => x.nOPs, f: 'n', num: 1 }, { t: 'Clientes', v: x => x.clientes, cls: 'ap-col-texto' },
+        { t: 'OPs abertas (ciclo-OP-peças)', tTela: 'OPs em andamento — peças · local · dias · etapa', v: x => x.opsUsadas, h: htmlOPsAbastAP, cls: 'ap-col-ops' },
+        { t: 'Local das OPs [etapa]', v: x => x.locaisOps, soExcel: true },
+        { t: 'Pedidos atrasados (nº, do mais atrasado)', tTela: 'Pedidos (do mais atrasado)', v: x => x.pedidos.join(', '), h: htmlPedidosAbastAP, cls: 'ap-col-texto' });
+    registrarTabelaAP('atras', cols, base, nivel === 'op' ? 'Pedidos atrasados - por OP' : 'Pedidos atrasados - por referencia');
+    const nv = (v, t) => `<button class="ap-chip${nivel === v ? ' ativo' : ''}" data-nivel-atr="${v}">${t}</button>`;
+    const dc = (v, t) => `<button class="ap-chip${minDias === v ? ' ativo' : ''}" data-dias-atr="${v}">${t}</button>`;
+    const sc = (v, t) => `<button class="ap-chip${fs === v ? ' ativo' : ''}" data-status-atr="${v}">${t}</button>`;
+    return `<div class="ap-cartoes">
+            ${cartaoAP('REFERÊNCIAS COM PEDIDO ATRASADO', fmtNAP(rs.refs), `${fmtNAP(rs.pedidos)} pedidos · ${fmtNAP(rs.pecasAtr)} peças atrasadas`, 'var(--cor-alerta)')}
+            ${cartaoAP('SEM OP ABERTA', fmtNAP(rs.semOP), 'falta estoque e não existe OP', 'var(--cor-alerta)')}
+            ${cartaoAP('OP NÃO COBRE TUDO', fmtNAP(rs.parcial), 'tem OP, mas faltam peças', '#B8862A')}
+            ${cartaoAP('OP COBRE', fmtNAP(rs.cobre), `${fmtNAP(rs.nOPs)} OPs a priorizar · estoque já cobre em ${fmtNAP(rs.estoqueCobre)}`, 'var(--cor-despacho)')}
+        </div>
+        <div class="ap-filtros" style="align-items:center;">${nv('ref', 'Por referência')}${nv('op', 'Por OP')}<span style="width:14px;"></span>
+            ${dc(0, 'Qualquer atraso')}${dc(30, '+ de 30 dias')}${dc(60, '+ de 60 dias')}${dc(90, '+ de 90 dias')}</div>
+        <div class="ap-filtros" style="align-items:center;">${sc('todos', 'Todas')}${['Sem OP', 'OP não cobre tudo', 'OP cobre', 'Estoque cobre'].map(t => sc(t, t)).join('')}</div>
+        <p class="ap-nota"><strong>Como ler:</strong> pedido atrasado = Necessidade Fat. (ou Prev. Fat.) já vencida, com peças pendentes. As referências vêm ordenadas pelo pedido mais atrasado. <em>Falta de estoque</em> = o que o estoque ${estadoAP.simulacao && modoEfetivoAP() === 'simulacao' ? '(simulação)' : '(ERP)'} não cobre.
+        <strong>Sem OP</strong> e <strong>OP não cobre tudo</strong> pedem corte/abastecimento (veja no ABASTECIMENTO); <strong>OP cobre</strong> é caso de puxar as OPs listadas (as mais adiantadas e com mais dias no local primeiro);
+        <strong>Estoque cobre</strong> = o atraso não é falta de peça (bloqueio, comercial, expedição). As OPs são as mesmas da Consulta (sem remessa duplicada nem ciclos excluídos).</p>
+        ${blocoTabelaAP('atras', nivel === 'op' ? 'OPs DAS REFERÊNCIAS COM PEDIDO ATRASADO (do pedido mais atrasado ao menos)' : 'REFERÊNCIAS DOS PEDIDOS MAIS ATRASADOS', tabelasAP.atras.cols, base, 'var(--cor-alerta)')}`;
+}
 function htmlAbastecerAP(R) {
     const saldo = estadoAP.saldo, saldoRef = estadoAP.saldoRef, temRef = !!(saldoRef && saldoRef.length);
     if ((!saldo || !saldo.length) && !temRef) return `<div class="ap-vazio"><i class="fas fa-boxes-packing" style="font-size:28px; color:var(--cor-roxo);"></i>
@@ -683,6 +721,9 @@ function ligarEventosAnalisePedidos() {
         const nav = e.target.closest('.ap-nav button');
         if (nav) { estadoAP.visao = nav.dataset.visao; renderizarAnalisePedidos(); return; }
         const fo = e.target.closest('[data-filtro-ordem]'); if (fo) { estadoAP.filtroOrdem = fo.dataset.filtroOrdem; renderizarAnalisePedidos(); return; }
+        const nvT = e.target.closest('[data-nivel-atr]'); if (nvT) { estadoAP.nivelAtr = nvT.dataset.nivelAtr; renderizarAnalisePedidos(); return; }
+        const dcT = e.target.closest('[data-dias-atr]'); if (dcT) { estadoAP.diasAtr = Number(dcT.dataset.diasAtr); renderizarAnalisePedidos(); return; }
+        const scT = e.target.closest('[data-status-atr]'); if (scT) { estadoAP.statusAtr = scT.dataset.statusAtr; renderizarAnalisePedidos(); return; }
         const nvA = e.target.closest('[data-nivel-abast]'); if (nvA) { estadoAP.nivelAbast = nvA.dataset.nivelAbast; renderizarAnalisePedidos(); return; }
         const fiA = e.target.closest('[data-filtro-abast]'); if (fiA) { estadoAP.filtroAbast = fiA.dataset.filtroAbast; renderizarAnalisePedidos(); return; }
         const lr = e.target.closest('.ap-link-ref');

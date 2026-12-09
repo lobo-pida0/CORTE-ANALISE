@@ -911,6 +911,20 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
       [{ empresa: '1', ciclo: '211', op: '5996', situacao: 'Em Andamento', produto: '1061262', ref: 'HST', cor: 'AZ M', tam: 'PP', qtd: 16, local: 'PNP CORTE' }], {}, 46350);
     return R.skus.map(x => [x.tam, x.estoque, x.demanda, x.ops, x.faltaPedidos, x.tier, x.opsUsadas]);
   }), [['PP', 2, 25, 16, 7, 2, '211-5996-16']]);
+  igual('atrasados × OPs: pedido vencido vira referência com situação (sem OP / OP cobre / estoque cobre) e as OPs que contam', await p.evaluate(() => {
+    const ped = (pedido, ref, pend, fis, prev) => ({ pedido, situacao: 'Em andamento', produto: ref + '1', ref, cor: 'AZ', tam: 'M', pendente: pend, fechaFisico: fis, prevFat: prev, coligador: 'CLI ' + pedido });
+    const op = (empresa, ciclo, op, ref, qtd, local) => ({ empresa, ciclo, op, situacao: 'Em Andamento', produto: 'X' + ref, ref, cor: 'AZ', tam: 'M', qtd, local, diasLocal: 7 });
+    const R = MotorAnalisePedidos.atrasadosComOPs(
+      [ped('1', 'RA', 10, 0, 46300), ped('2', 'RB', 5, 5, 46330), ped('3', 'RC', 8, 0, 46340), ped('4', 'RD', 9, 0, 47000)],
+      [op('2', '211', '1', 'RC', 8, 'PNP CORTE'), op('1', '111', '2', 'RA', 50, 'PNP CORTE')], {}, 46350);
+    return [R.refs.map(x => [x.ref, x.atrasoMax, x.faltaAtr, x.ops, x.status]), R.ops.map(x => [x.op, x.ref, x.q, x.dias]), R.resumo.pedidos];
+  }), [[['RA', 50, 10, 0, 'Sem OP'], ['RB', 20, 0, 0, 'Estoque cobre'], ['RC', 10, 8, 8, 'OP cobre']], [['211-1', 'RC', 8, 7]], 3]);
+  igual('atrasados × OPs: a tela abre e troca entre referência e OP', await p.evaluate(() => {
+    estadoAP.visao = 'atrasados'; estadoAP.nivelAtr = 'ref'; estadoAP.diasAtr = 0; estadoAP.statusAtr = 'todos'; renderizarAnalisePedidos();
+    const r = [!!document.querySelector('.ap-nav [data-visao=atrasados]'), !!$('apTab-atras')];
+    estadoAP.nivelAtr = 'op'; renderizarAnalisePedidos(); r.push(tabelasAP.atras.cols.some(c => c.t === 'OP (ciclo-OP)'));
+    estadoAP.visao = 'painel'; estadoAP.nivelAtr = 'ref'; renderizarAnalisePedidos(); return r;
+  }), [true, true, true]);
   igual('abastecimento: tela abre, tem as OPs/pedidos ligados e o link da referência leva ao nível de produto', await p.evaluate(() => {
     estadoAP.visao = 'abastecer'; estadoAP.nivelAbast = 'ref'; estadoAP.filtroAbast = 'todos'; estadoAP.busca.abast = ''; renderizarAnalisePedidos();
     const r = [!!document.querySelector('.ap-nav [data-visao=abastecer]'), !!$('apTab-abast'), tabelasAP.abast.cols.some(c => /OPs abertas/.test(c.t)), tabelasAP.abast.cols.some(c => /Pedidos pendentes \(nº/.test(c.t))];
