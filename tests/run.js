@@ -904,6 +904,13 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
       {}, 46350);
     return [R.skus.map(x => [x.produto, x.tier, x.faltaPedidos, x.sugestao, x.ops, x.cobDias]), R.refs.length, R.skus[1].opsUsadas, R.skus[1].locaisOps];
   }), [[['B1', 1, 5, 5, 0, ''], ['A1', 2, 3, 3, 3, ''], ['C1', 3, 0, 6, 0, ''], ['D1', 4, 0, 0, 0, 5]], 4, '211-1-3', '211-1: PNP CORTE [E10]']);
+  igual('abastecimento: OP 211 com código de produto diferente do pedido (mesma ref+tam) cobre o pedido; o saldo entra pelo código do pedido', await p.evaluate(() => {
+    const R = MotorAnalisePedidos.necessidadeAbastecimento(
+      [{ pedido: '1', situacao: 'Em andamento', produto: '83783', ref: 'HST', cor: 'AZ M', tam: 'PP', pendente: 25, fechaFisico: 0, prevFat: 46300 }],
+      [{ produto: '83783', ref: 'HST', estoque: 2, minimo: 0, media: 0 }],
+      [{ empresa: '1', ciclo: '211', op: '5996', situacao: 'Em Andamento', produto: '1061262', ref: 'HST', cor: 'AZ M', tam: 'PP', qtd: 16, local: 'PNP CORTE' }], {}, 46350);
+    return R.skus.map(x => [x.tam, x.estoque, x.demanda, x.ops, x.faltaPedidos, x.tier, x.opsUsadas]);
+  }), [['PP', 2, 25, 16, 7, 2, '211-5996-16']]);
   igual('abastecimento: tela abre, tem as OPs/pedidos ligados e o link da referência leva ao nível de produto', await p.evaluate(() => {
     estadoAP.visao = 'abastecer'; estadoAP.nivelAbast = 'ref'; estadoAP.filtroAbast = 'todos'; estadoAP.busca.abast = ''; renderizarAnalisePedidos();
     const r = [!!document.querySelector('.ap-nav [data-visao=abastecer]'), !!$('apTab-abast'), tabelasAP.abast.cols.some(c => /OPs abertas/.test(c.t)), tabelasAP.abast.cols.some(c => /Pedidos pendentes \(nº/.test(c.t))];

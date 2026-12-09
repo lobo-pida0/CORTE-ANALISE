@@ -416,12 +416,20 @@ const MotorAnalisePedidos = (() => {
     function necessidadeAbastecimento(pedidos, saldo, ocupacao, cfgEntrada, hoje, saldoRef) {
         const cfg = { ...CONFIG_PADRAO, ...(cfgEntrada || {}), abastecimento: { ...CONFIG_PADRAO.abastecimento, ...((cfgEntrada || {}).abastecimento || {}) } };
         const limiteDias = num(cfg.abastecimento.coberturaCurtaDias);
-        const skuDe = (produto, ref, cor, tam) => txt(produto) !== '' ? up(produto) : up(ref) + '|' + up(cor) + '|' + up(tam);
+        // O mesmo SKU tem códigos de produto diferentes por empresa/ciclo (ex.: pedido 83783 × OP 211 1061262), então o SKU é
+        // identificado como na alocação: referência + tamanho (+ cor se a configuração pedir). O saldo (por produto) entra pela
+        // chave do produto que aparece nos pedidos/OPs.
+        const cc = !!cfg.considerarCor, skuDe = (produto, ref, cor, tam) => txt(ref) !== '' && txt(tam) !== '' ? chave(ref, cor, tam, cc) : 'P|' + up(produto);
+        const chaveDoProduto = new Map();
+        for (const l of pedidos || []) if (txt(l.produto) !== '' && !chaveDoProduto.has(up(l.produto))) chaveDoProduto.set(up(l.produto), skuDe(l.produto, l.ref, l.cor, l.tam));
+        for (const o of ocupacao || []) if (txt(o.produto) !== '' && !chaveDoProduto.has(up(o.produto))) chaveDoProduto.set(up(o.produto), skuDe(o.produto, o.ref, o.cor, o.tam));
         const m = new Map();
-        const pega = k => { let a = m.get(k); if (!a) { a = { chave: k, produto: '', ref: '', desc: '', cor: '', tam: '', estoque: 0, temSaldo: false, fisicoERP: 0, minimo: 0, media: 0, demanda: 0, pedidos: new Map(), ops: new Map(), opsTotal: 0 }; m.set(k, a); } return a; };
+        const pega = k => { let a = m.get(k); if (!a) { a = { chave: k, produto: '', ref: '', desc: '', cor: '', tam: '', estoque: 0, temSaldo: false, minP: new Map(), mediaP: new Map(), fisicoERP: 0, minimo: 0, media: 0, demanda: 0, pedidos: new Map(), ops: new Map(), opsTotal: 0 }; m.set(k, a); } return a; };
         for (const s of saldo || []) {
-            const k = skuDe(s.produto, s.ref, '', ''); if (txt(s.produto) === '') continue;
-            const a = pega(k); a.produto = txt(s.produto); a.temSaldo = true; a.estoque += num(s.estoque); a.minimo = Math.max(a.minimo, num(s.minimo)); a.media = Math.max(a.media, num(s.media));
+            if (txt(s.produto) === '') continue;
+            const pk = up(s.produto), k = chaveDoProduto.get(pk) || ('P|' + pk);
+            const a = pega(k); if (!a.produto) a.produto = txt(s.produto); a.temSaldo = true; a.estoque += num(s.estoque);
+            a.minP.set(pk, Math.max(a.minP.get(pk) || 0, num(s.minimo))); a.mediaP.set(pk, Math.max(a.mediaP.get(pk) || 0, num(s.media)));
             if (!a.ref) a.ref = txt(s.ref); if (!a.desc) a.desc = txt(s.desc);
         }
         for (const l of pedidos || []) {
@@ -448,6 +456,7 @@ const MotorAnalisePedidos = (() => {
         const linhas = [];
         for (const a of m.values()) {
             // SKU que não veio no relatório de saldo: usa o Fecha Físico do ERP como estimativa (igual à simulação)
+            a.minimo = [...a.minP.values()].reduce((x, y) => x + y, 0); a.media = [...a.mediaP.values()].reduce((x, y) => x + y, 0);
             const estimado = !a.temSaldo; if (estimado) a.estoque = a.fisicoERP;
             const posicao = a.estoque + a.opsTotal - a.demanda;
             const faltaPedidos = Math.max(0, a.demanda - a.estoque - a.opsTotal);
