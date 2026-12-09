@@ -5,7 +5,7 @@
 // Tabelas grandes mostram as primeiras linhas (LIMITE_LINHAS_AP) — a busca filtra tudo e o BAIXAR EXCEL leva tudo.
 // =========================================================================
 const LIMITE_LINHAS_AP = 400;
-const estadoAP = { carregado: false, pedidos: null, ocupacao: null, saldo: null, modo: null, simulacao: null, pedidosEfetivos: null, meta: {}, configNuvem: null, nuvem: '', resultado: null, visao: 'painel', busca: {}, posDe: 0, posAte: 19, consulta: { pedido: '', ciclos: null, res: null } };
+const estadoAP = { carregado: false, pedidos: null, ocupacao: null, saldo: null, saldoRef: null, modo: null, simulacao: null, pedidosEfetivos: null, meta: {}, configNuvem: null, nuvem: '', resultado: null, visao: 'painel', busca: {}, posDe: 0, posAte: 19, consulta: { pedido: '', ciclos: null, res: null } };
 
 // ---------- formatação ----------
 const fmtNAP = (v, dec = 0) => (v === '' || v === null || v === undefined || !isFinite(v)) ? '' : Number(v).toLocaleString('pt-BR', { minimumFractionDigits: dec, maximumFractionDigits: dec });
@@ -107,8 +107,8 @@ const cartaoAP = (rotulo, numero, detalhe, cor) => `<div class="card-resumo" sty
 async function abrirAbaAnalisePedidos() {
     if (!estadoAP.carregado) {
         $('apConteudo').innerHTML = '<div class="ap-vazio"><i class="fas fa-spinner fa-spin"></i> Carregando as bases salvas…</div>';
-        const [p, o, m, cn, sd] = await Promise.all([lerBaseAnalisePedidos('pedidos'), lerBaseAnalisePedidos('ocupacao'), lerBaseAnalisePedidos('meta'), lerBaseAnalisePedidos('configNuvem'), lerBaseAnalisePedidos('saldo')]);
-        estadoAP.pedidos = p; estadoAP.ocupacao = o; estadoAP.meta = m || {}; estadoAP.configNuvem = cn; estadoAP.saldo = sd; estadoAP.carregado = true;
+        const [p, o, m, cn, sd, sr] = await Promise.all([lerBaseAnalisePedidos('pedidos'), lerBaseAnalisePedidos('ocupacao'), lerBaseAnalisePedidos('meta'), lerBaseAnalisePedidos('configNuvem'), lerBaseAnalisePedidos('saldo'), lerBaseAnalisePedidos('saldoRef')]);
+        estadoAP.pedidos = p; estadoAP.ocupacao = o; estadoAP.meta = m || {}; estadoAP.configNuvem = cn; estadoAP.saldo = sd; estadoAP.saldoRef = sr; estadoAP.carregado = true;
     }
     recalcularAnalisePedidos();
     renderizarAnalisePedidos();
@@ -123,7 +123,7 @@ async function atualizarAnalisePedidosDaNuvem() {
     const r = await carregarAnalisePedidosDaNuvem({ publicadoEm: m.publicadoEm, basesEm: m.basesEm, temBases: !!(estadoAP.pedidos && estadoAP.ocupacao) });
     estadoAP.nuvem = r ? (r.vazio ? 'vazia' : 'ok') : 'erro';
     if (r && r.atualizou) {
-        if (r.pedidos) { estadoAP.pedidos = r.pedidos; estadoAP.ocupacao = r.ocupacao; estadoAP.saldo = r.saldo || null; }
+        if (r.pedidos) { estadoAP.pedidos = r.pedidos; estadoAP.ocupacao = r.ocupacao; estadoAP.saldo = r.saldo || null; estadoAP.saldoRef = r.saldoRef || null; }
         estadoAP.meta = r.meta; estadoAP.configNuvem = r.config || null;
         await salvarBaseAnalisePedidos('meta', estadoAP.meta); await salvarBaseAnalisePedidos('configNuvem', estadoAP.configNuvem);
         if (ehAdminAP() && r.config && !localStorage.getItem('configAnalisePedidos')) salvarConfigAnalisePedidos(r.config);
@@ -135,7 +135,7 @@ async function publicarAnalisePedidosAP(oQue) {
     if (!ehAdminAP()) return;
     estadoAP.nuvem = 'publicando'; $('apStatusImport').innerHTML = infoBasesAP();
     const cfg = obterConfigAnalisePedidos();
-    const r = await publicarAnalisePedidosNuvem(oQue, estadoAP.meta, estadoAP.pedidos, estadoAP.ocupacao, cfg, estadoAP.saldo);
+    const r = await publicarAnalisePedidosNuvem(oQue, estadoAP.meta, estadoAP.pedidos, estadoAP.ocupacao, cfg, estadoAP.saldo, estadoAP.saldoRef);
     if (r.ok) { estadoAP.meta = r.meta; estadoAP.configNuvem = cfg; estadoAP.nuvem = 'ok'; await salvarBaseAnalisePedidos('meta', estadoAP.meta); await salvarBaseAnalisePedidos('configNuvem', cfg); }
     else { estadoAP.nuvem = 'falhou'; showToast('<i class="fas fa-triangle-exclamation"></i> Salvo neste computador, mas a publicação na nuvem falhou — clique em PUBLICAR NA NUVEM para tentar de novo.', true, 7000); }
     $('apStatusImport').innerHTML = infoBasesAP();
@@ -167,7 +167,8 @@ async function importarAnalisePedidos(input) {
             if (r.pedidos) { estadoAP.pedidos = r.pedidos; estadoAP.meta.pedidos = { arquivo: arq.name, aba: r.abaPedidos, linhas: r.pedidos.length, em: agora }; await salvarBaseAnalisePedidos('pedidos', r.pedidos); msgs.push(`BASE PEDIDOS: ${fmtNAP(r.pedidos.length)} linhas`); }
             if (r.ocupacao) { estadoAP.ocupacao = r.ocupacao; estadoAP.meta.ocupacao = { arquivo: arq.name, aba: r.abaOcupacao, linhas: r.ocupacao.length, em: agora }; await salvarBaseAnalisePedidos('ocupacao', r.ocupacao); msgs.push(`BASE OCUPAÇÃO: ${fmtNAP(r.ocupacao.length)} linhas`); }
             if (r.saldo) { estadoAP.saldo = r.saldo; estadoAP.meta.saldo = { arquivo: arq.name, aba: r.abaSaldo, linhas: r.saldo.length, em: agora }; await salvarBaseAnalisePedidos('saldo', r.saldo); msgs.push(`SALDO FÍSICO: ${fmtNAP(r.saldo.length)} linhas`); estadoAP.modo = null; }
-            if (!r.pedidos && !r.ocupacao && !r.saldo) {
+            if (r.saldoRef) { estadoAP.saldoRef = r.saldoRef; estadoAP.meta.saldoRef = { arquivo: arq.name, aba: r.abaSaldoRef, linhas: r.saldoRef.length, em: agora }; await salvarBaseAnalisePedidos('saldoRef', r.saldoRef); msgs.push(`SALDO POR REFERÊNCIA: ${fmtNAP(r.saldoRef.length)} linhas`); }
+            if (!r.pedidos && !r.ocupacao && !r.saldo && !r.saldoRef) {
                 const falt = [...(r.erroPedidos || []), ...(r.erroOcupacao || [])].map(c => NOMES_CAMPOS_AP[c] || c);
                 msgs.push(`"${arq.name}": não reconheci nenhuma das bases${falt.length ? ' — faltou a coluna ' + falt.join(', ') : ''}.`);
             }
@@ -194,7 +195,7 @@ function infoBasesAP() {
         falhou: '<span style="color:var(--cor-alerta);">publicação falhou</span>', vazia: 'nada publicado ainda' }[estadoAP.nuvem]
         || (m.publicadoEm ? `publicado ${quando(m.publicadoEm)}${m.publicadoPor ? ' por ' + escHtml(m.publicadoPor) : ''}` : 'não publicado');
     const botaoPublicar = ehAdminAP() && estadoAP.pedidos && estadoAP.ocupacao ? ' <button class="btn" id="apBtnPublicar" style="padding:3px 9px; font-size:11px;"><i class="fas fa-cloud-arrow-up"></i> PUBLICAR NA NUVEM</button>' : '';
-    return `<div class="ap-bases"><span><strong>BASE PEDIDOS:</strong> ${f(m.pedidos)}</span><span><strong>BASE OCUPAÇÃO:</strong> ${f(m.ocupacao)}</span><span><strong>SALDO FÍSICO:</strong> ${m.saldo ? f(m.saldo) : '<em>não importado (opcional — habilita a simulação)</em>'}</span><span><strong>NUVEM:</strong> ${nuvem}${botaoPublicar}</span></div>`;
+    return `<div class="ap-bases"><span><strong>BASE PEDIDOS:</strong> ${f(m.pedidos)}</span><span><strong>BASE OCUPAÇÃO:</strong> ${f(m.ocupacao)}</span><span><strong>SALDO FÍSICO:</strong> ${m.saldo ? f(m.saldo) : '<em>não importado (opcional — habilita a simulação)</em>'}</span><span><strong>SALDO POR REFERÊNCIA:</strong> ${m.saldoRef ? f(m.saldoRef) : '<em>não importado (opcional — base do ABASTECIMENTO por referência)</em>'}</span><span><strong>NUVEM:</strong> ${nuvem}${botaoPublicar}</span></div>`;
 }
 function renderizarAnalisePedidos() {
     const el = $('apConteudo'); if (!el) return;
@@ -538,12 +539,13 @@ function htmlPedidosAbastAP(x) {
     const N = 6; return x.pedidos.slice(0, N).map(p => linkPedidoAP(p)).join(', ') + (x.pedidos.length > N ? ` <span class="ap-op-vazio">+${x.pedidos.length - N}</span>` : '');
 }
 function htmlAbastecerAP(R) {
-    const saldo = estadoAP.saldo;
-    if (!saldo || !saldo.length) return `<div class="ap-vazio"><i class="fas fa-boxes-packing" style="font-size:28px; color:var(--cor-roxo);"></i>
+    const saldo = estadoAP.saldo, saldoRef = estadoAP.saldoRef, temRef = !!(saldoRef && saldoRef.length);
+    if ((!saldo || !saldo.length) && !temRef) return `<div class="ap-vazio"><i class="fas fa-boxes-packing" style="font-size:28px; color:var(--cor-roxo);"></i>
         <p><strong>Esta visão precisa do relatório de saldo físico.</strong></p>
-        <p>${ehAdminAP() ? 'Importe o POR_REFERENCIA_PRODUTO em IMPORTAR BASES (ele traz estoque, estoque mínimo e média de vendas).' : 'O admin ainda não publicou o saldo físico.'}</p></div>`;
-    if (!estadoAP.necAbast) estadoAP.necAbast = MotorAnalisePedidos.necessidadeAbastecimento(estadoAP.pedidos, saldo, estadoAP.ocupacao, configAP(), hojeSerialAP());
-    const N = estadoAP.necAbast, rs = N.resumo, nivel = estadoAP.nivelAbast || 'ref', fil = estadoAP.filtroAbast || 'todos';
+        <p>${ehAdminAP() ? 'Importe o SALDO_ESTOQUE_POR_REFERENCIA em IMPORTAR BASES (ele traz estoque, estoque mínimo e média de vendas).' : 'O admin ainda não publicou o saldo físico.'}</p></div>`;
+    if (!estadoAP.necAbast) estadoAP.necAbast = MotorAnalisePedidos.necessidadeAbastecimento(estadoAP.pedidos, saldo || [], estadoAP.ocupacao, configAP(), hojeSerialAP(), saldoRef);
+    const N = estadoAP.necAbast, nivel = (!saldo || !saldo.length) ? 'ref' : (estadoAP.nivelAbast || 'ref'), fil = estadoAP.filtroAbast || 'todos';
+    const rs = nivel === 'ref' && N.resumoRef ? { ...N.resumo, ...N.resumoRef, saldoTemMinimoMedia: true } : N.resumo;
     const base = nivel === 'sku' ? N.skus : N.refs, rotulos = { 1: 'Pedido sem cobertura', 2: 'Pedido com OP parcial', 3: 'Abaixo do mínimo', 4: 'Cobertura curta' };
     const cont = t => base.filter(x => x.tier === t).length;
     const linhas = fil === 'todos' ? base : base.filter(x => x.tier === Number(fil));
@@ -565,14 +567,14 @@ function htmlAbastecerAP(R) {
     registrarTabelaAP('abast', cols, linhas, nivel === 'sku' ? 'Abastecimento por produto' : 'Abastecimento por referência');
     const chip = (v, t) => `<button class="ap-chip${fil === String(v) ? ' ativo' : ''}" data-filtro-abast="${v}">${t}</button>`;
     const nv = (v, t) => `<button class="ap-chip${nivel === v ? ' ativo' : ''}" data-nivel-abast="${v}">${t}</button>`;
-    const aviso = rs.saldoTemMinimoMedia ? '' : `<div class="ap-alerta"><i class="fas fa-triangle-exclamation"></i> O saldo publicado ainda não traz <strong>Estoque Mínimo</strong> e <strong>Média de Vendas</strong>${ehAdminAP() ? ' — importe de novo o relatório POR_REFERENCIA_PRODUTO (as colunas já vêm nele)' : ' — o admin precisa importar de novo o relatório de saldo'}. Por enquanto a lista usa só pedidos pendentes e OPs.</div>`;
+    const aviso = rs.saldoTemMinimoMedia || temRef ? '' : `<div class="ap-alerta"><i class="fas fa-triangle-exclamation"></i> O saldo publicado ainda não traz <strong>Estoque Mínimo</strong> e <strong>Média de Vendas</strong>${ehAdminAP() ? ' — importe de novo o relatório POR_REFERENCIA_PRODUTO (as colunas já vêm nele)' : ' — o admin precisa importar de novo o relatório de saldo'}. Por enquanto a lista usa só pedidos pendentes e OPs.</div>`;
     return `${aviso}<div class="ap-cartoes">
             ${cartaoAP('PEDIDO SEM COBERTURA', fmtNAP(rs.sem), 'produtos com pedido e nenhuma OP aberta', 'var(--cor-alerta)')}
             ${cartaoAP('PEDIDO COM OP PARCIAL', fmtNAP(rs.parcial), 'a OP aberta não cobre tudo', '#B8862A')}
             ${cartaoAP('ABAIXO DO MÍNIMO', fmtNAP(rs.minimo), `+ ${fmtNAP(rs.curta)} com cobertura curta`, 'var(--cor-sugestao)')}
             ${cartaoAP('PEÇAS A ABASTECER', fmtNAP(rs.sugestao), `${fmtNAP(rs.faltaPedidos)} p/ pedidos · ${fmtNAP(rs.opsACaminho)} já em OPs`, 'var(--cor-fila)')}
         </div>
-        <div class="ap-filtros" style="align-items:center;">${nv('ref', 'Por referência')}${nv('sku', 'Por produto (cor/tamanho)')}<span style="width:14px;"></span>
+        <div class="ap-filtros" style="align-items:center;">${nv('ref', 'Por referência')}${saldo && saldo.length ? nv('sku', 'Por produto (cor/tamanho)') : ''}<span style="width:14px;"></span>
             ${chip('todos', `Todos (${fmtNAP(base.length)})`)}${[1, 2, 3, 4].map(t => chip(t, `${rotulos[t]} (${fmtNAP(cont(t))})`)).join('')}</div>
         <p class="ap-nota"><strong>Como ler:</strong> sugestão = o que falta para cobrir os pedidos pendentes <em>e</em> chegar ao estoque mínimo, já descontando o estoque e as OPs abertas
         (posição = estoque + OPs − pedidos). Cobertura = quantos dias o estoque aguenta pela média de vendas (média mensal ÷ 30). Prioridade: pedido sem cobertura → pedido com OP parcial → abaixo do mínimo → cobertura curta
