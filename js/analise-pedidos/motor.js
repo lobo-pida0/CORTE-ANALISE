@@ -558,6 +558,52 @@ const MotorAnalisePedidos = (() => {
         }
         return ordenarIndices(linhas.length, [[linhas.map(x => x.tier), 1], [linhas.map(x => x.tier <= 2 ? -x.atraso : (x.cobDias === '' ? 1e9 : x.cobDias)), 1], [linhas.map(x => x.tier <= 2 ? -x.faltaPedidos : -x.sugestao), 1]]).map((i, n) => ({ posicao_rank: n + 1, ...linhas[i] }));
     }
+    // =====================================================================
+    // PEDIDOS ATRASADOS × OPs — as referências dos pedidos mais atrasados e as OPs que existem pra elas (pra dar prioridade).
+    // Atrasado = Necessidade Fat. (ou Prev. Fat.) anterior a hoje, com peças pendentes. Falta de estoque = pendente − Fecha Físico
+    // (o que o estoque, do ERP ou da simulação, não cobre). As OPs são as que contam (mesmas regras de remessa/ciclo da Consulta).
+    // Situação da referência: Estoque cobre (o atraso não é falta de peça) · Sem OP · OP não cobre tudo · OP cobre.
+    // Devolve { refs, ops, resumo }.
+    // =====================================================================
+    function atrasadosComOPs(pedidos, ocupacao, cfgEntrada, hoje) {
+        const cfg = { ...CONFIG_PADRAO, ...(cfgEntrada || {}) };
+        const m = new Map();
+        const pega = ref => { const k = up(ref); let a = m.get(k); if (!a) { a = { ref: txt(ref), desc: '', pendTotal: 0, faltaTotal: 0, pecasAtr: 0, faltaAtr: 0, atrasoMax: 0, ped: new Map(), ops: new Map(), opsTotal: 0 }; m.set(k, a); } return a; };
+        for (const l of pedidos || []) {
+            const pend = num(l.pendente); if (!(pend > 0) || txt(l.pedido) === '' || txt(l.ref) === '') continue;
+            if (eqi(l.situacao, 'Bloqueado') && !cfg.incluirBloqueados) continue;
+            const a = pega(l.ref); if (!a.desc) a.desc = txt(l.desc);
+            const falta = Math.max(0, pend - num(l.fechaFisico)); a.pendTotal += pend; a.faltaTotal += falta;
+            const prev = dataDoPedido(l); if (!(prev > 0 && prev < hoje)) continue;
+            const atraso = hoje - prev; a.pecasAtr += pend; a.faltaAtr += falta; if (atraso > a.atrasoMax) a.atrasoMax = atraso;
+            const pk = up(l.pedido); let p = a.ped.get(pk); if (!p) { p = { pedido: txt(l.pedido), atraso, cliente: txt(l.coligador) }; a.ped.set(pk, p); } if (atraso > p.atraso) p.atraso = atraso;
+        }
+        const conta = criarAvaliadorOP(ocupacao, cfg);
+        for (const o of ocupacao || []) {
+            const q = num(o.qtd); if (!(q > 0) || txt(o.ref) === '') continue;
+            const a = m.get(up(o.ref)); if (!a || !a.ped.size || conta(o) !== '') continue;
+            const rot = txt(o.ciclo) + '-' + txt(o.op); let r = a.ops.get(rot); if (!r) { r = { q: 0, locais: new Map(), dias: 0 }; a.ops.set(rot, r); }
+            r.q += q; a.opsTotal += q; r.dias = Math.max(r.dias, num(o.diasLocal));
+            const lk = up(o.local); if (!r.locais.has(lk)) r.locais.set(lk, { local: txt(o.local), et: etapaPadrao(o.local, cfg) });
+        }
+        const rotulo = a => a.faltaTotal <= 0 ? 'Estoque cobre' : a.opsTotal <= 0 ? 'Sem OP' : a.opsTotal < a.faltaTotal ? 'OP não cobre tudo' : 'OP cobre';
+        const refs = [], ops = [];
+        for (const a of m.values()) {
+            if (!a.ped.size) continue;
+            const pedOrd = [...a.ped.values()].sort((x, y) => y.atraso - x.atraso);
+            const lista = [...a.ops].map(([rot, r]) => ({ rot, q: r.q, dias: r.dias, locs: [...r.locais.values()], et: Math.max(...[...r.locais.values()].map(l => l.et)) })).sort((x, y) => y.et - x.et || y.q - x.q);
+            const status = rotulo(a), clientes = [...new Set(pedOrd.map(p => p.cliente).filter(Boolean))];
+            refs.push({ ref: a.ref, desc: a.desc, atrasoMax: a.atrasoMax, nPedidosAtr: a.ped.size, pecasAtr: a.pecasAtr, faltaAtr: a.faltaAtr, pendTotal: a.pendTotal, faltaTotal: a.faltaTotal,
+                ops: a.opsTotal, nOPs: lista.length, status, pedidos: pedOrd.map(p => p.pedido), clientes: clientes.slice(0, 3).join(', ') + (clientes.length > 3 ? ' +' + (clientes.length - 3) : ''),
+                opsUsadas: lista.map(x => x.rot + '-' + x.q).join(', '), locaisOps: lista.flatMap(x => x.locs.map(l => `${x.rot}: ${l.local} [E${l.et}]`)).join(' | ') });
+            for (const x of lista) ops.push({ op: x.rot, ref: a.ref, desc: a.desc, q: x.q, local: x.locs.map(l => l.local).join(' + '), dias: x.dias || '', et: x.et, atrasoMax: a.atrasoMax, nPedidosAtr: a.ped.size, pecasAtr: a.pecasAtr, faltaTotal: a.faltaTotal, status, nOPsRef: lista.length });
+        }
+        refs.sort((x, y) => y.atrasoMax - x.atrasoMax || y.faltaAtr - x.faltaAtr); refs.forEach((x, i) => { x.posicao_rank = i + 1; });
+        ops.sort((x, y) => y.atrasoMax - x.atrasoMax || y.et - x.et || y.q - x.q); ops.forEach((x, i) => { x.posicao_rank = i + 1; });
+        const c = t => refs.filter(x => x.status === t).length;
+        return { refs, ops, resumo: { refs: refs.length, pedidos: new Set(refs.flatMap(x => x.pedidos)).size, pecasAtr: refs.reduce((s, x) => s + x.pecasAtr, 0), faltaAtr: refs.reduce((s, x) => s + x.faltaAtr, 0),
+            semOP: c('Sem OP'), parcial: c('OP não cobre tudo'), cobre: c('OP cobre'), estoqueCobre: c('Estoque cobre'), nOPs: ops.length } };
+    }
     // etapa (0–19) de um local, pela tabela de etapas da configuração (0 se não estiver nela)
     function etapaPadrao(local, cfg) {
         const k = up(local); for (const [loc, pos] of (cfg.etapas || [])) if (up(loc) === k) return num(pos); return 0;
@@ -848,6 +894,6 @@ const MotorAnalisePedidos = (() => {
         };
     }
 
-    return { calcular, consultarPedido, simularEstoque, situacaoPedidos, quaseFechados, ordemFechamento, gargaloPorLocal, necessidadeAbastecimento, diasNoLocal, paresRemessa, CONFIG_PADRAO, NOMES_POSICAO, serialDeData, dataDeSerial, num, listaDe, _cmpExcel: cmpExcel };
+    return { calcular, consultarPedido, simularEstoque, situacaoPedidos, quaseFechados, ordemFechamento, gargaloPorLocal, necessidadeAbastecimento, atrasadosComOPs, diasNoLocal, paresRemessa, CONFIG_PADRAO, NOMES_POSICAO, serialDeData, dataDeSerial, num, listaDe, _cmpExcel: cmpExcel };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = MotorAnalisePedidos;
