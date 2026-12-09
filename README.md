@@ -91,7 +91,7 @@ ninguém mais lê, e só o admin grava. Para liberar outra pessoa:
 |---|---|
 | `motor.js` | todo o cálculo, sem tela (CALC, ALOCAÇÃO, PAINEL ATRASOS, FALTAS SEM OP, OPs A PROGRAMAR, ABASTECIMENTO, CONSULTA). Funciona no navegador e no Node. Validado contra os resultados do Excel: todas as abas iguais, linha por linha |
 
-ABASTECIMENTO (botão próprio): o que mais precisa abastecer por causa da demanda — pedidos pendentes não cobertos, estoque abaixo do mínimo e cobertura curta (dias de venda), descontando as OPs já abertas (mesmas regras de remessa/ciclo da Consulta) e listando essas OPs com local/dias/etapa. Visão por referência ou por produto. Usa as colunas Estoque Mínimo e Média Vendas do relatório POR_REFERENCIA_PRODUTO (reimportar o saldo para preenchê-las).
+ABASTECIMENTO (botão próprio): o que mais precisa abastecer por causa da demanda — pedidos pendentes não cobertos, estoque abaixo do mínimo e cobertura curta (dias de venda), descontando as OPs já abertas (mesmas regras de remessa/ciclo da Consulta) e listando essas OPs com local/dias/etapa. Visão por referência ou por produto. Por referência, a base é o relatório SALDO_ESTOQUE_POR_REFERENCIA (estoque, mínimo, média; coluna `saldo_ref` em `analise_pedidos`, ver `supabase/analise-pedidos-saldo-ref.sql`) com o pendente e as OPs vindos da análise; por produto, usa o POR_REFERENCIA_PRODUTO.
 | `dados.js` | importa as bases (a planilha inteira ou os dois relatórios), acha as colunas pelo nome e guarda no IndexedDB; configuração no localStorage |
 | `tela.js` | as visões, busca, BAIXAR EXCEL, consulta de pedido e a tela de configuração (campos amarelos + etapas) |
 

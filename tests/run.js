@@ -750,6 +750,18 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
       igual('simulação: importa o saldo (sem a linha Total/filtros) e liga a simulação sozinho', await p.evaluate(() => [estadoAP.saldo.map(s => [s.produto, s.estoque]), modoEfetivoAP(), getComputedStyle($('apNavComparacao')).display !== 'none']), [[['9', 7], ['8', 1]], 'simulacao', true]);
       await p.evaluate(() => { estadoAP.visao = 'comparacao'; renderizarAnalisePedidos(); $('apModo').querySelector('[data-modo=erp]').click(); });
       igual('saldo: importa também Estoque Mínimo e Média de Vendas (alimentam o ABASTECIMENTO)', await p.evaluate(() => estadoAP.saldo.map(x => [x.produto, x.media, x.minimo])), [['9', 1, 20], ['8', 1, 0]]);
+      {
+        const wbR = new ExcelJSnode.Workbook(), wr = wbR.addWorksheet('Export');
+        wr.addRow(['Referência', 'Descrição', 'Qt Vendas', 'Estoque Físico', 'Pendente Pedido', 'Estoque - Pendente', 'Qt OP Local', 'Média Vendas', 'Estoque Minimo']);
+        wr.addRow(['REFA', 'DESC REFA', 10, 7, 12, -5, 0, 30, 20]); wr.addRow(['REFZ', 'SO NO RELATORIO', 1, 3, 0, 3, 0, 30, 10]); wr.addRow(['Total', '', 11, 10]);
+        const arqR = path.join(os.tmpdir(), 'corte-pro-saldoref.xlsx'); await wbR.xlsx.writeFile(arqR);
+        await p.setInputFiles('#inputAnalisePedidos', arqR); await p.waitForFunction(() => estadoAP.saldoRef, null, { timeout: 15000 });
+        igual('saldo por referência: importa o relatório (sem Total) numa base própria, sem mexer no saldo por produto', await p.evaluate(() => [estadoAP.saldoRef.map(x => [x.ref, x.estoque, x.media, x.minimo]), estadoAP.saldo.length]), [[['REFA', 7, 30, 20], ['REFZ', 3, 30, 10]], 2]);
+        igual('abastecimento por referência usa estoque/mínimo/média do relatório e pendente/OPs da análise', await p.evaluate(() => {
+          const R = MotorAnalisePedidos.necessidadeAbastecimento(estadoAP.pedidos, estadoAP.saldo, estadoAP.ocupacao, configAP(), hojeSerialAP(), estadoAP.saldoRef);
+          return R.refs.filter(x => ['REFA', 'REFZ'].includes(x.ref)).sort((a, b) => a.ref.localeCompare(b.ref)).map(x => [x.ref, x.estoque, x.minimo, x.demanda, x.ops, x.tier, x.sugestao]);
+        }), [['REFA', 7, 20, 12, 10, 3, 15], ['REFZ', 3, 10, 0, 0, 3, 7]]);
+      }
       igual('simulação: voltar pro modo ERP esconde a comparação e usa a falta do ERP', await p.evaluate(() => [modoEfetivoAP(), estadoAP.visao, estadoAP.resultado.indicadores.pecasEmFalta]), ['erp', 'painel', 14]);
       await p.evaluate(() => { estadoAP.modo = null; recalcularAnalisePedidos(); });
       igual('pedidos 100%: separa quem fecha com estoque, com estoque + OPs e quem não fecha', await p.evaluate(() => {

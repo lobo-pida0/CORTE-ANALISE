@@ -408,10 +408,12 @@ const MotorAnalisePedidos = (() => {
     //   cobertura (dias) = posição (≥0) ÷ (média mensal ÷ 30)
     // Situação (prioridade, da mais urgente): 1 pedido sem cobertura (nenhuma OP) · 2 pedido com OP parcial · 3 abaixo do
     // mínimo · 4 cobertura curta (< cfg.abastecimento.coberturaCurtaDias dias de venda).
-    // saldo: [{ produto, ref, desc, estoque, minimo, media }]. Devolve { skus, refs, resumo }.
+    // saldo: [{ produto, ref, desc, estoque, minimo, media }]. saldoRef (opcional): [{ ref, desc, estoque, minimo, media }] — relatório
+    // por referência; quando vem, a visão por referência usa o estoque/mínimo/média dele (pendente e OPs continuam sendo os da análise).
+    // Devolve { skus, refs, resumo, resumoRef }.
     // =====================================================================
     const ROTULOS_ABAST = { 1: 'Pedido sem cobertura', 2: 'Pedido com OP parcial', 3: 'Abaixo do mínimo', 4: 'Cobertura curta' };
-    function necessidadeAbastecimento(pedidos, saldo, ocupacao, cfgEntrada, hoje) {
+    function necessidadeAbastecimento(pedidos, saldo, ocupacao, cfgEntrada, hoje, saldoRef) {
         const cfg = { ...CONFIG_PADRAO, ...(cfgEntrada || {}), abastecimento: { ...CONFIG_PADRAO.abastecimento, ...((cfgEntrada || {}).abastecimento || {}) } };
         const limiteDias = num(cfg.abastecimento.coberturaCurtaDias);
         const skuDe = (produto, ref, cor, tam) => txt(produto) !== '' ? up(produto) : up(ref) + '|' + up(cor) + '|' + up(tam);
@@ -494,10 +496,58 @@ const MotorAnalisePedidos = (() => {
         });
         const refs = ordenarIndices(refsL.length, [[refsL.map(x => x.tier), 1], [refsL.map(x => x.tier <= 2 ? -x.atraso : (x.cobDias === '' ? 1e9 : x.cobDias)), 1], [refsL.map(x => x.tier <= 2 ? -x.faltaPedidos : -x.sugestao), 1]]).map((i, n) => ({ posicao_rank: n + 1, ...refsL[i] }));
         const cont = t => skus.filter(x => x.tier === t).length;
+        let refsFinal = refs, resumoRef = null;
+        if (saldoRef && saldoRef.length) { refsFinal = refsDoRelatorio(saldoRef, pedidos, ocupacao, cfg, hoje, limiteDias); resumoRef = resumirAbast(refsFinal); }
         const resumo = { skus: skus.length, refs: refs.length, sem: cont(1), parcial: cont(2), minimo: cont(3), curta: cont(4), faltaPedidos: skus.reduce((s, x) => s + x.faltaPedidos, 0),
             sugestao: skus.reduce((s, x) => s + x.sugestao, 0), opsACaminho: skus.reduce((s, x) => s + x.ops, 0), estimados: skus.filter(x => x.estimado).length,
             saldoTemMinimoMedia: (saldo || []).some(s => s.minimo !== undefined || s.media !== undefined) };
-        return { skus, refs, resumo };
+        return { skus, refs: refsFinal, resumo, resumoRef, refsDoSku: refs };
+    }
+    const resumirAbast = rows => {
+        const c = t => rows.filter(x => x.tier === t).length, soma = f => rows.reduce((s, x) => s + f(x), 0);
+        return { refs: rows.length, sem: c(1), parcial: c(2), minimo: c(3), curta: c(4), faltaPedidos: soma(x => x.faltaPedidos), sugestao: soma(x => x.sugestao), opsACaminho: soma(x => x.ops), estimados: rows.filter(x => x.estimado).length };
+    };
+    // Visão por referência com base no relatório de saldo por referência (uma linha por referência).
+    function refsDoRelatorio(saldoRef, pedidos, ocupacao, cfg, hoje, limiteDias) {
+        const m = new Map();
+        const pega = ref => { const k = up(ref); let a = m.get(k); if (!a) { a = { ref: txt(ref), desc: '', estoque: 0, noRelatorio: false, fisicoERP: 0, minimo: 0, media: 0, demanda: 0, pedidos: new Map(), ops: new Map(), opsTotal: 0, skus: new Set() }; m.set(k, a); } return a; };
+        for (const s of saldoRef) { if (txt(s.ref) === '') continue; const a = pega(s.ref); a.noRelatorio = true; a.estoque += num(s.estoque); a.minimo += num(s.minimo); a.media += num(s.media); if (!a.desc) a.desc = txt(s.desc); }
+        for (const l of pedidos || []) {
+            const pend = num(l.pendente); if (!(pend > 0) || txt(l.pedido) === '' || txt(l.ref) === '') continue;
+            if (eqi(l.situacao, 'Bloqueado') && !cfg.incluirBloqueados) continue;
+            const a = pega(l.ref); if (!a.desc) a.desc = txt(l.desc);
+            a.demanda += pend; a.fisicoERP += num(l.fechaFisico); a.skus.add(txt(l.produto));
+            const pk = up(l.pedido); let p = a.pedidos.get(pk); if (!p) { p = { pedido: l.pedido, pend: 0, prev: 0 }; a.pedidos.set(pk, p); }
+            p.pend += pend; const pv = dataDoPedido(l); if (pv > 0 && (p.prev === 0 || pv < p.prev)) p.prev = pv;
+        }
+        const conta = criarAvaliadorOP(ocupacao, cfg);
+        for (const o of ocupacao || []) {
+            const q = num(o.qtd); if (!(q > 0) || txt(o.ref) === '' || conta(o) !== '') continue;
+            const a = pega(o.ref); if (!a.desc) a.desc = txt(o.descRef); a.skus.add(txt(o.produto));
+            const rot = txt(o.ciclo) + '-' + txt(o.op); let r = a.ops.get(rot); if (!r) { r = { q: 0, locais: new Map() }; a.ops.set(rot, r); }
+            r.q += q; a.opsTotal += q;
+            const lk = up(o.local); if (!r.locais.has(lk)) r.locais.set(lk, { local: txt(o.local), et: etapaPadrao(o.local, cfg) });
+        }
+        const dias = d => d > 0 && hoje > d ? hoje - d : 0, linhas = [];
+        for (const a of m.values()) {
+            const estimado = !a.noRelatorio; if (estimado) a.estoque = a.fisicoERP;
+            const posicao = a.estoque + a.opsTotal - a.demanda;
+            const faltaPedidos = Math.max(0, a.demanda - a.estoque - a.opsTotal);
+            const sugestao = Math.max(0, a.minimo - posicao), paraMinimo = Math.max(0, sugestao - faltaPedidos);
+            const cobDias = a.media > 0 ? Math.max(posicao, 0) / (a.media / 30) : '';
+            let tier = 0;
+            if (faltaPedidos > 0) tier = a.opsTotal > 0 ? 2 : 1;
+            else if (sugestao > 0) tier = 3;
+            else if (a.media > 0 && limiteDias > 0 && cobDias < limiteDias) tier = 4;
+            if (!tier) continue;
+            const pedidosOrd = [...a.pedidos.values()].sort((x, y) => (x.prev || 99999) - (y.prev || 99999));
+            const prevMin = pedidosOrd.reduce((s, p) => p.prev > 0 && (s === 0 || p.prev < s) ? p.prev : s, 0);
+            const lista = [...a.ops].map(([rot, r]) => ({ rot, q: r.q, locs: [...r.locais.values()], et: Math.max(...[...r.locais.values()].map(l => l.et)) })).sort((x, y) => y.et - x.et || y.q - x.q);
+            linhas.push({ ref: a.ref, desc: a.desc, nSkus: a.skus.size, estoque: a.estoque, estimado, minimo: a.minimo, media: a.media, demanda: a.demanda, ops: a.opsTotal, nOPs: lista.length,
+                faltaPedidos, paraMinimo, sugestao, posicao, cobDias, tier, status: ROTULOS_ABAST[tier], atraso: dias(prevMin), nPedidos: a.pedidos.size, pedidos: pedidosOrd.map(p => txt(p.pedido)), estimados: estimado ? 1 : 0,
+                opsUsadas: lista.map(x => x.rot + '-' + x.q).join(', '), locaisOps: lista.flatMap(x => x.locs.map(l => `${x.rot}: ${l.local} [E${l.et}]`)).join(' | ') });
+        }
+        return ordenarIndices(linhas.length, [[linhas.map(x => x.tier), 1], [linhas.map(x => x.tier <= 2 ? -x.atraso : (x.cobDias === '' ? 1e9 : x.cobDias)), 1], [linhas.map(x => x.tier <= 2 ? -x.faltaPedidos : -x.sugestao), 1]]).map((i, n) => ({ posicao_rank: n + 1, ...linhas[i] }));
     }
     // etapa (0–19) de um local, pela tabela de etapas da configuração (0 se não estiver nela)
     function etapaPadrao(local, cfg) {

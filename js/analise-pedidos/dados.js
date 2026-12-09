@@ -27,6 +27,9 @@ const CAMPOS_DATA_AP = ['chegada', 'prevFat', 'entrada', 'inclusao'];
 // SALDO FÍSICO (relatório POR_REFERENCIA_PRODUTO, com "in_matprima é F ou T" pra trazer as peças de revenda) — por SKU
 const COLUNAS_SALDO_AP = { produto: ['PRODUTO'], ref: ['REFERENCIA'], desc: ['DESCRICAO'], estoque: ['ESTOQUE FISICO'], vendas: ['QT VENDAS'], media: ['MEDIA VENDAS'], minimo: ['ESTOQUE MINIMO'] };
 const OBRIGATORIAS_SALDO_AP = ['produto', 'estoque'];
+// SALDO POR REFERÊNCIA (relatório SALDO_ESTOQUE_POR_REFERENCIA: uma linha por referência, com mínimo e média) — base da visão ABASTECIMENTO por referência
+const COLUNAS_SALDOREF_AP = { ref: ['REFERENCIA'], desc: ['DESCRICAO'], vendas: ['QT VENDAS'], estoque: ['ESTOQUE FISICO'], media: ['MEDIA VENDAS'], minimo: ['ESTOQUE MINIMO'] };
+const OBRIGATORIAS_SALDOREF_AP = ['ref', 'estoque', 'media'];
 const NOMES_CAMPOS_AP = { produto: 'Produto', estoque: 'Estoque Físico', pedido: 'Pedido', situacao: 'Situação', ref: 'Referência', tam: 'Tam', pendente: 'Pendente', faltaEstoque: 'Falta Estoque', ciclo: 'Ciclo', op: 'OP', qtd: 'Qt OP Local', local: 'Descrição Local' };
 
 // Acha a linha de cabeçalho (nas 15 primeiras) e o índice de cada campo. null se não for essa base.
@@ -72,7 +75,7 @@ async function lerArquivoAnalisePedidosAP(arquivo) {
     const porNome = n => nomes.find(x => normCabAP(x) === n);
     const ordem = [porNome('BASE PEDIDOS'), porNome('BASE OCUPACAO'), ...nomes].filter((x, i, a) => x && a.indexOf(x) === i);
     for (const nome of ordem) {
-        if (achado.pedidos && achado.ocupacao && achado.saldo) break;
+        if (achado.pedidos && achado.ocupacao && achado.saldo && achado.saldoRef) break;
         const ws = wb.Sheets[nome]; if (!ws || !ws['!ref']) continue;
         const linhas = ler(ws);
         if (!achado.pedidos) {
@@ -91,6 +94,15 @@ async function lerArquivoAnalisePedidosAP(arquivo) {
                 achado.saldo = converterLinhasAP(linhas, m).filter(l => l.produto && normCabAP(l.ref) !== 'TOTAL' && !/^FILTROS/i.test(String(l.ref || '')));
                 achado.saldo.forEach(l => { l.estoque = MotorAnalisePedidos.num(l.estoque); if (l.minimo !== undefined) l.minimo = MotorAnalisePedidos.num(l.minimo); if (l.media !== undefined) l.media = MotorAnalisePedidos.num(l.media); if (l.vendas !== undefined) l.vendas = MotorAnalisePedidos.num(l.vendas); if (l.desc) l.desc = String(l.desc).slice(0, 60); });   // mínimo/média alimentam a visão ABASTECIMENTO
                 achado.abaSaldo = nome;
+                continue;
+            }
+        }
+        if (!achado.saldoRef && !achado.saldo) {
+            const m = mapearColunasAP(linhas, COLUNAS_SALDOREF_AP, OBRIGATORIAS_SALDOREF_AP);
+            if (m && !m.faltando.length) {
+                achado.saldoRef = converterLinhasAP(linhas, m).filter(l => l.ref && normCabAP(l.ref) !== 'TOTAL' && !/^FILTROS/i.test(String(l.ref)));
+                achado.saldoRef.forEach(l => { l.ref = String(l.ref).trim(); l.estoque = MotorAnalisePedidos.num(l.estoque); l.media = MotorAnalisePedidos.num(l.media); l.minimo = MotorAnalisePedidos.num(l.minimo); if (l.desc) l.desc = String(l.desc).slice(0, 60); delete l.vendas; });
+                achado.abaSaldoRef = nome;
             }
         }
     }
@@ -135,7 +147,7 @@ function salvarConfigAnalisePedidos(cfg) { localStorage.setItem('configAnalisePe
 // Só o ADMIN publica (as duas bases compactadas + a configuração). Quem tem a liberação individual
 // (papeis_usuario.ve_analise_pedidos — hoje Luis e Raquel) só lê; a regra está no banco (RLS), não só na tela.
 // As bases vão em formato enxuto (lista de campos + linhas) e compactadas com gzip: ~0,5 MB no total.
-const CAMPOS_NUVEM_PEDIDOS_AP = Object.keys(COLUNAS_PEDIDOS_AP), CAMPOS_NUVEM_OCUPACAO_AP = Object.keys(COLUNAS_OCUPACAO_AP), CAMPOS_NUVEM_SALDO_AP = ['produto', 'ref', 'desc', 'estoque', 'media', 'minimo'];
+const CAMPOS_NUVEM_PEDIDOS_AP = Object.keys(COLUNAS_PEDIDOS_AP), CAMPOS_NUVEM_OCUPACAO_AP = Object.keys(COLUNAS_OCUPACAO_AP), CAMPOS_NUVEM_SALDO_AP = ['produto', 'ref', 'desc', 'estoque', 'media', 'minimo'], CAMPOS_NUVEM_SALDOREF_AP = ['ref', 'desc', 'estoque', 'media', 'minimo'];
 async function compactarBaseAP(linhas, campos) {
     return comprimirTextoBackup(JSON.stringify({ campos, linhas: linhas.map(l => campos.map(c => l[c] === undefined ? null : l[c])) }));
 }
@@ -144,7 +156,7 @@ async function descompactarBaseAP(texto) {
     return linhas.map(v => { const o = {}; campos.forEach((c, i) => { if (v[i] !== null) o[c] = v[i]; }); return o; });
 }
 // oQue: 'tudo' (bases + config) ou 'config'
-async function publicarAnalisePedidosNuvem(oQue, meta, pedidos, ocupacao, config, saldo) {
+async function publicarAnalisePedidosNuvem(oQue, meta, pedidos, ocupacao, config, saldo, saldoRef) {
     if (!supabaseClient || !sessaoAdminAtual || papelUsuarioAtual !== 'admin') return { ok: false, motivo: 'só o admin publica' };
     try {
         const agora = new Date().toISOString(), por = String((sessaoAdminAtual.user && sessaoAdminAtual.user.email) || '').split('@')[0];
@@ -152,6 +164,7 @@ async function publicarAnalisePedidosNuvem(oQue, meta, pedidos, ocupacao, config
         if (oQue === 'tudo') {
             linha.pedidos = await compactarBaseAP(pedidos, CAMPOS_NUVEM_PEDIDOS_AP); linha.ocupacao = await compactarBaseAP(ocupacao, CAMPOS_NUVEM_OCUPACAO_AP);
             linha.saldo = saldo && saldo.length ? await compactarBaseAP(saldo, CAMPOS_NUVEM_SALDO_AP) : null;
+            linha.saldo_ref = saldoRef && saldoRef.length ? await compactarBaseAP(saldoRef, CAMPOS_NUVEM_SALDOREF_AP) : null;
         }
         const { error } = oQue === 'tudo'
             ? await supabaseClient.from('analise_pedidos').upsert(linha)
@@ -175,13 +188,14 @@ async function carregarAnalisePedidosDaNuvem(local) {
         const meta = { ...(cab.meta || {}), publicadoEm: cab.publicado_em, publicadoPor: cab.publicado_por };
         if (local.publicadoEm && new Date(local.publicadoEm) >= new Date(cab.publicado_em)) return { atualizou: false, config: cab.config, meta };
         if (local.temBases && meta.basesEm && local.basesEm === meta.basesEm) return { atualizou: true, config: cab.config, meta };
-        const { data, error } = await supabaseClient.from('analise_pedidos').select('pedidos, ocupacao, saldo').eq('id', 'atual').single();
+        const { data, error } = await supabaseClient.from('analise_pedidos').select('pedidos, ocupacao, saldo, saldo_ref').eq('id', 'atual').single();
         if (error) throw error;
         if (!data.pedidos || !data.ocupacao) return { atualizou: false, config: cab.config, meta };
         const pedidos = await descompactarBaseAP(data.pedidos), ocupacao = await descompactarBaseAP(data.ocupacao);
         const saldo = data.saldo ? await descompactarBaseAP(data.saldo) : null;
-        await salvarBaseAnalisePedidos('pedidos', pedidos); await salvarBaseAnalisePedidos('ocupacao', ocupacao); await salvarBaseAnalisePedidos('saldo', saldo);
-        return { atualizou: true, pedidos, ocupacao, saldo, config: cab.config, meta };
+        const saldoRef = data.saldo_ref ? await descompactarBaseAP(data.saldo_ref) : null;
+        await salvarBaseAnalisePedidos('pedidos', pedidos); await salvarBaseAnalisePedidos('ocupacao', ocupacao); await salvarBaseAnalisePedidos('saldo', saldo); await salvarBaseAnalisePedidos('saldoRef', saldoRef);
+        return { atualizou: true, pedidos, ocupacao, saldo, saldoRef, config: cab.config, meta };
     } catch (e) {
         registrarLogDebug('error', ['Falha ao carregar a análise de pedidos da nuvem: ' + e.message]);
         return null;
