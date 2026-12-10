@@ -1070,14 +1070,14 @@
     <div id="aba-preparacao" class="aba-conteudo">
         <div class="secao" style="margin-bottom:12px;">
             <div class="secao-header" style="background:var(--cor-primaria);"><span><i class="fas fa-boxes-packing"></i> PREPARAÇÃO</span><span id="preparacaoInfo"></span></div>
-            <div class="secao-corpo" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <div class="secao-corpo prep-ferramentas">
                 <label class="btn somente-admin tambem-usuario" style="background:#35505C; color:white; cursor:pointer; margin:0;"><i class="fas fa-file-excel"></i> IMPORTAR POR_OP
                     <input id="inputPorOPPreparacao" type="file" accept=".xlsx, .xls" style="display:none;"></label>
                 <label class="btn somente-admin tambem-usuario" style="background:#6B4E8C; color:white; cursor:pointer; margin:0;" title="Planilha TEMPO PEÇA POR TIPO DE OPERAÇÃO"><i class="fas fa-stopwatch"></i> IMPORTAR TEMPOS
                     <input id="inputTemposPreparacao" type="file" accept=".xlsx, .xls" style="display:none;"></label>
-                <span id="preparacaoTemposInfo" style="font-size:11px; color:var(--texto-secundario);"></span>
-                <label style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:700;"><i class="fas fa-magnifying-glass"></i> <input type="search" id="prepBusca" placeholder="Buscar OP, referência ou descrição…" autocomplete="off" style="width:240px; font-weight:400;"></label>
-                <span style="font-size:11px; color:var(--texto-secundario);">Marque as OPs de uma janela e clique em IMPRIMIR nela: sai só aquela janela, só com as marcadas (sem marcar, sai a janela inteira). Ordem: finalização mais próxima primeiro.</span>
+                <span id="preparacaoTemposInfo" class="prep-selo"></span>
+                <label class="prep-busca"><i class="fas fa-magnifying-glass"></i><input type="search" id="prepBusca" placeholder="Buscar OP, referência ou descrição…" autocomplete="off"></label>
+                <div class="prep-dica"><i class="fas fa-circle-info"></i> Marque as OPs de uma janela e clique em <strong>IMPRIMIR</strong> nela: sai só aquela janela, só com as marcadas (sem marcar, sai a janela inteira). Ordem: finalização mais próxima primeiro. <span class="prep-legenda"><span class="prep-chip prep-chip-vermelho">vencida / 15+ dias</span> <span class="prep-chip prep-chip-amarelo">vence em 3 dias / 7+ dias</span></span></div>
             </div>
         </div>
         <div id="prepBuscaResultado" style="display:none; margin-bottom:12px;"></div>

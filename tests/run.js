@@ -365,8 +365,9 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
       temposPreparacaoCache = { '211-1': { 'PREP PARTES SUPERIOR': 60 }, '211-2': { 'PREP PARTES SUPERIOR': 60 } }; abrirSubabaPreparacao('SUP');
       definirPessoasPreparacao('SUP', '2');
       const c = document.getElementById('preparacaoConteudo').innerText, qtd = obterOPsPreparacao().filter(o => o.local === 'PNP PREP PARTES SUP' && ['1', '2'].includes(o.op)).reduce((s, o) => s + o.qtd, 0);
-      const ok = [/Disponível por dia:\s*17h36/.test(c), c.includes('Zera em'), c.includes(fmtMinPrep(qtd * 60))];
-      definirPessoasPreparacao('SUP', '0'); return [...ok, !/Zera em/.test(document.getElementById('preparacaoConteudo').innerText), fmtDiasPrep(0.5)];
+      const zera = () => [...document.querySelectorAll('#preparacaoConteudo .prep-cartao')].find(x => /zera em/i.test(x.querySelector('.prep-cartao-rot').textContent)).querySelector('.prep-cartao-num').textContent;
+      const ok = [/disponível 17h36\/dia/.test(c), zera() !== '—', c.includes(fmtMinPrep(qtd * 60))];
+      definirPessoasPreparacao('SUP', '0'); return [...ok, zera() === '—', fmtDiasPrep(0.5)];
     }), [true, true, true, true, '0,5 dia']);
     igual('observação por OP: salva, aparece no campo e persiste ao redesenhar', await p.evaluate(async () => {
       abrirSubabaPreparacao('SUP'); const o1 = obterOPsPreparacao().find(o => o.ciclo === '211' && o.op === '1'), k1 = chaveLinhaPrep(o1); await salvarObsPreparacao(k1, '  falta botão  '); renderizarPreparacao();
