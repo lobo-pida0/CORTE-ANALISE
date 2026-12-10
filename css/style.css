@@ -1468,3 +1468,40 @@ body.modo-analise #toggleSidebarPrioridades-2, body.modo-analise #btnMenuMaisOpc
 .ap-op-mais { font-size: 11px; color: var(--texto-secundario); padding-top: 3px; }
 .ap-mes-ate { display:inline-flex; align-items:center; gap:8px; margin-left:12px; font-size:12px; font-weight:700; color:var(--texto-secundario); text-transform:uppercase; }
 .ap-mes-ate select { padding:6px 8px; border:1px solid var(--borda, #ccc); border-radius:6px; background:var(--bg-painel, #fff); color:inherit; font-size:13px; text-transform:none; }
+
+/* ---------- PREPARAÇÃO: visual ---------- */
+#aba-preparacao .prep-ferramentas { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; padding: 12px 14px; }
+#aba-preparacao .prep-ferramentas .btn { margin: 0; }
+#aba-preparacao .prep-selo { font-size: 11px; font-weight: 700; color: var(--texto-secundario); background: var(--bg-principal, rgba(0,0,0,.04)); border: 1px solid var(--borda-cor); border-radius: 999px; padding: 4px 10px; }
+#aba-preparacao .prep-selo:empty { display: none; }
+#aba-preparacao .prep-busca { display: flex; align-items: center; gap: 8px; flex: 1 1 260px; max-width: 420px; margin-left: auto; padding: 0 12px; border: 1px solid var(--borda-cor); border-radius: 8px; background: var(--bg-card, #fff); color: var(--texto-secundario); }
+#aba-preparacao .prep-busca:focus-within { border-color: var(--cor-primaria); box-shadow: 0 0 0 2px rgba(0,0,0,.06); }
+#aba-preparacao .prep-busca input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; color: var(--texto-cor); font: inherit; font-size: 13px; padding: 9px 0; }
+#aba-preparacao .prep-dica { flex-basis: 100%; font-size: 11.5px; color: var(--texto-secundario); line-height: 1.6; }
+#aba-preparacao .prep-dica .fa-circle-info { color: var(--cor-primaria); margin-right: 4px; }
+#aba-preparacao .prep-legenda { display: inline-flex; gap: 6px; margin-left: 6px; }
+#aba-preparacao .prep-resumo { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(220px, 1.3fr); gap: 10px; }
+#aba-preparacao .prep-cartao { background: var(--bg-card, #fff); border: 1px solid var(--borda-cor); border-top: 4px solid var(--cor-primaria); border-radius: 8px; padding: 10px 12px; min-width: 0; }
+#aba-preparacao .prep-cartao-rot { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--texto-secundario); }
+#aba-preparacao .prep-cartao-num { font-size: 22px; font-weight: 700; font-family: var(--fonte-display, inherit); margin-top: 2px; white-space: nowrap; }
+#aba-preparacao .prep-cartao-det { font-size: 11px; color: var(--texto-secundario); margin-top: 2px; }
+#aba-preparacao .prep-capacidade { display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 10px 12px; border: 1px dashed var(--borda-cor); border-radius: 8px; font-size: 12px; font-weight: 700; }
+#aba-preparacao .prep-capacidade label { display: flex; align-items: center; gap: 8px; }
+#aba-preparacao .prep-capacidade label input { margin-left: auto; }
+#aba-preparacao .prep-capacidade label i { width: 16px; text-align: center; color: var(--texto-secundario); }
+#aba-preparacao .prep-capacidade input { width: 80px; padding: 5px 8px; border: 1px solid var(--borda-cor); border-radius: 6px; background: var(--bg-card, #fff); color: inherit; font: inherit; font-weight: 400; }
+#aba-preparacao .prep-capacidade small { font-weight: 400; color: var(--texto-secundario); }
+#aba-preparacao .prep-chip { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 12px; }
+#aba-preparacao .prep-chip-vermelho, #aba-preparacao .prep-chip-amarelo { font-weight: 700; }
+#aba-preparacao .prep-chip-vermelho { background: rgba(193,68,78,.15); color: var(--cor-alerta, #C1444E); }
+#aba-preparacao .prep-chip-amarelo { background: rgba(184,134,42,.18); color: #8A6414; }
+#aba-preparacao .prep-janela .tabela-dados tbody tr:hover { background: rgba(0,0,0,.03); }
+#aba-preparacao .prep-janela .tabela-dados thead th { position: sticky; top: 0; z-index: 1; }
+@media (max-width: 1100px) { #aba-preparacao .prep-resumo { grid-template-columns: repeat(2, minmax(0, 1fr)); } #aba-preparacao .prep-capacidade { grid-column: 1 / -1; } }
+@media (max-width: 640px) {
+  #aba-preparacao .secao-header { flex-wrap: wrap; gap: 4px; }
+  #aba-preparacao .prep-busca { max-width: none; margin-left: 0; flex-basis: 100%; }
+  #aba-preparacao .prep-legenda { display: flex; margin: 6px 0 0; }
+  #aba-preparacao .prep-cartao-num { font-size: 18px; }
+}
+@media print { .prep-chip { background: none !important; color: inherit !important; padding: 0 !important; } }
