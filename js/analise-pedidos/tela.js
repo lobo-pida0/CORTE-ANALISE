@@ -37,12 +37,12 @@ function filtrarAP(id, cols, linhas) {
     return linhas.filter(r => { const t = textoBuscaAP(cols, r); return partes.every(p => t.includes(p)); });
 }
 // Bloco de tabela com busca, contador e BAIXAR EXCEL
-function blocoTabelaAP(id, titulo, cols, linhas, cor) {
+function blocoTabelaAP(id, titulo, cols, linhas, cor, extra) {
     return `<div class="secao ap-secao">
         <div class="secao-header" style="background:${cor || 'var(--cor-fila)'};"><span>${titulo}</span><span id="apCont-${id}"></span></div>
         <div class="ap-ferramentas">
             <input type="search" class="ap-busca" data-tabela="${id}" placeholder="Buscar (pedido, referência, cliente, OP...)" value="${escHtml(estadoAP.busca[id] || '')}">
-            <button class="btn ap-excel" data-tabela="${id}"><i class="fas fa-file-excel"></i> BAIXAR EXCEL</button>
+            <button class="btn ap-excel" data-tabela="${id}"><i class="fas fa-file-excel"></i> BAIXAR EXCEL</button>${extra || ''}
         </div>
         <div class="secao-corpo ap-tabela-wrap" id="apTab-${id}"></div>
     </div>`;
@@ -373,7 +373,16 @@ function htmlFechadosAP(R) {
     const todos = MotorAnalisePedidos.situacaoPedidos(estadoAP.pedidosEfetivos || estadoAP.pedidos, R);
     const filtro = estadoAP.filtroFechados || 'todos';
     const fechados = todos.filter(p => p.status === 'Fecha com estoque' || p.status === 'Fecha com estoque + OPs').sort((a, b) => ((a.prev || 99999) - (b.prev || 99999)) || ((a.chegada || 99999) - (b.chegada || 99999)));
-    const mostrar = filtro === 'estoque' ? fechados.filter(p => p.status === 'Fecha com estoque') : (filtro === 'ops' ? fechados.filter(p => p.status === 'Fecha com estoque + OPs') : fechados);
+    // "Nec. Fat. até o mês": mostra só os pedidos com Necessidade Fat. (ou Prev.) até o fim do mês escolhido
+    const mesDe = v => { const d = v > 0 ? MotorAnalisePedidos.dataDeSerial(v) : null; return d ? d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') : ''; };
+    const meses = [...new Set(fechados.map(p => mesDe(p.prev)).filter(Boolean))].sort();
+    const mesSel = meses.includes(estadoAP.mesFechados) ? estadoAP.mesFechados : '';
+    const ateMes = ls => mesSel ? ls.filter(p => { const m = mesDe(p.prev); return m && m <= mesSel; }) : ls;
+    const porTipo = filtro === 'estoque' ? fechados.filter(p => p.status === 'Fecha com estoque') : (filtro === 'ops' ? fechados.filter(p => p.status === 'Fecha com estoque + OPs') : fechados);
+    const mostrar = ateMes(porTipo);
+    const nomeMes = m => { const [a, n] = m.split('-'); return ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][Number(n) - 1] + '/' + a; };
+    const seletorMes = `<label class="ap-mes-ate" title="Mostra só os pedidos com Necessidade Fat. (ou Prev. Fat.) até o fim do mês escolhido">Nec. Fat. até
+        <select id="apMesFechados"><option value="">todos os meses</option>${meses.map(m => `<option value="${m}"${m === mesSel ? ' selected' : ''}>${nomeMes(m)} (${fmtNAP(porTipo.filter(p => { const x = mesDe(p.prev); return x && x <= m; }).length)} pedidos)</option>`).join('')}</select></label>`;
     const soma = (ls, f) => ls.reduce((s, p) => s + p[f], 0);
     const est = fechados.filter(p => p.status === 'Fecha com estoque'), comOP = fechados.filter(p => p.status === 'Fecha com estoque + OPs');
     const corSt = { 'Fecha com estoque': 'var(--cor-despacho)', 'Fecha com estoque + OPs': 'var(--cor-sugestao)' };
@@ -396,7 +405,7 @@ function htmlFechadosAP(R) {
         </div>
         <div class="ap-filtros" style="align-items:center;">${chip('todos', `Todos (${fmtNAP(fechados.length)})`)}${chip('estoque', `Só com estoque (${fmtNAP(est.length)})`)}${chip('ops', `Precisam de OP (${fmtNAP(comOP.length)})`)}
             <span class="ap-nota" style="margin:0;">${sim ? 'Estoque da simulação (saldo físico pela Necessidade Fat.).' : 'Estoque calculado pelo ERP (Fecha Físico).'} "Precisam de OP" fecham quando as OPs da última coluna ficarem prontas. Ordenado pela Necessidade Fat.</span></div>
-        ${blocoTabelaAP('fechados', 'PEDIDOS QUE FECHAM 100%', tabelasAP.fechados.cols, mostrar, 'var(--cor-despacho)')}`;
+        ${blocoTabelaAP('fechados', mesSel ? 'PEDIDOS QUE FECHAM 100% — NEC. FAT. ATÉ ' + nomeMes(mesSel).toUpperCase() : 'PEDIDOS QUE FECHAM 100%', tabelasAP.fechados.cols, mostrar, 'var(--cor-despacho)', seletorMes)}`;
 }
 
 // ---------- QUASE FECHANDO ----------
@@ -762,6 +771,7 @@ function ligarEventosAnalisePedidos() {
     const redesenhar = debounce(id => desenharTabelaAP(id), 200);
     raiz.addEventListener('input', e => { if (e.target.classList.contains('ap-busca')) { estadoAP.busca[e.target.dataset.tabela] = e.target.value; redesenhar(e.target.dataset.tabela); } });
     raiz.addEventListener('change', e => {
+        if (e.target.id === 'apMesFechados') { estadoAP.mesFechados = e.target.value; renderizarAnalisePedidos(); return; }
         if (e.target.id === 'apMaxFaltaQuase') { estadoAP.maxFaltaQuase = Number(e.target.value) || 1; renderizarAnalisePedidos(); return; }
         if (e.target.id === 'apPosDe' || e.target.id === 'apPosAte') {
             estadoAP.posDe = Number($('apPosDe').value); estadoAP.posAte = Number($('apPosAte').value);
