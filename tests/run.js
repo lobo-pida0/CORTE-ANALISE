@@ -925,6 +925,13 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
     estadoAP.nivelAtr = 'op'; renderizarAnalisePedidos(); r.push(tabelasAP.atras.cols.some(c => c.t === 'OP (ciclo-OP)'));
     estadoAP.visao = 'painel'; estadoAP.nivelAtr = 'ref'; renderizarAnalisePedidos(); return r;
   }), [true, true, true]);
+  igual('pedidos 100%: o seletor "Nec. Fat. até" filtra pelo mês e volta para todos', await p.evaluate(() => {
+    estadoAP.visao = 'fechados'; estadoAP.filtroFechados = 'todos'; estadoAP.mesFechados = ''; renderizarAnalisePedidos();
+    const sel = $('apMesFechados'), meses = sel ? [...sel.options].map(o => o.value).filter(Boolean) : [], total = tabelasAP.fechados.linhas.length;
+    let r = [!!sel, meses.length > 0];
+    if (meses.length) { estadoAP.mesFechados = meses[0]; renderizarAnalisePedidos(); r.push(tabelasAP.fechados.linhas.every(p => { const d = MotorAnalisePedidos.dataDeSerial(p.prev); return d && (d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0')) <= meses[0]; }), tabelasAP.fechados.linhas.length <= total); }
+    estadoAP.mesFechados = ''; renderizarAnalisePedidos(); r.push(tabelasAP.fechados.linhas.length === total); estadoAP.visao = 'painel'; renderizarAnalisePedidos(); return r;
+  }), [true, true, true, true, true]);
   igual('abastecimento: tela abre, tem as OPs/pedidos ligados e o link da referência leva ao nível de produto', await p.evaluate(() => {
     estadoAP.visao = 'abastecer'; estadoAP.nivelAbast = 'ref'; estadoAP.filtroAbast = 'todos'; estadoAP.busca.abast = ''; renderizarAnalisePedidos();
     const r = [!!document.querySelector('.ap-nav [data-visao=abastecer]'), !!$('apTab-abast'), tabelasAP.abast.cols.some(c => /OPs abertas/.test(c.t)), tabelasAP.abast.cols.some(c => /Pedidos pendentes \(nº/.test(c.t))];

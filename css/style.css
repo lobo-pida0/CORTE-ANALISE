@@ -1466,3 +1466,5 @@ body.modo-analise #toggleSidebarPrioridades-2, body.modo-analise #btnMenuMaisOpc
 .ap-barra-pct span { position: absolute; inset: 0 auto 0 0; background: #B8862A; opacity: 0.45; }
 .ap-barra-pct b { position: relative; display: block; line-height: 22px; padding-left: 8px; font-size: 12px; }
 .ap-op-mais { font-size: 11px; color: var(--texto-secundario); padding-top: 3px; }
+.ap-mes-ate { display:inline-flex; align-items:center; gap:8px; margin-left:12px; font-size:12px; font-weight:700; color:var(--texto-secundario); text-transform:uppercase; }
+.ap-mes-ate select { padding:6px 8px; border:1px solid var(--borda, #ccc); border-radius:6px; background:var(--bg-painel, #fff); color:inherit; font-size:13px; text-transform:none; }
