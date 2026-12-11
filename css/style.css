@@ -1505,3 +1505,12 @@ body.modo-analise #toggleSidebarPrioridades-2, body.modo-analise #btnMenuMaisOpc
   #aba-preparacao .prep-cartao-num { font-size: 18px; }
 }
 @media print { .prep-chip { background: none !important; color: inherit !important; padding: 0 !important; } }
+
+/* ---------- Análise de Pedidos: filtro global (cliente + Nec. Fat. até o mês) ---------- */
+.ap-filtro-global { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 0 0 12px; padding: 10px 14px; background: var(--bg-card, #fff); border: 1px solid var(--borda-cor); border-radius: 8px; font-size: 12px; font-weight: 700; color: var(--texto-secundario); text-transform: uppercase; }
+.ap-filtro-global.ativo { border-color: var(--cor-roxo, #6B4E8C); box-shadow: inset 4px 0 0 var(--cor-roxo, #6B4E8C); }
+.ap-filtro-global label { display: inline-flex; align-items: center; gap: 8px; }
+.ap-filtro-global select { max-width: 320px; padding: 6px 8px; border: 1px solid var(--borda-cor); border-radius: 6px; background: var(--bg-painel, #fff); color: var(--texto-cor, inherit); font-size: 13px; text-transform: none; font-weight: 400; }
+.ap-filtro-global .ap-filtro-info { font-weight: 400; text-transform: none; }
+.ap-filtro-global .ap-filtro-info strong { color: var(--texto-cor, inherit); }
+@media (max-width: 640px) { .ap-filtro-global select { max-width: 100%; } .ap-filtro-global label { width: 100%; justify-content: space-between; } }
