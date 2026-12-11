@@ -926,15 +926,13 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
     estadoAP.nivelAtr = 'op'; renderizarAnalisePedidos(); r.push(tabelasAP.atras.cols.some(c => c.t === 'OP (ciclo-OP)'));
     estadoAP.visao = 'painel'; estadoAP.nivelAtr = 'ref'; renderizarAnalisePedidos(); return r;
   }), [true, true, true]);
-  igual('pedidos 100%: coluna Emp. do relatório vira o seletor de empresa e filtra', await p.evaluate(() => {
-    const guarda = estadoAP.pedidos;
-    estadoAP.pedidos = guarda.map((l, i) => ({ ...l, empresa: i % 2 ? '1' : '2' })); recalcularAnalisePedidos();
-    estadoAP.visao = 'fechados'; estadoAP.filtroFechados = 'todos'; estadoAP.empresaFechados = ''; estadoAP.mesFechados = ''; renderizarAnalisePedidos();
-    const sel = $('apEmpresaFechados'), total = tabelasAP.fechados.linhas.length, ops = sel ? [...sel.options].map(o => o.value).filter(Boolean) : [];
-    const r = [!!sel, tabelasAP.fechados.cols.some(c => c.t === 'Emp.')];
-    if (ops.length) { estadoAP.empresaFechados = ops[0]; renderizarAnalisePedidos(); r.push(tabelasAP.fechados.linhas.every(p => p.empresa === ops[0]), tabelasAP.fechados.linhas.length <= total); }
-    estadoAP.empresaFechados = ''; estadoAP.pedidos = guarda; estadoAP.visao = 'painel'; recalcularAnalisePedidos(); renderizarAnalisePedidos(); return r;
-  }), [true, true, true, true]);
+  igual('pedidos 100%: o seletor de cliente (coligador) filtra e combina com o mês', await p.evaluate(() => {
+    estadoAP.visao = 'fechados'; estadoAP.filtroFechados = 'todos'; estadoAP.clienteFechados = ''; estadoAP.mesFechados = ''; renderizarAnalisePedidos();
+    const sel = $('apClienteFechados'), total = tabelasAP.fechados.linhas.length, cli = sel ? [...sel.options].map(o => o.value).filter(Boolean) : [];
+    const r = [!!sel, cli.length > 0];
+    if (cli.length) { estadoAP.clienteFechados = cli[0]; renderizarAnalisePedidos(); r.push(tabelasAP.fechados.linhas.length > 0 && tabelasAP.fechados.linhas.every(p => p.cliente === cli[0]), tabelasAP.fechados.linhas.length <= total); }
+    estadoAP.clienteFechados = ''; renderizarAnalisePedidos(); r.push(tabelasAP.fechados.linhas.length === total); estadoAP.visao = 'painel'; renderizarAnalisePedidos(); return r;
+  }), [true, true, true, true, true]);
   igual('pedidos 100%: o seletor "Nec. Fat. até" filtra pelo mês e volta para todos', await p.evaluate(() => {
     estadoAP.visao = 'fechados'; estadoAP.filtroFechados = 'todos'; estadoAP.mesFechados = ''; renderizarAnalisePedidos();
     const sel = $('apMesFechados'), meses = sel ? [...sel.options].map(o => o.value).filter(Boolean) : [], total = tabelasAP.fechados.linhas.length;
