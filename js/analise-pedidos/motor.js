@@ -618,7 +618,22 @@ const MotorAnalisePedidos = (() => {
     // ocupacao: [{ empresa, ciclo, op, situacao, ref, descRef, produto, cor, tam, qtd, entrada, local, diasLocal }]
     // hoje: série do Excel (número) — "Data base" do painel
     // =====================================================================
-    function calcular(pedidos, ocupacao, cfgEntrada, hoje) {
+    // Escopo de exibição (filtro por cliente e/ou "Nec. Fat. até o mês"): conjunto de pedidos (em maiúsculas) ou null = tudo.
+    // O escopo NÃO muda a alocação (estoque e OPs continuam sendo disputados por todos os pedidos); só limita o que aparece.
+    function mesDoSerial(v) { const d = v > 0 ? dataDeSerial(v) : null; return d ? d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') : ''; }
+    function escopoPedidos(pedidos, filtro) {
+        const cliente = txt(filtro && filtro.cliente), mes = txt(filtro && filtro.mes);
+        if (!cliente && !mes) return null;
+        const set = new Set(), vistos = new Set();
+        for (const l of pedidos || []) {
+            const k = up(l.pedido); if (k === '' || vistos.has(k)) continue; vistos.add(k);
+            if (cliente && txt(l.coligador) !== cliente) continue;
+            if (mes) { const m = mesDoSerial(dataDoPedido(l)); if (!m || m > mes) continue; }
+            set.add(k);
+        }
+        return set;
+    }
+    function calcular(pedidos, ocupacao, cfgEntrada, hoje, escopo) {
         const cfg = { ...CONFIG_PADRAO, ...(cfgEntrada || {}) };
         const cc = !!cfg.considerarCor;
         const mapaEtapa = new Map(); (cfg.etapas || []).forEach(([loc, pos]) => { const k = up(loc); if (!mapaEtapa.has(k)) mapaEtapa.set(k, num(pos)); });
@@ -720,7 +735,8 @@ const MotorAnalisePedidos = (() => {
         const diasDe = prev => prev > 0 ? (hoje > prev ? hoje - prev : 0) : '';
 
         // ---------- ABA ALOCAÇÃO OPs ----------
-        const alocacao = dem.map(d => {
+        const noEsc = p => !escopo || escopo.has(up(p)), demE = escopo ? dem.filter(d => noEsc(d.pedido)) : dem;
+        const alocacao = demE.map(d => {
             const p = primeiroPorPedido.get(up(d.pedido));
             return {
                 pedido: d.pedido, cliente: p ? (p.coligador ?? '') : '', situacao: d.situacao, prev: d.prev, diasAtraso: diasDe(d.prev),
@@ -740,7 +756,7 @@ const MotorAnalisePedidos = (() => {
         const resumo0 = [...porOP.values()].map(r => ({ ...r, sobra: r.qtd - r.alocado, locais: r.locais.map(txt).filter(Boolean).join(', '), cr: posNaLista(txt(r.ciclo), pl) || 99 }));
         const resumoOP = ordenarIndices(resumo0.length, [[resumo0.map(r => r.cr), 1], [resumo0.map(r => r.alocado), -1]]).map(i => resumo0[i]);
 
-        let somaFalta = 0, somaAloc = 0, somaDesc = 0; dem.forEach(d => { somaFalta += d.falta; somaAloc += d.alocado; somaDesc += d.descoberto; });
+        let somaFalta = 0, somaAloc = 0, somaDesc = 0; demE.forEach(d => { somaFalta += d.falta; somaAloc += d.alocado; somaDesc += d.descoberto; });
         let somaOf = 0, somaOfAloc = 0; ofe.forEach(o => { somaOf += o.qtd; somaOfAloc += o.alocado; });
         let pecasBloqEmpresa = 0, pecasBloqCicloLocal = 0;
         for (const o of ocupacao) {
@@ -749,7 +765,7 @@ const MotorAnalisePedidos = (() => {
             if (posNaLista(cic, bcl) && posNaLista(o.local, blLoc)) pecasBloqCicloLocal += q;
         }
         const indicadores = {
-            linhasEmFalta: dem.length, pecasEmFalta: somaFalta, pecasCobertas: somaAloc,
+            linhasEmFalta: demE.length, pecasEmFalta: somaFalta, pecasCobertas: somaAloc,
             coberturaReal: somaFalta ? somaAloc / somaFalta : 0, pecasDescobertas: somaDesc, pecasOPSobrando: somaOf - somaOfAloc,
             pecasBloqueadasEmpresaCiclo: pecasBloqEmpresa, pecasBloqueadasCicloLocal: pecasBloqCicloLocal
         };
@@ -770,6 +786,7 @@ const MotorAnalisePedidos = (() => {
         const faixaDe = dias => { let r = ''; for (const [nome, de] of faixasOrd) if (num(de) <= dias) r = nome; return r; };
         let naoAtendidos = 0; const painel0 = [];
         for (const k of ordemPedidos) {
+            if (escopo && !escopo.has(k)) continue;
             const a = porPedido.get(k), l = a.primeira;
             if (a.pend > a.fis) naoAtendidos++;
             const prev = dataDoPedido(l), dias = hoje - prev, falta = a.pend - a.fis;
@@ -803,7 +820,7 @@ const MotorAnalisePedidos = (() => {
 
         // ---------- ABA FALTAS SEM OP ----------
         const porChave = new Map(); const ordemChaves = [];
-        dem.forEach(d => {
+        demE.forEach(d => {
             let c = porChave.get(d.chave);
             if (!c) { c = { d, falta: 0, alocado: 0, n: 0, menorPrev: 0 }; porChave.set(d.chave, c); ordemChaves.push(d.chave); }
             c.falta += d.falta; c.alocado += d.alocado; c.n++;
@@ -830,19 +847,22 @@ const MotorAnalisePedidos = (() => {
             // ref/tam vêm da própria linha da OP; sem "considerar cor", a cor é a da 1ª linha dessa OP+ref+tam na base
             const refT = o.ref, tamT = o.tam;
             const cor = cc ? o.cor : (corPorOPRefTam.get(up(o.rotulo + '|' + txt(refT) + '|' + txt(tamT))) ?? '');
-            const peds = [], pedSet = new Set(); let pv = 0;
+            const peds = [], pedSet = new Set(); let pv = 0, alocEsc = 0, linEsc = 0;
             for (const i of (faixaD.get(o.chave) || [])) {
                 const d = dem[i];
                 if (d.demAcum > o.ofAnt && d.demAnt < o.ofAcum) {
+                    if (!noEsc(d.pedido)) continue;
+                    alocEsc += Math.min(o.ofAcum, d.demAcum) - Math.max(o.ofAnt, d.demAnt); linEsc++;
                     const k = up(d.pedido); if (!pedSet.has(k)) { pedSet.add(k); peds.push(txt(d.pedido)); }
                     if (d.prev > 0 && (pv === 0 || d.prev < pv)) pv = d.prev;
                 }
             }
+            if (escopo && !peds.length) return;
             let tx = peds.join(', ');
             if (tx.length > 240) tx = peds.slice(0, 20).join(', ') + ' … (+' + (peds.length - 20) + ' pedidos)';
             opp0.push({
                 ciclo: o.ciclo, op: o.op, situacao: o.situacao, local: o.local, posicao: o.et, ref: refT, desc: descPorRef.get(up(refT)) ?? '', cor, tam: tamT,
-                qtd: o.qtd, alocado: o.alocado, sobra: o.qtd - o.alocado, linhas: o.linhas, pedidos: tx, pedidosLista: peds, prevMaisAntiga: pv || '', diasAtraso: pv ? hoje - pv : ''
+                qtd: o.qtd, alocado: escopo ? alocEsc : o.alocado, sobra: o.qtd - o.alocado, linhas: escopo ? linEsc : o.linhas, pedidos: tx, pedidosLista: peds, prevMaisAntiga: pv || '', diasAtraso: pv ? hoje - pv : ''
             });
         });
         const opsAProgramar = ordenarIndices(opp0.length, [[opp0.map(o => o.prevMaisAntiga === '' ? 99999999 : o.prevMaisAntiga), 1], [opp0.map(o => o.op), 1]]).map((i, n) => ({ prioridade: n + 1, ...opp0[i] }));
@@ -894,6 +914,6 @@ const MotorAnalisePedidos = (() => {
         };
     }
 
-    return { calcular, consultarPedido, simularEstoque, situacaoPedidos, quaseFechados, ordemFechamento, gargaloPorLocal, necessidadeAbastecimento, atrasadosComOPs, diasNoLocal, paresRemessa, CONFIG_PADRAO, NOMES_POSICAO, serialDeData, dataDeSerial, num, listaDe, _cmpExcel: cmpExcel };
+    return { calcular, consultarPedido, simularEstoque, situacaoPedidos, quaseFechados, ordemFechamento, gargaloPorLocal, necessidadeAbastecimento, atrasadosComOPs, escopoPedidos, mesDoSerial, dataDoPedido, diasNoLocal, paresRemessa, CONFIG_PADRAO, NOMES_POSICAO, serialDeData, dataDeSerial, num, listaDe, _cmpExcel: cmpExcel };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = MotorAnalisePedidos;

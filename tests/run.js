@@ -926,20 +926,26 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
     estadoAP.nivelAtr = 'op'; renderizarAnalisePedidos(); r.push(tabelasAP.atras.cols.some(c => c.t === 'OP (ciclo-OP)'));
     estadoAP.visao = 'painel'; estadoAP.nivelAtr = 'ref'; renderizarAnalisePedidos(); return r;
   }), [true, true, true]);
-  igual('pedidos 100%: o seletor de cliente (coligador) filtra e combina com o mês', await p.evaluate(() => {
-    estadoAP.visao = 'fechados'; estadoAP.filtroFechados = 'todos'; estadoAP.clienteFechados = ''; estadoAP.mesFechados = ''; renderizarAnalisePedidos();
-    const sel = $('apClienteFechados'), total = tabelasAP.fechados.linhas.length, cli = sel ? [...sel.options].map(o => o.value).filter(Boolean) : [];
-    const r = [!!sel, cli.length > 0];
-    if (cli.length) { estadoAP.clienteFechados = cli[0]; renderizarAnalisePedidos(); r.push(tabelasAP.fechados.linhas.length > 0 && tabelasAP.fechados.linhas.every(p => p.cliente === cli[0]), tabelasAP.fechados.linhas.length <= total); }
-    estadoAP.clienteFechados = ''; renderizarAnalisePedidos(); r.push(tabelasAP.fechados.linhas.length === total); estadoAP.visao = 'painel'; renderizarAnalisePedidos(); return r;
-  }), [true, true, true, true, true]);
-  igual('pedidos 100%: o seletor "Nec. Fat. até" filtra pelo mês e volta para todos', await p.evaluate(() => {
-    estadoAP.visao = 'fechados'; estadoAP.filtroFechados = 'todos'; estadoAP.mesFechados = ''; renderizarAnalisePedidos();
-    const sel = $('apMesFechados'), meses = sel ? [...sel.options].map(o => o.value).filter(Boolean) : [], total = tabelasAP.fechados.linhas.length;
-    let r = [!!sel, meses.length > 0];
-    if (meses.length) { estadoAP.mesFechados = meses[0]; renderizarAnalisePedidos(); r.push(tabelasAP.fechados.linhas.every(p => { const d = MotorAnalisePedidos.dataDeSerial(p.prev); return d && (d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0')) <= meses[0]; }), tabelasAP.fechados.linhas.length <= total); }
-    estadoAP.mesFechados = ''; renderizarAnalisePedidos(); r.push(tabelasAP.fechados.linhas.length === total); estadoAP.visao = 'painel'; renderizarAnalisePedidos(); return r;
-  }), [true, true, true, true, true]);
+  igual('filtro global: cliente e mês limitam o que aparece em todas as visões, sem mudar a alocação', await p.evaluate(() => {
+    const E = MotorAnalisePedidos.escopoPedidos(estadoAP.pedidos, { cliente: estadoAP.pedidos[0].coligador });
+    const R = estadoAP.resultado, Re = MotorAnalisePedidos.calcular(estadoAP.pedidosEfetivos, estadoAP.ocupacao, estadoAP.cfgCalc, hojeSerialAP(), E);
+    const soma = a => a.reduce((s, x) => s + x, 0), noE = x => E.has(String(x.pedido).toUpperCase());
+    return [E.size > 0, Re.alocacao.length === R.alocacao.filter(noE).length, soma(Re.alocacao.map(x => x.alocado)) === soma(R.alocacao.filter(noE).map(x => x.alocado)),
+      Re.painel.length === R.painel.filter(noE).length, Re.indicadores.pecasCobertas === soma(Re.alocacao.map(x => x.alocado)), MotorAnalisePedidos.escopoPedidos(estadoAP.pedidos, {}) === null];
+  }), [true, true, true, true, true, true]);
+  igual('filtro global: a barra aparece em todas as visões de pedidos, filtra a tabela e o LIMPAR volta ao total', await p.evaluate(() => {
+    const cliente = estadoAP.pedidos[0].coligador, r = [];
+    for (const v of ['painel', 'alocacao', 'faltas', 'ops', 'fechados', 'quase', 'ordem', 'gargalo', 'abastecer', 'atrasados']) {
+      estadoAP.filtroGlobal = { cliente: '', mes: '' }; invalidarEscopoAP(); estadoAP.visao = v; renderizarAnalisePedidos();
+      const tem = !!$('apFiltroCliente') && !!$('apFiltroMes'), total = Object.values(tabelasAP).length ? null : null;
+      r.push(tem);
+    }
+    estadoAP.visao = 'fechados'; estadoAP.filtroFechados = 'todos'; renderizarAnalisePedidos(); const todos = tabelasAP.fechados.linhas.length;
+    estadoAP.filtroGlobal = { cliente, mes: '' }; invalidarEscopoAP(); renderizarAnalisePedidos();
+    r.push(tabelasAP.fechados.linhas.length <= todos && tabelasAP.fechados.linhas.every(x => x.cliente === cliente));
+    document.getElementById('apFiltroLimpar').click(); r.push(tabelasAP.fechados.linhas.length === todos, !document.getElementById('apFiltroLimpar'));
+    estadoAP.visao = 'consulta'; renderizarAnalisePedidos(); r.push(!$('apFiltroCliente')); estadoAP.visao = 'painel'; renderizarAnalisePedidos(); return r;
+  }), Array(14).fill(true));
   igual('abastecimento: tela abre, tem as OPs/pedidos ligados e o link da referência leva ao nível de produto', await p.evaluate(() => {
     estadoAP.visao = 'abastecer'; estadoAP.nivelAbast = 'ref'; estadoAP.filtroAbast = 'todos'; estadoAP.busca.abast = ''; renderizarAnalisePedidos();
     const r = [!!document.querySelector('.ap-nav [data-visao=abastecer]'), !!$('apTab-abast'), tabelasAP.abast.cols.some(c => /OPs abertas/.test(c.t)), tabelasAP.abast.cols.some(c => /Pedidos pendentes \(nº/.test(c.t))];

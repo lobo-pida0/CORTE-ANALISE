@@ -142,11 +142,46 @@ async function publicarAnalisePedidosAP(oQue) {
 }
 // Modo 'simulacao' (saldo físico redistribuído pela Necessidade Fat.) só existe com o saldo importado; senão 'erp'.
 const modoEfetivoAP = () => (estadoAP.saldo && estadoAP.saldo.length && estadoAP.modo !== 'erp') ? 'simulacao' : 'erp';
+// ---------- FILTRO GLOBAL (cliente + "Nec. Fat. até o mês") — vale para todas as visões que listam pedidos ----------
+// O filtro só limita o que aparece; a alocação do estoque e das OPs continua sendo feita com TODOS os pedidos.
+const NOMES_MES_AP = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+const nomeMesAP = m => { const [a, n] = String(m).split('-'); return (NOMES_MES_AP[Number(n) - 1] || n) + '/' + a; };
+const VISOES_COM_FILTRO_AP = ['painel', 'alocacao', 'faltas', 'ops', 'fechados', 'quase', 'ordem', 'gargalo', 'abastecer', 'atrasados', 'comparacao'];
+function invalidarEscopoAP() { estadoAP.escopoCache = null; estadoAP.resultadoEsc = null; estadoAP.atrasados = null; }
+function escopoAP() {
+    const f = estadoAP.filtroGlobal || {}; if (!f.cliente && !f.mes) return null;
+    if (!estadoAP.escopoCache) estadoAP.escopoCache = MotorAnalisePedidos.escopoPedidos(estadoAP.pedidosEfetivos || estadoAP.pedidos || [], f);
+    return estadoAP.escopoCache;
+}
+const filtraEscopoAP = lista => { const e = escopoAP(); return e ? lista.filter(x => e.has(String(x.pedido).toUpperCase())) : lista; };
+const tituloEscopoAP = () => { const f = estadoAP.filtroGlobal || {}; return (f.cliente ? ' — ' + f.cliente : '') + (f.mes ? ' — NEC. FAT. ATÉ ' + nomeMesAP(f.mes).toUpperCase() : ''); };
+// Resultado da alocação restrito ao escopo (Painel, Alocação, Faltas sem OP, OPs a programar): mesma alocação, só os pedidos do filtro
+function resultadoDaVisaoAP(R) {
+    const e = escopoAP(); if (!e) return R;
+    if (!estadoAP.resultadoEsc) estadoAP.resultadoEsc = MotorAnalisePedidos.calcular(estadoAP.pedidosEfetivos || estadoAP.pedidos, estadoAP.ocupacao, estadoAP.cfgCalc, hojeSerialAP(), e);
+    return estadoAP.resultadoEsc;
+}
+function htmlFiltroGlobalAP() {
+    if (!VISOES_COM_FILTRO_AP.includes(estadoAP.visao)) return '';
+    const base = estadoAP.pedidosEfetivos || estadoAP.pedidos || [], f = estadoAP.filtroGlobal || {};
+    const pend = new Map();   // pedido → { cliente, prev }
+    for (const l of base) { if (!(Number(l.pendente) > 0)) continue; const k = String(l.pedido).toUpperCase(); if (!pend.has(k)) pend.set(k, { cliente: l.coligador || '', prev: MotorAnalisePedidos.mesDoSerial(MotorAnalisePedidos.dataDoPedido(l)) }); }
+    const contaCli = new Map(), meses = new Set(); pend.forEach(v => { if (v.cliente) contaCli.set(v.cliente, (contaCli.get(v.cliente) || 0) + 1); if (v.prev) meses.add(v.prev); });
+    const clientes = [...contaCli.keys()].sort((a, b) => contaCli.get(b) - contaCli.get(a) || a.localeCompare(b, 'pt-BR')), listaMeses = [...meses].sort();
+    const cli = clientes.includes(f.cliente) ? f.cliente : '', mes = listaMeses.includes(f.mes) ? f.mes : '';
+    const e = escopoAP(), ativo = !!(cli || mes);
+    return `<div class="ap-filtro-global${ativo ? ' ativo' : ''}"><i class="fas fa-filter"></i>
+        <label>Cliente <select id="apFiltroCliente"><option value="">todos os clientes</option>${clientes.map(c => `<option value="${escHtml(c)}"${c === cli ? ' selected' : ''}>${escHtml(c.length > 44 ? c.slice(0, 43) + '…' : c)} (${fmtNAP(contaCli.get(c))})</option>`).join('')}</select></label>
+        <label title="Só os pedidos com Necessidade Fat. (ou Prev. Fat.) até o fim do mês escolhido">Nec. Fat. até <select id="apFiltroMes"><option value="">todos os meses</option>${listaMeses.map(m => `<option value="${m}"${m === mes ? ' selected' : ''}>${nomeMesAP(m)}</option>`).join('')}</select></label>
+        ${ativo ? `<span class="ap-filtro-info"><strong>${fmtNAP(e ? e.size : 0)}</strong> pedidos no filtro</span><button class="btn" id="apFiltroLimpar" style="padding:3px 10px; font-size:11px;"><i class="fas fa-xmark"></i> LIMPAR</button>` : '<span class="ap-filtro-info">vale para todas as visões abaixo</span>'}
+    </div>`;
+}
 function recalcularAnalisePedidos() {
-    estadoAP.resultado = null; estadoAP.simulacao = null; estadoAP.necAbast = null; estadoAP.atrasados = null; estadoAP.pedidosEfetivos = estadoAP.pedidos;
+    estadoAP.resultado = null; estadoAP.simulacao = null; estadoAP.necAbast = null; estadoAP.atrasados = null; estadoAP.resultadoEsc = null; estadoAP.escopoCache = null; estadoAP.pedidosEfetivos = estadoAP.pedidos;
     if (!estadoAP.pedidos || !estadoAP.ocupacao) return;
     estadoAP.mapaDias = MotorAnalisePedidos.diasNoLocal(estadoAP.ocupacao);   // "Dias Local" de cada OP em cada local
     const cfg = { ...configAP(), posicaoDe: estadoAP.posDe, posicaoAte: estadoAP.posAte };
+    estadoAP.cfgCalc = modoEfetivoAP() === 'simulacao' ? { ...cfg, desempateERP: true } : cfg;
     const t0 = performance.now();
     if (modoEfetivoAP() === 'simulacao') {
         estadoAP.simulacao = MotorAnalisePedidos.simularEstoque(estadoAP.pedidos, estadoAP.saldo, cfg);
@@ -222,12 +257,13 @@ function renderizarAnalisePedidos() {
         return;
     }
     const aviso = R.locaisSemEtapa.length && ehAdminAP() ? `<div class="ap-alerta"><i class="fas fa-triangle-exclamation"></i> ${R.locaisSemEtapa.length} local(is) da BASE OCUPAÇÃO sem etapa cadastrada (contam como posição 0, gastos por último): ${escHtml(R.locaisSemEtapa.slice(0, 6).join(', '))}${R.locaisSemEtapa.length > 6 ? '…' : ''} — ajuste em <a href="#" data-ir-visao="config">CONFIGURAÇÃO</a>.</div>` : '';
-    const html = { painel: htmlPainelAP, alocacao: htmlAlocacaoAP, faltas: htmlFaltasAP, ops: htmlOPsAP, consulta: htmlConsultaAP, comparacao: htmlComparacaoAP, fechados: htmlFechadosAP, quase: htmlQuaseAP, ordem: htmlOrdemAP, gargalo: htmlGargaloLocalAP, abastecer: htmlAbastecerAP, atrasados: htmlAtrasadosAP, remessas: htmlRemessasAP }[estadoAP.visao] || htmlPainelAP;
+    const Rv = resultadoDaVisaoAP(R);
+    const html = { painel: () => htmlPainelAP(Rv), alocacao: () => htmlAlocacaoAP(Rv), faltas: () => htmlFaltasAP(Rv), ops: () => htmlOPsAP(Rv), consulta: htmlConsultaAP, comparacao: htmlComparacaoAP, fechados: htmlFechadosAP, quase: htmlQuaseAP, ordem: htmlOrdemAP, gargalo: htmlGargaloLocalAP, abastecer: htmlAbastecerAP, atrasados: htmlAtrasadosAP, remessas: htmlRemessasAP }[estadoAP.visao] || htmlPainelAP;
     const sim = estadoAP.simulacao;
     const notaModo = modo === 'simulacao'
         ? `<div class="ap-modo-nota simulacao"><i class="fas fa-flask"></i> <strong>Simulação:</strong> o saldo físico (todas as empresas somadas) foi redistribuído entre <strong>todos</strong> os pedidos pendentes pela <strong>Necessidade Fat.</strong> (ou Prev. Fat.; empate pela ordem do ERP), ignorando o "Fecha Físico" do ERP. O que continua faltando vai para as OPs na mesma ordem. ${sim.resumo.skusEstimados ? `${fmtNAP(sim.resumo.skusEstimados)} produto(s) fora do relatório de saldo usaram o Fecha Físico do ERP como estimativa.` : ''} <a href="#" data-ir-visao="comparacao">Ver o que muda em relação ao ERP →</a></div>`
         : `<div class="ap-modo-nota"><i class="fas fa-building"></i> <strong>ERP:</strong> falta de estoque calculada pelo ERP (estoque reservado pela Chegada → Prioridade → Inclusão), OPs distribuídas pela Necessidade Fat. — igual à planilha original.</div>`;
-    el.innerHTML = notaModo + aviso + html(R);
+    el.innerHTML = notaModo + aviso + htmlFiltroGlobalAP() + html(R);
     Object.keys(tabelasAP).forEach(id => { if ($('apTab-' + id)) desenharTabelaAP(id); });
 }
 
@@ -370,26 +406,10 @@ function htmlConsultaAP() {
 // ---------- PEDIDOS 100% ----------
 function htmlFechadosAP(R) {
     const sim = modoEfetivoAP() === 'simulacao';
-    const todos = MotorAnalisePedidos.situacaoPedidos(estadoAP.pedidosEfetivos || estadoAP.pedidos, R);
+    const todos = filtraEscopoAP(MotorAnalisePedidos.situacaoPedidos(estadoAP.pedidosEfetivos || estadoAP.pedidos, R));
     const filtro = estadoAP.filtroFechados || 'todos';
     const fechados = todos.filter(p => p.status === 'Fecha com estoque' || p.status === 'Fecha com estoque + OPs').sort((a, b) => ((a.prev || 99999) - (b.prev || 99999)) || ((a.chegada || 99999) - (b.chegada || 99999)));
-    // "Nec. Fat. até o mês": mostra só os pedidos com Necessidade Fat. (ou Prev.) até o fim do mês escolhido
-    const mesDe = v => { const d = v > 0 ? MotorAnalisePedidos.dataDeSerial(v) : null; return d ? d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') : ''; };
-    const meses = [...new Set(fechados.map(p => mesDe(p.prev)).filter(Boolean))].sort();
-    const mesSel = meses.includes(estadoAP.mesFechados) ? estadoAP.mesFechados : '';
-    const ateMes = ls => mesSel ? ls.filter(p => { const m = mesDe(p.prev); return m && m <= mesSel; }) : ls;
-    // Cliente (coligador: Sodexo, Protege, Atacadão...). Lista ordenada pelos que têm mais pedidos que fecham.
-    const contaCli = new Map(); fechados.forEach(p => { if (p.cliente) contaCli.set(p.cliente, (contaCli.get(p.cliente) || 0) + 1); });
-    const clientes = [...contaCli.keys()].sort((a, b) => contaCli.get(b) - contaCli.get(a) || a.localeCompare(b, 'pt-BR'));
-    const cliSel = clientes.includes(estadoAP.clienteFechados) ? estadoAP.clienteFechados : '';
-    const porCliente = ls => cliSel ? ls.filter(p => p.cliente === cliSel) : ls;
-    const porTipo = filtro === 'estoque' ? fechados.filter(p => p.status === 'Fecha com estoque') : (filtro === 'ops' ? fechados.filter(p => p.status === 'Fecha com estoque + OPs') : fechados);
-    const mostrar = ateMes(porCliente(porTipo));
-    const seletorCliente = clientes.length ? `<label class="ap-mes-ate" title="Mostra só os pedidos do cliente (coligador) escolhido">Cliente
-        <select id="apClienteFechados"><option value="">todos os clientes</option>${clientes.map(c => `<option value="${escHtml(c)}"${c === cliSel ? ' selected' : ''}>${escHtml(c.length > 42 ? c.slice(0, 41) + '…' : c)} (${fmtNAP(porTipo.filter(p => p.cliente === c).length)})</option>`).join('')}</select></label>` : '';
-    const nomeMes = m => { const [a, n] = m.split('-'); return ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][Number(n) - 1] + '/' + a; };
-    const seletorMes = `<label class="ap-mes-ate" title="Mostra só os pedidos com Necessidade Fat. (ou Prev. Fat.) até o fim do mês escolhido">Nec. Fat. até
-        <select id="apMesFechados"><option value="">todos os meses</option>${meses.map(m => `<option value="${m}"${m === mesSel ? ' selected' : ''}>${nomeMes(m)} (${fmtNAP(porCliente(porTipo).filter(p => { const x = mesDe(p.prev); return x && x <= m; }).length)} pedidos)</option>`).join('')}</select></label>`;
+    const mostrar = filtro === 'estoque' ? fechados.filter(p => p.status === 'Fecha com estoque') : (filtro === 'ops' ? fechados.filter(p => p.status === 'Fecha com estoque + OPs') : fechados);
     const soma = (ls, f) => ls.reduce((s, p) => s + p[f], 0);
     const est = fechados.filter(p => p.status === 'Fecha com estoque'), comOP = fechados.filter(p => p.status === 'Fecha com estoque + OPs');
     const corSt = { 'Fecha com estoque': 'var(--cor-despacho)', 'Fecha com estoque + OPs': 'var(--cor-sugestao)' };
@@ -412,14 +432,14 @@ function htmlFechadosAP(R) {
         </div>
         <div class="ap-filtros" style="align-items:center;">${chip('todos', `Todos (${fmtNAP(fechados.length)})`)}${chip('estoque', `Só com estoque (${fmtNAP(est.length)})`)}${chip('ops', `Precisam de OP (${fmtNAP(comOP.length)})`)}
             <span class="ap-nota" style="margin:0;">${sim ? 'Estoque da simulação (saldo físico pela Necessidade Fat.).' : 'Estoque calculado pelo ERP (Fecha Físico).'} "Precisam de OP" fecham quando as OPs da última coluna ficarem prontas. Ordenado pela Necessidade Fat.</span></div>
-        ${blocoTabelaAP('fechados', 'PEDIDOS QUE FECHAM 100%' + (cliSel ? ' — ' + cliSel : '') + (mesSel ? ' — NEC. FAT. ATÉ ' + nomeMes(mesSel).toUpperCase() : ''), tabelasAP.fechados.cols, mostrar, 'var(--cor-despacho)', seletorCliente + seletorMes)}`;
+        ${blocoTabelaAP('fechados', 'PEDIDOS QUE FECHAM 100%' + tituloEscopoAP(), tabelasAP.fechados.cols, mostrar, 'var(--cor-despacho)')}`;
 }
 
 // ---------- QUASE FECHANDO ----------
 // Pedidos a que faltam até N peças (só com o estoque) e ONDE está cada peça que falta (OP, local e etapa).
 function htmlQuaseAP(R) {
     const sim = modoEfetivoAP() === 'simulacao', max = estadoAP.maxFaltaQuase || 1;
-    const linhas = MotorAnalisePedidos.quaseFechados(estadoAP.pedidosEfetivos || estadoAP.pedidos, R, max, estadoAP.ocupacao);
+    const linhas = filtraEscopoAP(MotorAnalisePedidos.quaseFechados(estadoAP.pedidosEfetivos || estadoAP.pedidos, R, max, estadoAP.ocupacao));
     const peds = new Map(); linhas.forEach(x => { if (!peds.has(x.pedido)) peds.set(x.pedido, x); });
     const ps = [...peds.values()], comOP = new Set(linhas.filter(x => x.onde === 'Em OP').map(x => x.pedido));
     const todosEmOP = ps.filter(p => linhas.filter(x => x.pedido === p.pedido).every(x => x.onde === 'Em OP'));
@@ -456,7 +476,7 @@ function htmlQuaseAP(R) {
 // Ranking dos pedidos pelo quão perto estão de fechar: o que manda é a OP mais atrasada (gargalo) alocada ao pedido.
 function htmlOrdemAP(R) {
     const sim = modoEfetivoAP() === 'simulacao';
-    const todos = MotorAnalisePedidos.ordemFechamento(estadoAP.pedidosEfetivos || estadoAP.pedidos, R, estadoAP.ocupacao);
+    const todos = filtraEscopoAP(MotorAnalisePedidos.ordemFechamento(estadoAP.pedidosEfetivos || estadoAP.pedidos, R, estadoAP.ocupacao));
     const f = estadoAP.filtroOrdem || 'todos', nomes = MotorAnalisePedidos.NOMES_POSICAO;
     const mostrar = f === 'prontos' ? todos.filter(x => x.etapaGargalo === 20) : (f === 'op' ? todos.filter(x => x.etapaGargalo < 20) : (f === 'costura' ? todos.filter(x => x.etapaGargalo >= 16 && x.etapaGargalo < 20) : todos));
     const prontos = todos.filter(x => x.etapaGargalo === 20), costura = todos.filter(x => x.etapaGargalo >= 16 && x.etapaGargalo < 20), antesCorte = todos.filter(x => x.etapaGargalo <= 10);
@@ -515,7 +535,7 @@ function colsRemessaAP() {
 // De todos os pedidos que dependem de OP, a parte presa em cada local (o local da OP que falta chegar para o pedido fechar).
 function htmlGargaloLocalAP(R) {
     const nomes = MotorAnalisePedidos.NOMES_POSICAO;
-    const todos = MotorAnalisePedidos.ordemFechamento(estadoAP.pedidosEfetivos || estadoAP.pedidos, R, estadoAP.ocupacao);
+    const todos = filtraEscopoAP(MotorAnalisePedidos.ordemFechamento(estadoAP.pedidosEfetivos || estadoAP.pedidos, R, estadoAP.ocupacao));
     const gl = MotorAnalisePedidos.gargaloPorLocal(todos), depTotal = todos.filter(x => x.etapaGargalo < 20).length;
     registrarTabelaAP('gargaloLocal', [
         { t: 'Local onde falta chegar a OP', v: x => x.local, h: x => `<strong>${escHtml(x.local)}</strong>`, cls: 'ap-col-texto' },
@@ -557,7 +577,7 @@ function htmlPedidosAbastAP(x) {
 // ---------- PEDIDOS ATRASADOS × OPs ----------
 // As referências dos pedidos mais atrasados e as OPs que existem pra elas — pra decidir quais OPs puxar primeiro.
 function htmlAtrasadosAP() {
-    if (!estadoAP.atrasados) estadoAP.atrasados = MotorAnalisePedidos.atrasadosComOPs(estadoAP.pedidosEfetivos || estadoAP.pedidos, estadoAP.ocupacao, configAP(), hojeSerialAP());
+    if (!estadoAP.atrasados) estadoAP.atrasados = MotorAnalisePedidos.atrasadosComOPs(filtraEscopoAP(estadoAP.pedidosEfetivos || estadoAP.pedidos), estadoAP.ocupacao, configAP(), hojeSerialAP());
     const A = estadoAP.atrasados, rs = A.resumo, nivel = estadoAP.nivelAtr || 'ref', minDias = Number(estadoAP.diasAtr || 0), fs = estadoAP.statusAtr || 'todos';
     const corSt = { 'Sem OP': 'var(--cor-alerta)', 'OP não cobre tudo': '#B8862A', 'OP cobre': 'var(--cor-despacho)', 'Estoque cobre': 'var(--texto-secundario)' };
     const pill = x => `<span class="pill" style="background:${corSt[x.status]}; color:white;">${escHtml(x.status)}</span>`;
@@ -600,7 +620,8 @@ function htmlAbastecerAP(R) {
     if (!estadoAP.necAbast) estadoAP.necAbast = MotorAnalisePedidos.necessidadeAbastecimento(estadoAP.pedidos, saldo || [], estadoAP.ocupacao, configAP(), hojeSerialAP(), saldoRef);
     const N = estadoAP.necAbast, nivel = (!saldo || !saldo.length) ? 'ref' : (estadoAP.nivelAbast || 'ref'), fil = estadoAP.filtroAbast || 'todos';
     const rs = nivel === 'ref' && N.resumoRef ? { ...N.resumo, ...N.resumoRef, saldoTemMinimoMedia: true } : N.resumo;
-    const base = nivel === 'sku' ? N.skus : N.refs, rotulos = { 1: 'Pedido sem cobertura', 2: 'Pedido com OP parcial', 3: 'Abaixo do mínimo', 4: 'Cobertura curta' };
+    const escA = escopoAP(), temPed = x => (x.pedidos || []).some(p => escA.has(String(p).toUpperCase()));
+    const base = (nivel === 'sku' ? N.skus : N.refs).filter(x => !escA || temPed(x)), rotulos = { 1: 'Pedido sem cobertura', 2: 'Pedido com OP parcial', 3: 'Abaixo do mínimo', 4: 'Cobertura curta' };
     const cont = t => base.filter(x => x.tier === t).length;
     const linhas = fil === 'todos' ? base : base.filter(x => x.tier === Number(fil));
     const cor = { 1: 'var(--cor-alerta)', 2: '#B8862A', 3: 'var(--cor-sugestao)', 4: 'var(--texto-secundario)' };
@@ -640,10 +661,11 @@ function htmlAbastecerAP(R) {
 // ---------- SIMULAÇÃO × ERP ----------
 function htmlComparacaoAP() {
     const s = estadoAP.simulacao; if (!s) return '';
-    const r = s.resumo;
-    const lista = s.comparacao.filter(c => c.mudanca !== 'Igual');
+    const r = escopoAP() ? { passamAFechar: 0, deixamDeFechar: 0, ganhamPecas: 0, perdemPecas: 0, pecasRedistribuidas: 0, fechaSim: s.resumo.fechaSim, fechaERP: s.resumo.fechaERP } : s.resumo;
+    const lista = filtraEscopoAP(s.comparacao).filter(c => c.mudanca !== 'Igual');
     const ordemMud = { 'Passa a fechar': 0, 'Deixa de fechar': 1, 'Ganha peças': 2, 'Perde peças': 3 };
     const ord = [...lista].sort((a, b) => (ordemMud[a.mudanca] - ordemMud[b.mudanca]) || ((a.prev || 99999) - (b.prev || 99999)));
+    if (escopoAP()) lista.forEach(c => { if (c.mudanca === 'Passa a fechar') r.passamAFechar++; else if (c.mudanca === 'Deixa de fechar') r.deixamDeFechar++; else if (c.mudanca === 'Ganha peças') r.ganhamPecas++; else if (c.mudanca === 'Perde peças') r.perdemPecas++; r.pecasRedistribuidas += Math.abs(Number(c.diferenca) || 0); });
     const corMud = { 'Passa a fechar': 'var(--cor-despacho)', 'Ganha peças': '#4C8A6A', 'Deixa de fechar': 'var(--cor-alerta)', 'Perde peças': '#B8862A' };
     registrarTabelaAP('comparacao', [
         { t: 'Mudança', v: c => c.mudanca, h: c => `<span class="pill" style="background:${corMud[c.mudanca]}; color:white;">${escHtml(c.mudanca)}</span>` },
@@ -744,6 +766,7 @@ function ligarEventosAnalisePedidos() {
         const fiA = e.target.closest('[data-filtro-abast]'); if (fiA) { estadoAP.filtroAbast = fiA.dataset.filtroAbast; renderizarAnalisePedidos(); return; }
         const lr = e.target.closest('.ap-link-ref');
         if (lr) { e.preventDefault(); estadoAP.visao = 'abastecer'; estadoAP.nivelAbast = 'sku'; estadoAP.filtroAbast = 'todos'; estadoAP.busca.abast = lr.dataset.ref; renderizarAnalisePedidos(); window.scrollTo({ top: 0 }); return; }
+        if (e.target.closest('#apFiltroLimpar')) { estadoAP.filtroGlobal = { cliente: '', mes: '' }; invalidarEscopoAP(); renderizarAnalisePedidos(); return; }
         const ff = e.target.closest('[data-filtro-fechados]'); if (ff) { estadoAP.filtroFechados = ff.dataset.filtroFechados; renderizarAnalisePedidos(); return; }
         const md = e.target.closest('#apModo button[data-modo]');
         if (md && !md.disabled) { estadoAP.modo = md.dataset.modo; recalcularAnalisePedidos(); renderizarAnalisePedidos(); return; }
@@ -778,8 +801,10 @@ function ligarEventosAnalisePedidos() {
     const redesenhar = debounce(id => desenharTabelaAP(id), 200);
     raiz.addEventListener('input', e => { if (e.target.classList.contains('ap-busca')) { estadoAP.busca[e.target.dataset.tabela] = e.target.value; redesenhar(e.target.dataset.tabela); } });
     raiz.addEventListener('change', e => {
-        if (e.target.id === 'apClienteFechados') { estadoAP.clienteFechados = e.target.value; renderizarAnalisePedidos(); return; }
-        if (e.target.id === 'apMesFechados') { estadoAP.mesFechados = e.target.value; renderizarAnalisePedidos(); return; }
+        if (e.target.id === 'apFiltroCliente' || e.target.id === 'apFiltroMes') {
+            estadoAP.filtroGlobal = { cliente: $('apFiltroCliente') ? $('apFiltroCliente').value : '', mes: $('apFiltroMes') ? $('apFiltroMes').value : '' };
+            invalidarEscopoAP(); renderizarAnalisePedidos(); return;
+        }
         if (e.target.id === 'apMaxFaltaQuase') { estadoAP.maxFaltaQuase = Number(e.target.value) || 1; renderizarAnalisePedidos(); return; }
         if (e.target.id === 'apPosDe' || e.target.id === 'apPosAte') {
             estadoAP.posDe = Number($('apPosDe').value); estadoAP.posAte = Number($('apPosAte').value);
