@@ -378,17 +378,24 @@ function htmlFechadosAP(R) {
     const meses = [...new Set(fechados.map(p => mesDe(p.prev)).filter(Boolean))].sort();
     const mesSel = meses.includes(estadoAP.mesFechados) ? estadoAP.mesFechados : '';
     const ateMes = ls => mesSel ? ls.filter(p => { const m = mesDe(p.prev); return m && m <= mesSel; }) : ls;
+    // Empresa do pedido (coluna Emp. do RESUMO GERAL DOS PEDIDOS; só existe se a base foi importada com ela)
+    const empresas = [...new Set(fechados.map(p => p.empresa).filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b), 'pt-BR', { numeric: true }));
+    const empSel = empresas.includes(estadoAP.empresaFechados) ? estadoAP.empresaFechados : '';
+    const porEmpresa = ls => empSel ? ls.filter(p => p.empresa === empSel) : ls;
     const porTipo = filtro === 'estoque' ? fechados.filter(p => p.status === 'Fecha com estoque') : (filtro === 'ops' ? fechados.filter(p => p.status === 'Fecha com estoque + OPs') : fechados);
-    const mostrar = ateMes(porTipo);
+    const mostrar = ateMes(porEmpresa(porTipo));
+    const avisoEmpresa = !empresas.length && ehAdminAP() ? '<span class="ap-nota" style="margin:0 0 0 12px;">Para filtrar por empresa, importe de novo o relatório de pedidos (a coluna Emp. passou a ser lida).</span>' : '';
+    const seletorEmpresa = empresas.length ? `<label class="ap-mes-ate" title="Mostra só os pedidos da empresa escolhida (coluna Emp. do relatório de pedidos)">Empresa
+        <select id="apEmpresaFechados"><option value="">todas</option>${empresas.map(e => `<option value="${escHtml(e)}"${e === empSel ? ' selected' : ''}>${escHtml(e)} (${fmtNAP(porTipo.filter(p => p.empresa === e).length)} pedidos)</option>`).join('')}</select></label>` : '';
     const nomeMes = m => { const [a, n] = m.split('-'); return ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][Number(n) - 1] + '/' + a; };
     const seletorMes = `<label class="ap-mes-ate" title="Mostra só os pedidos com Necessidade Fat. (ou Prev. Fat.) até o fim do mês escolhido">Nec. Fat. até
-        <select id="apMesFechados"><option value="">todos os meses</option>${meses.map(m => `<option value="${m}"${m === mesSel ? ' selected' : ''}>${nomeMes(m)} (${fmtNAP(porTipo.filter(p => { const x = mesDe(p.prev); return x && x <= m; }).length)} pedidos)</option>`).join('')}</select></label>`;
+        <select id="apMesFechados"><option value="">todos os meses</option>${meses.map(m => `<option value="${m}"${m === mesSel ? ' selected' : ''}>${nomeMes(m)} (${fmtNAP(porEmpresa(porTipo).filter(p => { const x = mesDe(p.prev); return x && x <= m; }).length)} pedidos)</option>`).join('')}</select></label>`;
     const soma = (ls, f) => ls.reduce((s, p) => s + p[f], 0);
     const est = fechados.filter(p => p.status === 'Fecha com estoque'), comOP = fechados.filter(p => p.status === 'Fecha com estoque + OPs');
     const corSt = { 'Fecha com estoque': 'var(--cor-despacho)', 'Fecha com estoque + OPs': 'var(--cor-sugestao)' };
     const cols = [
         { t: 'Como fecha', v: p => p.status, h: p => `<span class="pill" style="background:${corSt[p.status]}; color:white;">${escHtml(p.status)}</span>` },
-        { t: 'Pedido', v: p => p.pedido, h: p => linkPedidoAP(p.pedido) }, { t: 'Cliente (Coligador)', v: p => p.cliente }, { t: 'Situação', v: p => p.situacao },
+        { t: 'Pedido', v: p => p.pedido, h: p => linkPedidoAP(p.pedido) }, ...(empresas.length ? [{ t: 'Emp.', v: p => p.empresa }] : []), { t: 'Cliente (Coligador)', v: p => p.cliente }, { t: 'Situação', v: p => p.situacao },
         { t: 'Nec. Fat. (ou Prev.)', v: p => p.prev, f: 'data' }, { t: 'Chegada', v: p => p.chegada, f: 'data' }, { t: 'Prior', v: p => p.prior, num: 1 },
         { t: 'Peças pendentes', v: p => p.pendente, f: 'n', num: 1, soma: 1 }, { t: 'Do estoque', v: p => p.doEstoque, f: 'n', num: 1, soma: 1 }, { t: 'Das OPs', v: p => p.dasOPs, f: 'n', num: 1, soma: 1 },
         { t: 'R$ pendente', v: p => p.rsPendente, f: 'rs', num: 1, soma: 1 }
@@ -405,7 +412,7 @@ function htmlFechadosAP(R) {
         </div>
         <div class="ap-filtros" style="align-items:center;">${chip('todos', `Todos (${fmtNAP(fechados.length)})`)}${chip('estoque', `Só com estoque (${fmtNAP(est.length)})`)}${chip('ops', `Precisam de OP (${fmtNAP(comOP.length)})`)}
             <span class="ap-nota" style="margin:0;">${sim ? 'Estoque da simulação (saldo físico pela Necessidade Fat.).' : 'Estoque calculado pelo ERP (Fecha Físico).'} "Precisam de OP" fecham quando as OPs da última coluna ficarem prontas. Ordenado pela Necessidade Fat.</span></div>
-        ${blocoTabelaAP('fechados', mesSel ? 'PEDIDOS QUE FECHAM 100% — NEC. FAT. ATÉ ' + nomeMes(mesSel).toUpperCase() : 'PEDIDOS QUE FECHAM 100%', tabelasAP.fechados.cols, mostrar, 'var(--cor-despacho)', seletorMes)}`;
+        ${blocoTabelaAP('fechados', 'PEDIDOS QUE FECHAM 100%' + (empSel ? ' — EMPRESA ' + empSel : '') + (mesSel ? ' — NEC. FAT. ATÉ ' + nomeMes(mesSel).toUpperCase() : ''), tabelasAP.fechados.cols, mostrar, 'var(--cor-despacho)', seletorEmpresa + seletorMes + avisoEmpresa)}`;
 }
 
 // ---------- QUASE FECHANDO ----------
@@ -771,6 +778,7 @@ function ligarEventosAnalisePedidos() {
     const redesenhar = debounce(id => desenharTabelaAP(id), 200);
     raiz.addEventListener('input', e => { if (e.target.classList.contains('ap-busca')) { estadoAP.busca[e.target.dataset.tabela] = e.target.value; redesenhar(e.target.dataset.tabela); } });
     raiz.addEventListener('change', e => {
+        if (e.target.id === 'apEmpresaFechados') { estadoAP.empresaFechados = e.target.value; renderizarAnalisePedidos(); return; }
         if (e.target.id === 'apMesFechados') { estadoAP.mesFechados = e.target.value; renderizarAnalisePedidos(); return; }
         if (e.target.id === 'apMaxFaltaQuase') { estadoAP.maxFaltaQuase = Number(e.target.value) || 1; renderizarAnalisePedidos(); return; }
         if (e.target.id === 'apPosDe' || e.target.id === 'apPosAte') {
