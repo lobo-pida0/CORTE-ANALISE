@@ -12,7 +12,7 @@ const normCabAP = s => String(s === undefined || s === null ? '' : s).normalize(
     .toUpperCase().replace(/\./g, ' ').replace(/\s+/g, ' ').trim();
 
 const COLUNAS_PEDIDOS_AP = {
-    pedido: ['PEDIDO'], nome: ['NOME'], coligador: ['COLIGADOR'], situacao: ['SITUACAO'], prior: ['PRIOR'], chegada: ['CHEGADA'], inclusao: ['INCLUSAO'],
+    pedido: ['PEDIDO'], empresa: ['EMP', 'EMPRESA'], nome: ['NOME'], coligador: ['COLIGADOR'], situacao: ['SITUACAO'], prior: ['PRIOR'], chegada: ['CHEGADA'], inclusao: ['INCLUSAO'],
     prevFat: ['PREV FAT'], necFat: ['NECESSIDADE FAT'], ref: ['REFERENCIA'], desc: ['DESCRICAO'], produto: ['PRODUTO'], cor: ['COR'], tam: ['TAM'],
     rsPendente: ['R$ PENDENTE'], pendente: ['PENDENTE'], fechaFisico: ['FECHA FISICO'], faltaEstoque: ['FALTA ESTOQUE'], restricao: ['RESTRICAO DE FATURAMENTO', 'RESTRICAO FATURAMENTO']
 };

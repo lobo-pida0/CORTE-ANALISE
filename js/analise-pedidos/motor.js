@@ -216,7 +216,7 @@ const MotorAnalisePedidos = (() => {
         return ordem.map(k => porPed.get(k)).filter(a => a.pend > 0).map(a => {
             const l = a.l, eps = 1e-9, falta = Math.max(0, a.pend - a.estoque - a.op);
             const status = a.estoque >= a.pend - eps ? 'Fecha com estoque' : (a.estoque + a.op >= a.pend - eps ? 'Fecha com estoque + OPs' : ((a.estoque + a.op) > eps ? 'Parcial' : 'Sem estoque e sem OP'));
-            return { pedido: l.pedido, cliente: l.coligador ?? '', situacao: l.situacao, prev: dataDoPedido(l), necFat: l.necFat ?? '', prevFat: num(l.prevFat) || '', chegada: num(l.chegada) || '', prior: l.prior,
+            return { pedido: l.pedido, empresa: txt(l.empresa), cliente: l.coligador ?? '', situacao: l.situacao, prev: dataDoPedido(l), necFat: l.necFat ?? '', prevFat: num(l.prevFat) || '', chegada: num(l.chegada) || '', prior: l.prior,
                 pendente: a.pend, doEstoque: a.estoque, dasOPs: a.op, falta, ops: a.ops.join(', '), rsPendente: a.rs, status, fechaNoERP: a.erp >= a.pend - eps };
         });
     }
