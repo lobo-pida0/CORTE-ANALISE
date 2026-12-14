@@ -1,14 +1,11 @@
 // =========================================================================
-// 📌 COLUNAS FIXAS — nas tabelas largas (Programação, Máquinas de Enfesto e
-// Sequência) as primeiras colunas (marcar / OP) ficam coladas à esquerda
+// 📌 COLUNAS FIXAS — nas tabelas largas (Sequência da costura) as primeiras colunas (marcar / OP) ficam coladas à esquerda
 // quando se rola pro lado. O cabeçalho já era fixo em cima. Só liga em tela
 // larga (>= 1100px); em tela estreita a tabela rola normal. As posições
 // (left) são medidas pela largura real de cada coluna e refeitas sempre que
 // a tabela é redesenhada.
 // =========================================================================
 const CONFIG_COLUNAS_FIXAS = [
-    { tbody: 'listaDespacho', fixas: 5 },       // MOV, SEL, ORDEM, CICLO, OP
-    { tbody: 'listaMaquinaEnfesto', fixas: 4 }, // marcar, ORDEM, CICLO, OP
     { tbody: 'seqCostListaOPs', fixas: 2 },     // marcar, OP
 ];
 function ajustarColunasFixas() {
@@ -45,58 +42,20 @@ function toggleDensidadeTabelas() { document.body.classList.toggle('tabelas-dens
 function toggleTema() { document.body.classList.toggle('dark-mode'); localStorage.setItem('temaEscuro', document.body.classList.contains('dark-mode')); try { renderizarEficienciaCostura(); } catch (e) {} }
 function exportarBackup() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(localStorage)], { type: "application/json" })); a.download = `Backup_${new Date().getDate()}.json`; a.click(); }
 
-// Imprime só a lista de "PROGRAMAR LOTE" (tabela filtrada de OPs na
-// Programação), do jeito que ela aparece na tela — a folha de estilo de
-// impressão (@media print no CSS) isola só essa seção, tira o resto da
-// página, e não corta tabela grande.
-// Antes chamava window.print() direto, contando com uma regra de CSS fixa
-// que deixava #secaoProgramarLote sempre visível na impressão, não importa
-// a aba. Isso conflitava com QUALQUER outra seção usando o mecanismo
-// genérico (imprimirSecao) ao mesmo tempo — as duas apareciam juntas,
-// causando um bloco vazio estranho (bug real relatado pelo usuário na
-// impressão da Sequência). Unificado: agora usa o mesmo mecanismo.
-function imprimirTela() { imprimirSecao('secaoProgramarLote'); }
-
 // Imprime só UMA seção da tela, isolando ela do resto — genérico, dá pra
 // usar em qualquer aba futura, só passando o id do elemento (não precisa
 // de uma função nova nem de CSS novo pra cada caso).
 // Qual seção clonar pra área de impressão — setado por imprimirSecao(id) e
-// lido dentro do 'beforeprint' (não antes: precisa rodar DEPOIS da lógica
-// de esconder linha-por-linha do Programar Lote logo abaixo, senão o
-// clone sai com a seleção errada).
+// lido dentro do 'beforeprint' (depois de esconder as linhas não marcadas).
 let idSecaoParaImprimir = null;
 function imprimirSecao(idElemento) {
     idSecaoParaImprimir = idElemento;
     window.print();
 }
 
-// Na hora de imprimir, esconde as OPs que NÃO estão marcadas (só imprime o
-// que foi selecionado) — e some também com a barra "LOTE MATÉRIA-PRIMA" de
-// um bloco inteiro se nenhuma OP dele estiver marcada. Se nada estiver
-// marcado, imprime tudo (senão a folha sairia em branco, o que quase certamente
-// não é a intenção). Depois de imprimir, desfaz tudo pra tela voltar ao normal.
 window.addEventListener('beforeprint', () => {
-    const linhas = $$('#secaoProgramarLote .tabela-dados tbody tr');
-    const temSelecao = [...linhas].some(tr => tr.querySelector('.check-lote:checked'));
-
-    let divisorAtual = null, temMarcadaNoBloco = false;
-    linhas.forEach(tr => {
-        if (tr.classList.contains('linha-lote-mp')) {
-            if (divisorAtual) divisorAtual.classList.toggle('imprimir-esconder', temSelecao && !temMarcadaNoBloco);
-            divisorAtual = tr; temMarcadaNoBloco = false;
-            return;
-        }
-        const checkbox = tr.querySelector('.check-lote');
-        if (checkbox) {
-            if (checkbox.checked) temMarcadaNoBloco = true;
-            tr.classList.toggle('imprimir-esconder', temSelecao && !checkbox.checked);
-        }
-    });
-    if (divisorAtual) divisorAtual.classList.toggle('imprimir-esconder', temSelecao && !temMarcadaNoBloco);
-
-    // Mesma ideia do Programar Lote, agora pra Sequência da Produção: se
-    // alguma OP estiver marcada, só ela(s) saem na impressão; se nenhuma
-    // estiver marcada, imprime a fila inteira (não faz sentido uma folha
+    // Sequência da Produção: se alguma OP estiver marcada, só ela(s) saem na
+    // impressão; se nenhuma estiver marcada, imprime a fila inteira (não faz sentido uma folha
     // em branco só porque ninguém marcou nada).
     const linhasSeq = $$('#secaoImprimirSeqCostura .tabela-dados tbody tr');
     const temSelecaoSeq = [...linhasSeq].some(tr => tr.querySelector('.check-imprimir-seq:checked'));
@@ -214,203 +173,5 @@ function abrirFecharMultiSelect(idGatilho, idLista, event) {
     lista.style.display = 'block';
 }
 
-function toggleMultiSelect(event) { abrirFecharMultiSelect('toggleMultiSelect', 'listaFiltroLocal', event); }
-
-function inicializarFiltros() {
-    locaisSelecionados = [...new Set(bancoDadosOPs.map(o => o.localDestino))].sort();
-    if ($('listaFiltroLocal')) $('listaFiltroLocal').innerHTML = `<label style="font-weight:bold;"><input type="checkbox" id="chkLoc" checked onchange="$$('.chk-loc').forEach(c=>c.checked=$('chkLoc').checked); locaisSelecionados=Array.from($$('.chk-loc')).filter(c=>c.checked).map(c=>c.value); renderizarTudoImediato();"> TUDO</label>` + locaisSelecionados.map(l => `<label><input type="checkbox" class="chk-loc" value="${l}" checked onchange="locaisSelecionados=Array.from($$('.chk-loc')).filter(c=>c.checked).map(c=>c.value); renderizarTudoImediato();"> ${l}</label>`).join('');
-}
-
-// Filtro de "Data de Corte" no estilo Excel: lista as datas que REALMENTE
-// aparecem nas OPs (não um intervalo digitado), com "Selecionar tudo" no
-// topo. Guarda por EXCLUSÃO (igual os filtros da Fila de Corte) — assim uma
-// data nova de uma sincronização futura entra marcada por padrão, em vez de
-// sumir da tela sem explicação.
-const CHAVE_SEM_DATA_CORTE = '__SEM_DATA__';
-let datasCorteExcluidas = new Set();
-
-function renderizarFiltroDataCorte() {
-    const el = $('listaFiltroDataCorte');
-    if (!el) return;
-
-    const mapaDatas = new Map(); // 'dd/mm/aaaa' -> Date, só pra ordenar certo
-    let temSemData = false;
-    bancoDadosOPs.forEach(op => {
-        if (!op.dataCorte) { temSemData = true; return; }
-        const d = new Date(op.dataCorte);
-        if (isNaN(d.getTime())) { temSemData = true; return; }
-        const chave = formatarDataBR(op.dataCorte);
-        if (chave && !mapaDatas.has(chave)) mapaDatas.set(chave, d);
-    });
-    const datas = [...mapaDatas.entries()].sort((a, b) => a[1] - b[1]).map(([chave]) => chave);
-    if (temSemData) datas.push(CHAVE_SEM_DATA_CORTE);
-
-    if (datas.length === 0) {
-        el.innerHTML = '<label style="color:var(--texto-secundario); padding:8px 12px; display:block;">Nenhuma data disponível — sincronize primeiro.</label>';
-        atualizarTextoFiltroDataCorte(0, 0);
-        return;
-    }
-
-    const marcadas = datas.filter(d => !datasCorteExcluidas.has(d)).length;
-    const todasMarcadas = marcadas === datas.length;
-
-    let html = `<label style="font-weight:700; border-bottom:1px solid var(--borda-cor);">
-        <input type="checkbox" id="chkTodasDatasCorte" ${todasMarcadas ? 'checked' : ''}> Selecionar tudo</label>`;
-    html += datas.map(d => {
-        const rotulo = d === CHAVE_SEM_DATA_CORTE ? '(sem data)' : d;
-        return `<label><input type="checkbox" class="chk-data-corte" value="${d}" ${datasCorteExcluidas.has(d) ? '' : 'checked'}> ${rotulo}</label>`;
-    }).join('');
-    el.innerHTML = html;
-
-    atualizarTextoFiltroDataCorte(marcadas, datas.length);
-}
-
-function atualizarTextoFiltroDataCorte(marcadas, total) {
-    if (!$('textoFiltroDataCorte')) return;
-    if (total === 0 || marcadas === total) $('textoFiltroDataCorte').innerText = 'Todas';
-    else if (marcadas === 0) $('textoFiltroDataCorte').innerText = 'Nenhuma';
-    else $('textoFiltroDataCorte').innerText = `${marcadas} de ${total}`;
-}
-
-// Uma OP passa no filtro de data se a data dela (ou "sem data") não estiver
-// entre as excluídas.
-function passaFiltroDataCorte(op) {
-    if (!op.dataCorte) return !datasCorteExcluidas.has(CHAVE_SEM_DATA_CORTE);
-    const d = new Date(op.dataCorte);
-    if (isNaN(d.getTime())) return !datasCorteExcluidas.has(CHAVE_SEM_DATA_CORTE);
-    return !datasCorteExcluidas.has(formatarDataBR(op.dataCorte));
-}
-
-// Filtro de "Mês Destino" — o mês que o usuário informou na importação de
-// Destino (não tem coluna de data que sirva pra isso na planilha, então é
-// informado na hora de importar). Mesmo padrão do filtro de Data de Corte.
-const CHAVE_SEM_MES_DESTINO = '__SEM_MES__';
-let mesesDestinoExcluidos = new Set();
-
-function renderizarFiltroMesDestino() {
-    const el = $('listaFiltroMesDestino');
-    if (!el) return;
-
-    const meses = new Set();
-    let temSemMes = false;
-    bancoDadosOPs.forEach(op => { if (op.mesDestino) meses.add(op.mesDestino); else temSemMes = true; });
-    const listaMeses = [...meses].sort();
-    if (temSemMes) listaMeses.push(CHAVE_SEM_MES_DESTINO);
-
-    if (listaMeses.length === 0) {
-        el.innerHTML = '<label style="color:var(--texto-secundario); padding:8px 12px; display:block;">Nenhum mês disponível — importe o Destino primeiro.</label>';
-        atualizarTextoFiltroMesDestino(0, 0);
-        return;
-    }
-
-    const marcadas = listaMeses.filter(m => !mesesDestinoExcluidos.has(m)).length;
-    const todasMarcadas = marcadas === listaMeses.length;
-
-    let html = `<label style="font-weight:700; border-bottom:1px solid var(--borda-cor);">
-        <input type="checkbox" id="chkTodosMesesDestino" ${todasMarcadas ? 'checked' : ''}> Selecionar tudo</label>`;
-    html += listaMeses.map(m => {
-        const rotulo = m === CHAVE_SEM_MES_DESTINO ? '(sem mês)' : m;
-        return `<label><input type="checkbox" class="chk-mes-destino" value="${m}" ${mesesDestinoExcluidos.has(m) ? '' : 'checked'}> ${rotulo}</label>`;
-    }).join('');
-    el.innerHTML = html;
-
-    atualizarTextoFiltroMesDestino(marcadas, listaMeses.length);
-}
-
-function atualizarTextoFiltroMesDestino(marcadas, total) {
-    if (!$('textoFiltroMesDestino')) return;
-    if (total === 0 || marcadas === total) $('textoFiltroMesDestino').innerText = 'Todos';
-    else if (marcadas === 0) $('textoFiltroMesDestino').innerText = 'Nenhum';
-    else $('textoFiltroMesDestino').innerText = `${marcadas} de ${total}`;
-}
-
-function passaFiltroMesDestino(op) {
-    if (!op.mesDestino) return !mesesDestinoExcluidos.has(CHAVE_SEM_MES_DESTINO);
-    return !mesesDestinoExcluidos.has(op.mesDestino);
-}
-
-// Filtro de "Produto" (camisa, calça, jaqueta, parka, blusa...) — vem da
-// coluna de produto da planilha de sincronização, e só existe LOCAL (não vai
-// pra nuvem; a Programação é só do admin). Mesmo padrão do Mês Destino:
-// guarda o que foi EXCLUÍDO, então um produto novo que apareça numa próxima
-// sincronização já entra marcado. A lista é montada do que existe de
-// verdade nas OPs, não é fixa. "CALÇA" e "CALCA" contam como o mesmo produto.
-const CHAVE_SEM_PRODUTO = '__SEM_PRODUTO__';
-let produtosExcluidos = new Set();
-
-function chaveProdutoOP(op) {
-    const p = String(op.produto || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toUpperCase();
-    return p || CHAVE_SEM_PRODUTO;
-}
-
-function renderizarFiltroProduto() {
-    const el = $('listaFiltroProduto');
-    if (!el) return;
-    const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-
-    const rotulos = new Map(), contagem = new Map();
-    bancoDadosOPs.forEach(op => {
-        const k = chaveProdutoOP(op);
-        contagem.set(k, (contagem.get(k) || 0) + 1);
-        if (k !== CHAVE_SEM_PRODUTO && !rotulos.has(k)) rotulos.set(k, String(op.produto).trim().toUpperCase());
-    });
-
-    if (!rotulos.size) {
-        // Nenhuma OP tem produto (planilha sem a coluna). Zera as exclusões
-        // de antes, senão dava pra ficar com tudo escondido sem ter como
-        // desmarcar (a lista de opções some).
-        produtosExcluidos.clear();
-        el.innerHTML = '<label style="color:var(--texto-secundario); padding:8px 12px; display:block;">Nenhum produto disponível — sincronize uma planilha que tenha a coluna de produto.</label>';
-        atualizarTextoFiltroProduto(0, 0);
-        return;
-    }
-
-    const chaves = [...rotulos.keys()].sort((a, b) => rotulos.get(a).localeCompare(rotulos.get(b), 'pt-BR'));
-    if (contagem.has(CHAVE_SEM_PRODUTO)) chaves.push(CHAVE_SEM_PRODUTO);
-
-    const marcadas = chaves.filter(k => !produtosExcluidos.has(k)).length;
-    let html = `<label style="font-weight:700; border-bottom:1px solid var(--borda-cor);">
-        <input type="checkbox" id="chkTodosProdutos" ${marcadas === chaves.length ? 'checked' : ''}> Selecionar tudo</label>`;
-    html += chaves.map(k => {
-        const rotulo = k === CHAVE_SEM_PRODUTO ? '(sem produto)' : rotulos.get(k);
-        return `<label><input type="checkbox" class="chk-produto" value="${esc(k)}" ${produtosExcluidos.has(k) ? '' : 'checked'}> ${esc(rotulo)} <span style="color:var(--texto-secundario);">(${contagem.get(k)})</span></label>`;
-    }).join('');
-    el.innerHTML = html;
-    atualizarTextoFiltroProduto(marcadas, chaves.length);
-}
-
-function atualizarTextoFiltroProduto(marcadas, total) {
-    if (!$('textoFiltroProduto')) return;
-    if (total === 0 || marcadas === total) $('textoFiltroProduto').innerText = 'Todos';
-    else if (marcadas === 0) $('textoFiltroProduto').innerText = 'Nenhum';
-    else $('textoFiltroProduto').innerText = `${marcadas} de ${total}`;
-}
-
-function passaFiltroProduto(op) {
-    return !produtosExcluidos.has(chaveProdutoOP(op));
-}
-
-function inicializarFiltroEtapa() {
-    if (!$('listaFiltroEtapa')) return;
-    // Mantém o comportamento de sempre por padrão (só PROGRAMAÇÃO marcada),
-    // a menos que o usuário já tenha escolhido outra coisa nessa sessão.
-    if (etapasSelecionadas.length === 0) etapasSelecionadas = [0];
-    $('listaFiltroEtapa').innerHTML = nomesEtapas.map((n, i) =>
-        `<label><input type="checkbox" class="chk-etapa" value="${i}" ${etapasSelecionadas.includes(i) ? 'checked' : ''} onchange="etapasSelecionadas=Array.from($$('.chk-etapa')).filter(c=>c.checked).map(c=>parseInt(c.value)); atualizarTextoFiltroEtapa(); renderizarTudoImediato();"> ${n}</label>`
-    ).join('');
-    atualizarTextoFiltroEtapa();
-}
-
-// Mostra um resumo do que está selecionado no gatilho do multi-select (nome
-// da etapa se for só uma, ou "N etapas" se for mais de uma)
-function atualizarTextoFiltroEtapa() {
-    if (!$('textoFiltroEtapa')) return;
-    if (etapasSelecionadas.length === 0) $('textoFiltroEtapa').innerText = 'Nenhuma etapa';
-    else if (etapasSelecionadas.length === 1) $('textoFiltroEtapa').innerText = nomesEtapas[etapasSelecionadas[0]];
-    else $('textoFiltroEtapa').innerText = `${etapasSelecionadas.length} etapas`;
-}
-
-function toggleMultiSelectEtapa(event) { abrirFecharMultiSelect('toggleMultiSelectEtapa', 'listaFiltroEtapa', event); }
-function alternarOrdenacaoCorte() { ordemCorteAsc = !ordemCorteAsc; renderizarTudoImediato(); }
 function zerarTudo() { if (!exigirAdmin('limpar os dados')) return; if (confirm("⚠️ Isso vai apagar TODOS os dados salvos neste navegador (OPs, histórico, filtros) e não pode ser desfeito.\n\nTem certeza que deseja continuar?")) { localStorage.clear(); location.reload(); } }
 

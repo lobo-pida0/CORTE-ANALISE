@@ -17,18 +17,13 @@ function inicializarEventosUI() {
         wireEvento('inputGrades', 'change', () => { processarGrades(); });
         wireEvento('inputPedidos', 'change', () => { processarPedidos(); });
         wireEvento('inputDestino', 'change', () => { processarDestino(); });
-        wireEvento('gerarSugestaoPedidos', 'click', () => { gerarSugestaoSequenciaPedidos(); });
         wireEvento('abrirSequenciamentoFifo', 'click', () => { abrirModalSequenciamentoFifo(); });
-        wireEvento('abrirGuiaSequenciamento-montador', 'click', () => { abrirGuiaSequenciamento(); });
-        wireEvento('abrirGuiaSequenciamento-pedidos', 'click', () => { abrirGuiaSequenciamento(); });
-        wireEvento('abrirGuiaSequenciamento-menu', 'click', () => { abrirGuiaSequenciamento(); });
         wireEvento('abrirAgrupamentoReferencia', 'click', () => { abrirAgrupamentoReferencia(); });
         wireEvento('abrirModalPrioridadeManual', 'click', () => { abrirModalPrioridadeManual(); });
         wireEvento('abrirConsoleDebug', 'click', () => { toggleConsoleDebug(); $$('.dropdown-menu.aberto').forEach(m => m.classList.remove('aberto')); });
         wireEvento('btnFecharConsoleDebug', 'click', () => { toggleConsoleDebug(false); });
         wireEvento('btnCopiarConsoleDebug', 'click', () => { copiarLogsConsoleDebug(); });
         wireEvento('btnLimparConsoleDebug', 'click', () => { limparLogsConsoleDebug(); });
-        wireEvento('ordenarOPsVinculadas-chegada', 'click', () => { ordenarOPsVinculadasPorData(); });
         wireEvento('ordenarPedidosPendentes-chegada', 'click', () => { ordenarPedidosPendentesPorData(); });
         wireEvento('btnPesquisarPedido', 'click', () => { pesquisarPedido(); });
         wireEvento('inputPesquisaPedido', 'keyup', (e) => { if (e.key === 'Enter') pesquisarPedido(); });
@@ -67,12 +62,9 @@ function inicializarEventosUI() {
         wireEvento('processarExcel', 'click', () => { processarExcel(); });
         wireEvento('zerarTudo', 'click', () => { zerarTudo(); });
         wireEvento('exportarBackup', 'click', () => { exportarBackup(); });
-        wireEvento('imprimirTela', 'click', () => { imprimirTela(); });
         wireEvento('importarBackup', 'change', (event) => { importarBackup(event); });
-        wireEvento('abrirAba-aba-programacao', 'click', (event) => { abrirAba(event, 'aba-programacao'); });
         wireEvento('abrirAba-aba-fila', 'click', (event) => { abrirAba(event, 'aba-fila'); });
         wireEvento('cardResumoPedidos', 'click', () => { abrirAba(null, 'aba-pedidos'); });
-        wireEvento('cardResumoVinculadas', 'click', () => { abrirAba(null, 'aba-programacao'); });
         wireEvento('cardResumoFilaCorte', 'click', () => { abrirAba(null, 'aba-filacorte'); });
         wireEvento('cardResumoGargalo', 'click', () => { analisarGargalo(); });
         wireEvento('abrirAba-aba-pedidos', 'click', (event) => { abrirAba(event, 'aba-pedidos'); });
@@ -164,82 +156,12 @@ function inicializarEventosUI() {
         popularSeletorMesEfAcab(); renderizarEficienciaAcabamento();
         wireEvento('btnLimparMovimentacoesKPI', 'click', () => { limparMovimentacoesKPI(); });
         wireEvento('btnBaixarMesKPI', 'click', () => { baixarMesKPIExcel(); });
-        wireEvento('btnSubabaProgramarLote', 'click', () => { abrirSubabaProgramacao('lote'); });
-        wireEvento('btnSubabaMaquinas', 'click', () => { abrirSubabaProgramacao('maquinas'); });
-        wireEvento('btnMaquina1', 'click', () => { selecionarMaquinaEnfesto('1'); });
-        wireEvento('btnMaquina2', 'click', () => { selecionarMaquinaEnfesto('2'); });
-        wireEvento('btnMaquinaSem', 'click', () => { selecionarMaquinaEnfesto('SEM'); });
-        wireEvento('btnDefinirMaquinas', 'click', () => { renderizarModalMaquinasEnfesto(); $('modalMaquinasEnfesto').style.display = 'flex'; });
-        wireEvento('btnExportarMaquinaEnfesto', 'click', () => { exportarMaquinaEnfestoExcel(); });
-        wireEvento('btnLimparSelecaoMaquina', 'click', () => { selecaoMaquinaEnfesto.clear(); ultimoIndiceMaquinaEnfesto = null; renderizarMaquinasEnfesto(); });
-        wireEvento('checkTudoMaquinaEnfesto', 'change', (e) => {
-            opsDaMaquinaAtualEnfesto().forEach(o => { if (e.target.checked) selecaoMaquinaEnfesto.add(o.id); else selecaoMaquinaEnfesto.delete(o.id); });
-            renderizarMaquinasEnfesto();
-        });
-        wireEvento('listaMaquinaEnfesto', 'click', (e) => {
-            if (!e.target.classList || !e.target.classList.contains('check-maquina-enfesto')) return;
-            const caixas = [...document.querySelectorAll('#listaMaquinaEnfesto .check-maquina-enfesto')];
-            const i = caixas.indexOf(e.target);
-            // Shift + clique marca (ou desmarca) o intervalo inteiro desde a última caixinha clicada
-            const faixa = (e.shiftKey && ultimoIndiceMaquinaEnfesto !== null && ultimoIndiceMaquinaEnfesto < caixas.length) ? [Math.min(i, ultimoIndiceMaquinaEnfesto), Math.max(i, ultimoIndiceMaquinaEnfesto)] : [i, i];
-            for (let k = faixa[0]; k <= faixa[1]; k++) { caixas[k].checked = e.target.checked; if (e.target.checked) selecaoMaquinaEnfesto.add(caixas[k].dataset.id); else selecaoMaquinaEnfesto.delete(caixas[k].dataset.id); }
-            ultimoIndiceMaquinaEnfesto = i;
-            atualizarSelecaoMaquinaEnfesto();
-        });
-        wireEvento('modalMaquinasEnfesto', 'change', (e) => {
-            const sel = e.target.closest('select[data-chave]'); if (!sel) return;
-            definirMaquinaProdutoEnfesto(sel.dataset.chave, sel.value);
-            sel.closest('tr').style.background = sel.value === 'SEM' ? 'rgba(224,123,57,0.12)' : '';
-        });
-        wireEvento('modalMaquinasEnfesto', 'click', (e) => {
-            if (e.target.closest('#btnRestaurarMaquinasPadrao')) { salvarMapaMaquinasEnfesto({}); renderizarModalMaquinasEnfesto(); renderizarMaquinasEnfesto(); }
-        });
         ['id', 'numeroPrioridade', 'desc', 'etapa', 'qtd', 'diasLocal', 'mesDestino'].forEach(campo => {
             wireEvento(`thOrdenarPrioridades-${campo}`, 'click', () => { ordenarPrioridadesPor(campo); });
         });
         wireEvento('btnAtualizarNecessidade', 'click', () => { renderizarNecessidadePorReferencia(); });
         wireEvento('btnModoNecessidade', 'click', () => { alternarModoLevantamentoNecessidade(); });
         wireEvento('buscaNecessidade', 'input', () => { renderizarNecessidadePorReferencia(); });
-        wireEvento('toggleMultiSelectEtapa', 'click', (event) => { toggleMultiSelectEtapa(event); });
-        wireEvento('toggleMultiSelectDataCorte', 'click', (event) => { abrirFecharMultiSelect('toggleMultiSelectDataCorte', 'listaFiltroDataCorte', event); });
-        wireEvento('listaFiltroDataCorte', 'click', (event) => { event.stopPropagation(); });
-        wireEvento('listaFiltroDataCorte', 'change', (e) => {
-            if (e.target.id === 'chkTodasDatasCorte') {
-                if (e.target.checked) datasCorteExcluidas.clear();
-                else $$('.chk-data-corte').forEach(c => datasCorteExcluidas.add(c.value));
-            } else if (e.target.classList.contains('chk-data-corte')) {
-                if (e.target.checked) datasCorteExcluidas.delete(e.target.value);
-                else datasCorteExcluidas.add(e.target.value);
-            } else return;
-            renderizarFiltroDataCorte();
-            renderizarTudoImediato();
-        });
-        wireEvento('toggleMultiSelectMesDestino', 'click', (event) => { abrirFecharMultiSelect('toggleMultiSelectMesDestino', 'listaFiltroMesDestino', event); });
-        wireEvento('listaFiltroMesDestino', 'click', (event) => { event.stopPropagation(); });
-        wireEvento('listaFiltroMesDestino', 'change', (e) => {
-            if (e.target.id === 'chkTodosMesesDestino') {
-                if (e.target.checked) mesesDestinoExcluidos.clear();
-                else $$('.chk-mes-destino').forEach(c => mesesDestinoExcluidos.add(c.value));
-            } else if (e.target.classList.contains('chk-mes-destino')) {
-                if (e.target.checked) mesesDestinoExcluidos.delete(e.target.value);
-                else mesesDestinoExcluidos.add(e.target.value);
-            } else return;
-            renderizarFiltroMesDestino();
-            renderizarTudoImediato();
-        });
-        wireEvento('toggleMultiSelectProduto', 'click', (event) => { abrirFecharMultiSelect('toggleMultiSelectProduto', 'listaFiltroProduto', event); });
-        wireEvento('listaFiltroProduto', 'click', (event) => { event.stopPropagation(); });
-        wireEvento('listaFiltroProduto', 'change', (e) => {
-            if (e.target.id === 'chkTodosProdutos') {
-                if (e.target.checked) produtosExcluidos.clear();
-                else $$('.chk-produto').forEach(c => produtosExcluidos.add(c.value));
-            } else if (e.target.classList.contains('chk-produto')) {
-                if (e.target.checked) produtosExcluidos.delete(e.target.value);
-                else produtosExcluidos.add(e.target.value);
-            } else return;
-            renderizarFiltroProduto();
-            renderizarTudoImediato();
-        });
         wireEvento('toggleMultiSelectSetorPrioridades', 'click', (event) => { abrirFecharMultiSelect('toggleMultiSelectSetorPrioridades', 'listaFiltroSetorPrioridades', event); });
         wireEvento('listaFiltroSetorPrioridades', 'click', (event) => { event.stopPropagation(); });
         wireEvento('listaFiltroSetorPrioridades', 'change', (e) => {
@@ -266,22 +188,6 @@ function inicializarEventosUI() {
             renderizarFiltroMesPrioridades();
             renderizarAbaPrioridades();
         });
-        wireEvento('listaFiltroEtapa', 'click', (event) => { event.stopPropagation(); });
-        wireEvento('toggleMultiSelect', 'click', (event) => { toggleMultiSelect(event); });
-        wireEvento('listaFiltroLocal', 'click', (event) => { event.stopPropagation(); });
-        wireEvento('filtroCiclo', 'input', () => { renderizarTudo(); });
-        wireEvento('filtroOP', 'input', () => { renderizarTudo(); });
-        wireEvento('filtroMP', 'input', () => { renderizarTudo(); });
-        wireEvento('limparSelecaoLote', 'click', () => { limparSelecaoLote(); });
-        wireEvento('sugerirPorDias', 'click', () => { sugerirPorDias(); });
-        wireEvento('metaLote', 'input', () => { calcularSomaLote(); });
-        wireEvento('autoSelecionarPorMeta-pecas', 'click', () => { autoSelecionarPorMeta('pecas'); });
-        wireEvento('metaTempo', 'input', () => { calcularSomaLote(); });
-        wireEvento('autoSelecionarPorMeta-tempo', 'click', () => { autoSelecionarPorMeta('tempo'); });
-        wireEvento('copiarListaOps', 'click', () => { copiarListaOps(); });
-        wireEvento('exportarRelatorioMontador', 'click', () => { exportarRelatorioMontador(); });
-        wireEvento('alternarOrdenacaoCorte', 'click', () => { alternarOrdenacaoCorte(); });
-        wireEvento('limparHistorico', 'click', (event) => { limparHistorico(event); });
         wireEvento('ordenarFilaGeral-ciclo', 'click', () => { ordenarFilaGeral('ciclo'); });
         wireEvento('ordenarFilaGeral-id', 'click', () => { ordenarFilaGeral('id'); });
         wireEvento('ordenarFilaGeral-localDestino', 'click', () => { ordenarFilaGeral('localDestino'); });
@@ -308,12 +214,6 @@ window.onload = function () {
     migrarPrioridadesParaChaveComposta();   // 1ª vez depois da mudança: converte prioridade/mês/estrela salvos só por número pro formato ciclo-OP
 
     // 1. Inicia o sistema normalmente
-    inicializarFiltroEtapa();
-    inicializarFiltros();
-    renderizarHistorico();
-    renderizarFiltroDataCorte();
-    renderizarFiltroMesDestino();
-    renderizarFiltroProduto();
     reconstruirFiltrosPrioridades();
 
     carregarFiltrosFilaCorte();
@@ -370,8 +270,7 @@ function verificarBackupSexta() {
 function executarDownloadBackup(dataHoje) {
     // 1. Pega os dados vitais do seu sistema no localStorage
     const dadosBackup = {
-        bancoOPs: lerJSONLocal('bancoOPs', []),
-        historicoLotes: lerJSONLocal('historicoLotes', [])
+        bancoOPs: lerJSONLocal('bancoOPs', [])
     };
 
     // 2. Transforma tudo num arquivo JSON legível

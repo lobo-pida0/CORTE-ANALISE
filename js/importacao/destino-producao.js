@@ -135,7 +135,6 @@ function processarDestino() {
             cacheGruposPorReferencia = null; // a prioridade/mês não entram nesse cache, mas por segurança
 
             input.value = '';
-            renderizarFiltroMesDestino();
             reconstruirFiltrosPrioridades();
             renderizarTudoImediato();
             registrarAtualizacao('destino'); atualizarIndicadoresDeAtualizacao();
@@ -188,7 +187,7 @@ async function carregarDestinoDaNuvem() {
                 if (op.prioridade !== p || op.mesDestino !== m || op.numeroPrioridade !== n || op.localDestinoDetalhado !== l) { op.prioridade = p; op.mesDestino = m; op.numeroPrioridade = n; op.localDestinoDetalhado = l; mudou++; } });
             if (mudou) localStorage.setItem('bancoOPs', JSON.stringify(bancoDadosOPs));
         }
-        try { renderizarFiltroMesDestino(); reconstruirFiltrosPrioridades(); renderizarTudoImediato(); renderizarPreparacao(); } catch (e2) { /* tela ainda não montada */ }
+        try { reconstruirFiltrosPrioridades(); renderizarTudoImediato(); renderizarPreparacao(); } catch (e2) { /* tela ainda não montada */ }
     } catch (e) { registrarLogDebug('error', ['Falha ao carregar o Destino da nuvem: ' + e.message]); }
 }
 

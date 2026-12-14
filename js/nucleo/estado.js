@@ -2,7 +2,6 @@
 // (separado de nuvem.js) Estado global do sistema (bancoDadosOPs, seleções, undo/redo) e plugins do Chart.js.
 // -------------------------------------------------------------------------
 let bancoDadosOPs = lerJSONLocal('bancoOPs', []);
-let historicoLotes = lerJSONLocal('historicoLotes', []);
 
 // A aba de KPI/Gestão Mensal foi removida pra ser refeita do zero — uma
 // coisa de FORA dela ainda lê esse dado (calcularMediaDiariaCorte, usada na
@@ -11,15 +10,9 @@ let historicoLotes = lerJSONLocal('historicoLotes', []);
 // Geral, que também lia daqui, foi removido do sistema — não usa mais.)
 let dadosMes = [];
 
-let locaisSelecionados = [], etapasSelecionadas = [], lastChecked = null, ordemCorteAsc = true, ultimaSugestao = 'pecas', ultimaSequenciaPedidosGerada = [];
 let filaOrdenacaoCol = 'padrao', filaOrdenacaoAsc = true, filaGeralDadosGlobais = [];
 let opContextoId = null, opFracionarOrigem = null;
 
-// Seleção do montador de lote — guardada aqui (não só no checkbox da tela)
-// pra sobreviver a mudanças de filtro. Antes, filtrar uma OP e depois trocar
-// o filtro fazia a marcação sumir, porque a tabela é reconstruída do zero a
-// cada filtro e o HTML não "lembra" de nada sozinho.
-let selecaoLoteOPs = new Set();
 let pilhaUndo = [], pilhaRedo = []; const MAX_HISTORICO = 30;
 
 // Se a biblioteca de gráficos não carregou (CDN fora/bloqueada), NÃO pode parar aqui: o resto deste arquivo

@@ -175,11 +175,12 @@ function abaLiberadaAgora(idAba) {
 }
 // Primeira aba que o papel pode ver — pra onde vai quando tenta abrir uma aba proibida.
 function abaInicialDoPapel() {
-    if (papelSoAnalise()) return 'aba-analise-pedidos';
+    if (papelSoAnalise() || abaLiberadaAgora('aba-analise-pedidos')) return 'aba-analise-pedidos';   // quem vê a Análise de Pedidos sempre começa nela
     if (papelUsuarioAtual === 'tv') return 'aba-fila';
     if (papelUsuarioAtual === 'sequencia') return 'aba-seq-costura';
     return 'aba-prioridades';
 }
+let abaInicialJaAberta = false;
 function aplicarRestricaoDeAbaVisitante() {
     document.body.classList.toggle('modo-visitante', !sessaoAdminAtual || papelUsuarioAtual === 'sequencia' || papelSoAnalise());   // o papel "sequencia" vê a tela como visitante (sem botões de admin)
     // Seletor por ID (não por classe .tab-btn) de propósito — algumas abas
@@ -195,8 +196,19 @@ function aplicarRestricaoDeAbaVisitante() {
         const temAlgumaLiberada = ABAS_DENTRO_DO_MENU_MAIS.some(abaLiberadaAgora);
         $('btnMenuMaisAbas').closest('.dropdown-container').style.display = temAlgumaLiberada ? '' : 'none';
     }
+    // Logo depois de entrar (papel já conhecido), abre a aba inicial — a Análise de Pedidos
+    // pra quem pode ver, senão a primeira aba do papel. Só uma vez por login, pra não
+    // tirar a pessoa da aba em que ela está quando o papel é reaplicado.
+    if (sessaoAdminAtual && papelUsuarioAtual && !abaInicialJaAberta) {
+        abaInicialJaAberta = true;
+        const inicial = abaInicialDoPapel(), btn = $('abrirAba-' + inicial);
+        if (btn && (inicial === 'aba-analise-pedidos' || inicial === 'aba-seq-costura')) btn.click();   // o clique também carrega a tela
+        else abrirAba(null, inicial);
+        return;
+    }
+    if (!sessaoAdminAtual) abaInicialJaAberta = false;
     // Se a aba aberta agora não é mais permitida (ex: era admin e deslogou),
-    // joga pra Prioridades em vez de deixar a tela numa aba escondida.
+    // joga pra aba inicial do papel em vez de deixar a tela numa aba escondida.
     const abaAtivaEl = document.querySelector('.aba-conteudo.ativa');
     if (sessaoAdminAtual && abaAtivaEl && !abaLiberadaAgora(abaAtivaEl.id)) {
         if (papelSoAnalise() && $('abrirAba-aba-analise-pedidos')) $('abrirAba-aba-analise-pedidos').click();   // abre direto a Análise de Pedidos

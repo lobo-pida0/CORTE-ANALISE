@@ -199,10 +199,6 @@ function processarExcel() {
         // Grava as OPs e finaliza a importação
         localStorage.setItem('bancoOPs', JSON.stringify(bancoDadosOPs)); cacheGruposPorReferencia = null;
         localStorage.setItem('opsAguardandoMP', JSON.stringify(opsAguardandoMP));
-        inicializarFiltros();
-        renderizarFiltroDataCorte();
-        renderizarFiltroMesDestino();
-        renderizarFiltroProduto();
         reconstruirFiltrosPrioridades();
         renderizarTudoImediato();
 
