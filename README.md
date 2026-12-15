@@ -93,6 +93,8 @@ ninguém mais lê, e só o admin grava. Para liberar outra pessoa:
 
 ATRASADOS × OPs (botão próprio): as referências dos pedidos mais atrasados (Necessidade Fat. vencida) com a situação — Sem OP / OP não cobre tudo / OP cobre / Estoque cobre — e as OPs que contam, por referência ou por OP, pra decidir o que puxar primeiro.
 
+REMESSA 611 × ORIGINAL 211: enquanto a 211 original ainda aparece na BASE OCUPAÇÃO, a parte da 611 que repete a 211 não conta (são as mesmas peças); o que a 611 tem a mais, por referência/cor/tamanho, conta — são peças que já saíram da 211 (ex.: 611-4896 com EG em SLV AGUARD FINALIZACAO, tamanho que a 211-4768 não tem). O desconto sai primeiro das linhas da 611 nos locais menos avançados. Quando só sobra a 611, ela conta inteira (`ocupacaoComRemessa` no motor).
+
 ABASTECIMENTO (botão próprio): o que mais precisa abastecer por causa da demanda — pedidos pendentes não cobertos, estoque abaixo do mínimo e cobertura curta (dias de venda), descontando as OPs já abertas (mesmas regras de remessa/ciclo da Consulta) e listando essas OPs com local/dias/etapa. Visão por referência ou por produto. Por referência, a base é o relatório SALDO_ESTOQUE_POR_REFERENCIA (estoque, mínimo, média; coluna `saldo_ref` em `analise_pedidos`, ver `supabase/analise-pedidos-saldo-ref.sql`) com o pendente e as OPs vindos da análise; por produto, usa o POR_REFERENCIA_PRODUTO.
 | `dados.js` | importa as bases (a planilha inteira ou os dois relatórios), acha as colunas pelo nome e guarda no IndexedDB; configuração no localStorage |
 | `tela.js` | as visões, busca, BAIXAR EXCEL, consulta de pedido e a tela de configuração (campos amarelos + etapas) |

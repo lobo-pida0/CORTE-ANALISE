@@ -851,17 +851,21 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
     estadoAP.busca.__t = 'A'; desenharTabelaAP('__t'); const filtrado = $('apCont-__t').textContent;
     d.remove(); delete tabelasAP.__t; delete estadoAP.busca.__t; return [todos, filtrado];
   }), ['Peças: 6R$ pendente: R$ 150,503 linhas', 'Peças: 3R$ pendente: R$ 100,002 de 3 linhas']);
-  igual('remessa 611: espelho de uma 211 que ainda existe não conta; 611 sem a original conta', await p.evaluate(() => {
+  igual('remessa 611: a parte que repete a 211 ainda aberta não conta; o que a 611 tem a mais conta; 611 sem a original conta', await p.evaluate(() => {
     const oc = (cic, op, ref, tam, qtd, local) => ({ empresa: cic === '611' ? '2' : '1', ciclo: cic, op, situacao: 'Em Andamento', ref, cor: 'VD', tam, qtd, entrada: 46000, local });
     const ocup = [oc('211', '5659', 'ATAC085', 'M', 8, 'PNP COST SUP MALHA'), oc('211', '5659', 'ATAC085', 'G', 5, 'PNP COST SUP MALHA'),
-      oc('611', '5826', 'ATAC085', 'M', 10, 'SLV AGUARD FINALIZACAO'), oc('611', '5826', 'ATAC085', 'G', 6, 'SLV AGUARD FINALIZACAO'),   // remessa da 211-5659 (grade cheia)
+      oc('611', '5826', 'ATAC085', 'M', 8, 'SLV RECEB PENAPOLIS'), oc('611', '5826', 'ATAC085', 'G', 5, 'SLV RECEB PENAPOLIS'),     // cópia do que ainda está na 211-5659
+      oc('611', '5826', 'ATAC085', 'M', 2, 'SLV AGUARD FINALIZACAO'), oc('611', '5826', 'ATAC085', 'EG', 4, 'SLV AGUARD FINALIZACAO'), // a mais: já saiu da 211 (EG ela nem tem)
       oc('611', '5900', 'REFY', 'M', 5, 'SLV AGUARD FINALIZACAO')];                                                                   // 211 original já finalizou
     const ped = (pedido, ref, tam, falta) => ({ pedido, situacao: 'Em andamento', ref, cor: 'VD', tam, pendente: falta, fechaFisico: 0, faltaEstoque: falta, prevFat: 46300, coligador: 'C' });
     const cfg = { ciclosExcluidos: '', ciclosPreferenciais: '211 611' };
-    const R = MotorAnalisePedidos.calcular([ped('154115', 'ATAC085', 'M', 2), ped('2', 'REFY', 'M', 3)], ocup, cfg, 46350);
-    const R0 = MotorAnalisePedidos.calcular([ped('154115', 'ATAC085', 'M', 2)], ocup, { ...cfg, remessa: { ativo: false } }, 46350);
-    return [R.paresRemessa.map(x => x.remessa + '=' + x.original), R.alocacao.map(a => [a.pedido, a.opsUsadas]), R0.alocacao.map(a => a.opsUsadas)];
-  }), [['611-5826=211-5659'], [['154115', '211-5659-2'], ['2', '611-5900-3']], ['611-5826-2']]);   // desligado: a remessa (E19) seria usada antes
+    const peds = [ped('154115', 'ATAC085', 'M', 9), ped('155853', 'ATAC085', 'EG', 3), ped('2', 'REFY', 'M', 3)];
+    const R = MotorAnalisePedidos.calcular(peds, ocup, cfg, 46350);
+    const C = MotorAnalisePedidos.consultarPedido(peds, ocup, '155853', '211 611', cfg);
+    const sobra = MotorAnalisePedidos.ocupacaoComRemessa(ocup, cfg).filter(o => o.remessaDe).map(o => o.tam + ':' + o.qtd + '/' + o.qtdLinha + '@' + o.local.split(' ').pop());
+    return [R.paresRemessa.map(x => x.remessa + '=' + x.original), sobra, R.alocacao.map(a => [a.pedido, a.opsUsadas]), C.itens.map(i => i.status + ' ' + i.emOPs)];
+  }), [['611-5826=211-5659'], ['M:0/8@PENAPOLIS', 'G:0/5@PENAPOLIS', 'M:2/2@FINALIZACAO', 'EG:4/4@FINALIZACAO'],
+       [['154115', '611-5826-2, 211-5659-7'], ['155853', '611-5826-3'], ['2', '611-5900-3']], ['Fecha 4']]);
 
   igual('papel remessa: só a aba Análise de Pedidos, só a lista de remessas, sem busca global e sem baixar os dados gerais', await p.evaluate(() => {
     const vel = [papelUsuarioAtual, veAnalisePedidosAtual, estadoAP.visao]; papelUsuarioAtual = 'remessa'; veAnalisePedidosAtual = true;
