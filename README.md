@@ -50,8 +50,8 @@ tests/                  testes automáticos (ver tests/README.md)
 
 ### js/corte
 `fila-corte.js` (planilha POR_OP → fila por setor) e `fila-corte-tela.js` (tela/imagem da fila e ordem do Enfesto),
-`enfesto.js`, `etapas-op.js` (avançar etapa, fracionar lote), `prioridade-clientes.js`, `prioridades-manual.js`,
-`busca-pedido.js`, `sugestao-sequencia.js`, `agrupamento-referencia.js`, `meta-corte.js`, `painel-grade.js`,
+`atualizar-telas.js` (urgência das OPs → Fila Geral, Prioridades e resumo), `etapas-op.js` (avançar etapa, fracionar lote), `prioridade-clientes.js`, `prioridades-manual.js`,
+`busca-pedido.js`, `sugestao-sequencia.js` (sequenciamento FIFO), `agrupamento-referencia.js`, `meta-corte.js`, `painel-grade.js`,
 `ritmo-gargalo.js`.
 
 ### Aba REPOSIÇÃO (`js/corte/reposicao-estoque.js`, só admin)
@@ -112,7 +112,9 @@ ABASTECIMENTO (botão próprio): o que mais precisa abastecer por causa da deman
 
 ## Acesso e papéis
 
-Ninguém vê nada sem login: o site abre na tela de login (`body.sem-login`). Depois de entrar, o papel vem da
+Ninguém vê nada sem login: o site abre na tela de login (`body.sem-login`). Depois de entrar, quem pode ver a
+Análise de Pedidos começa nela; os outros papéis começam na primeira aba deles. A aba PROGRAMAÇÃO (Programar
+Lote e Máquinas de Enfesto) foi removida em 12/2026, por não ser mais usada. O papel vem da
 tabela `papeis_usuario` (pelo e-mail):
 
 | papel | vê |

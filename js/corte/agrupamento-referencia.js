@@ -6,8 +6,7 @@
 // =========================================================================
 // Mesmo cálculo do Agrupador por Referência (2+ OPs entre Programação,
 // Análise de Medidas e Aguardando Matéria Prima, sem SBM), só que
-// reaproveitável — usado tanto pelo modal quanto pelo selo na tabela da
-// Programação. Cacheado (mesma lógica do cache de grade/pedidos de ontem):
+// reaproveitável pelo modal. Cacheado (mesma lógica do cache de grade/pedidos de ontem):
 // só refaz quando a sincronização traz dado novo.
 let cacheGruposPorReferencia = null;
 function calcularGruposPorReferencia() {
@@ -151,138 +150,6 @@ function copiarLogsConsoleDebug() {
     navigator.clipboard.writeText(texto).then(() => showToast("<i class='fas fa-check'></i> Log copiado! Já pode colar e me mandar."));
 }
 
-// PROGRAMAÇÃO / LOTE
-function calcularSomaLoteImediato() {
-    let p = 0, t = 0, c = 0;
-    // Se alguma OP selecionada não existir mais (ex: sumiu numa sincronização
-    // nova), tira ela da seleção em vez de contar errado ou travar
-    for (const id of [...selecaoLoteOPs]) {
-        const op = bancoDadosOPs.find(o => o.id === id);
-        if (!op) { selecaoLoteOPs.delete(id); continue; }
-        p += parseInt(op.qtd) || 0; t += parseFloat(op.tempoCorte) || 0; c++;
-    }
-    // realça as linhas visíveis que fazem parte da seleção (o resto da
-    // seleção pode estar fora do filtro atual, sem linha renderizada agora)
-    $$('.check-lote').forEach(x => {
-        if (selecaoLoteOPs.has(x.dataset.id)) x.closest('tr').classList.add('linha-marcada');
-        else x.closest('tr').classList.remove('linha-marcada');
-    });
-    $('somaOpsTxt').innerText = c + " OPs";
-    $('somaPecasTxt').innerText = p + " pçs";
-    $('somaTempoTxt').innerText = t.toFixed(1) + " min";
-    let m = ultimaSugestao === 'tempo' ? parseFloat($('metaTempo').value) || 1 : parseInt($('metaLote').value) || 1, pc = Math.min(((ultimaSugestao === 'tempo' ? t : p) / m) * 100, 100);
-    $('barraProgresso').style.width = pc + '%';
-    $('textoProgresso').innerText = Math.round(pc) + '%';
-}
-
-function limparSelecaoLote() {
-    selecaoLoteOPs.clear();
-    $$('.check-lote').forEach(x => x.checked = false);
-    calcularSomaLoteImediato();
-}
-const calcularSomaLote = debounce(calcularSomaLoteImediato, 150);
-function autoSelecionarPorMeta(tp) {
-    ultimaSugestao = tp;
-    const m = parseFloat(tp === 'tempo' ? $('metaTempo').value : $('metaLote').value) || 0;
-    $$('.check-lote').forEach(x => x.checked = false);
-    selecaoLoteOPs.clear();
-
-    // Agrupa em blocos contíguos da mesma matéria-prima, preservando a ordem da fila
-    // (prioridade > urgência > matéria-prima > data). Isso evita que a sugestão misture
-    // matérias-primas diferentes num mesmo lote só porque uma OP menor cabe na meta —
-    // ela tenta fechar o bloco da matéria-prima atual antes de avançar pra próxima.
-    const blocos = [];
-    for (let cb of $$('#listaDespacho .check-lote')) {
-        const mp = cb.dataset.mp || 'SEM-MP';
-        const ultimo = blocos[blocos.length - 1];
-        if (ultimo && ultimo.mp === mp) ultimo.itens.push(cb);
-        else blocos.push({ mp, itens: [cb] });
-    }
-
-    let s = 0;
-    for (const bloco of blocos) {
-        if (s >= m) break;
-        for (const cb of bloco.itens) {
-            const v = tp === 'tempo' ? parseFloat(cb.dataset.tempo) || 0 : parseInt(cb.dataset.qtd) || 0;
-            if (s + v <= m) { s += v; cb.checked = true; selecaoLoteOPs.add(cb.dataset.id); }
-        }
-    }
-    calcularSomaLoteImediato();
-}
-function sugerirPorDias() { const d = parseFloat($('qtdDiasProg').value) || 0, m = parseFloat($('mediaDiaProg').value) || 0; if (d > 0 && m > 0) { $('metaLote').value = d * m; autoSelecionarPorMeta('pecas'); showToast(`Meta: ${d * m} pçs`); } }
-function handleShiftClick(e) {
-    const id = this.dataset.id;
-    if (lastChecked && e.shiftKey) {
-        const c = Array.from($$('.check-lote')), s = c.indexOf(this), ex = c.indexOf(lastChecked);
-        c.slice(Math.min(s, ex), Math.max(s, ex) + 1).forEach(x => {
-            x.checked = lastChecked.checked;
-            if (x.checked) selecaoLoteOPs.add(x.dataset.id); else selecaoLoteOPs.delete(x.dataset.id);
-        });
-    } else {
-        if (this.checked) selecaoLoteOPs.add(id); else selecaoLoteOPs.delete(id);
-    }
-    lastChecked = this;
-    calcularSomaLoteImediato();
-}
-
-function copiarListaOps() { const s = [...selecaoLoteOPs]; if (s.length > 0) navigator.clipboard.writeText(s.join('\n')).then(() => alert(s.length + " OPs copiadas!")); }
-function exportarRelatorioMontador() {
-    const ids = [...selecaoLoteOPs];
-    
-    if (ids.length === 0) {
-        return showToast("<i class='fas fa-exclamation-triangle'></i> Selecione ao menos uma OP!", true);
-    }
-    
-    try {
-        const s = ids.map(id => {
-            let op = bancoDadosOPs.find(o => o.id === id);
-            return op ? { 
-                "CICLO": op.ciclo, 
-                "OP": op.id, 
-                "DESCRIÇÃO PEÇA": op.desc,
-                "PEÇAS": op.qtd,
-                "LOCAL DESTINO": op.localDestino, 
-                "DUB?": op.temDublado ? 'SIM' : 'NÃO', 
-                "TEMPO (MIN)": op.tempoCorte, 
-                "MATÉRIA-PRIMA": (op.codigoMP && op.codigoMP !== "SEM CÓDIGO") ? op.codigoMP : "MISTO", 
-                "DESCRIÇÃO MP": op.descMP || ""
-            } : null;
-        }).filter(x => x !== null);
-        
-        // =================================================================
-        // 🎯 A CORREÇÃO DO "INVALID WORKBOOK" ESTÁ AQUI:
-        // Em vez de esmagar tudo numa linha, fazemos em 4 passos limpos!
-        // =================================================================
-        const worksheet = XLSX.utils.json_to_sheet(s); // Passo 1: Cria os dados
-        const workbook = XLSX.utils.book_new();        // Passo 2: Cria o arquivo em branco
-        XLSX.utils.book_append_sheet(workbook, worksheet, "Lote"); // Passo 3: Junta os dois
-        XLSX.writeFile(workbook, "Lote_Producao.xlsx"); // Passo 4: Salva no PC
-        // =================================================================
-        
-        // Histórico
-        if (typeof historicoLotes !== 'undefined') {
-            historicoLotes.unshift({ 
-                data: new Date().toLocaleString('pt-BR'), 
-                qtdOps: s.length, 
-                totalPecas: s.reduce((a, c) => a + parseInt(c["PEÇAS"]), 0) 
-            });
-            if (historicoLotes.length > 5) historicoLotes.pop();
-            localStorage.setItem('historicoLotes', JSON.stringify(historicoLotes));
-        }
-        
-        if (typeof renderizarHistorico === 'function') renderizarHistorico();
-        
-        showToast("<i class='fas fa-file-excel'></i> Relatório gerado com sucesso!");
-
-    } catch (erro) {
-        console.error("ERRO NO RELATÓRIO:", erro);
-        alert("Ainda deu erro! Verifique o console novamente.");
-    }
-}
-function renderizarHistorico() { if ($('listaHistorico')) $('listaHistorico').innerHTML = historicoLotes.map(h => `<tr><td>${h.data}</td><td>${h.totalPecas} pçs</td><td>${h.qtdOps} OPs</td></tr>`).join(''); }
-function limparHistorico(e) { e.stopPropagation(); if (confirm("Limpar histórico?")) { historicoLotes = []; localStorage.removeItem('historicoLotes'); renderizarHistorico(); } }
-
-
 // SIDEBAR E MODO TV
 // Antes enchia a sidebar do Radar (removida — usuário achou redundante com
 // a aba Prioridades, que já filtra por setor/mês destino em formato de
@@ -316,7 +183,7 @@ function desativarModoTV() {
     document.body.classList.remove('modo-tv');
     clearInterval(scInt); clearInterval(relogioTVInt);
     if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => { });
-    abrirAba(null, 'aba-programacao');
+    abrirAba(null, abaLiberadaAgora('aba-analise-pedidos') ? 'aba-analise-pedidos' : abaInicialDoPapel());
 }
 function alternarTelaCheiaTV() {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => { });

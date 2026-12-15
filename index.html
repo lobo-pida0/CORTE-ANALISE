@@ -123,11 +123,6 @@
        >
     </div>
 
-    <div id="modalSequenciaPedidos"
-        class="modal-overlay"
-       >
-    </div>
-
     <div id="modalFeriados" class="modal-overlay"></div>
     <div id="modalDiasExtras" class="modal-overlay"></div>
 
@@ -135,16 +130,10 @@
 
     <div id="modalDetalheSetorKPI" class="modal-overlay"></div>
 
-    <div id="modalMaquinasEnfesto" class="modal-overlay"></div>
 
     <div id="modalBalancoUrgencias" class="modal-overlay"></div>
 
     <div id="modalSequenciamentoFifo"
-        class="modal-overlay"
-       >
-    </div>
-
-    <div id="modalGuiaSequenciamento"
         class="modal-overlay"
        >
     </div>
@@ -226,8 +215,6 @@
                         style="background:var(--cor-fila); color:white;"><i
                             class="fas fa-layer-group"></i> AGRUPAR POR REFERÊNCIA</button>
                     <div class="dropdown-separador"></div>
-                    <button id="abrirGuiaSequenciamento-menu" class="btn" style="background:var(--bg-painel); color:var(--texto-cor);"><i
-                            class="fas fa-question-circle"></i> QUAL SEQUÊNCIA USAR?</button>
                 </div>
             </div>
 
@@ -269,8 +256,6 @@
                             class="fas fa-crown"></i> PRIORIDADE DE CLIENTES</button>
                     <button id="exportarBackup" class="btn" style="background:#35505C; color:white;"><i
                             class="fas fa-download"></i> BAIXAR BACKUP</button>
-                    <button id="imprimirTela" class="btn" title="Imprime a lista de Programar Lote, do jeito que está filtrada agora" style="background:#2F8577; color:white;"><i
-                            class="fas fa-print"></i> IMPRIMIR LOTE</button>
                     <label class="btn somente-admin" style="background:var(--cor-historico); color:white; cursor:pointer; margin:0;"><i
                             class="fas fa-upload"></i> RESTAURAR BACKUP <input id="importarBackup" type="file" accept=".json" style="display:none;"
                            ></label>
@@ -296,13 +281,12 @@
     </div>
 
     <div class="tabs-container">
-        <button id="abrirAba-aba-programacao" class="tab-btn ativo">PROGRAMAÇÃO</button>
         <button id="abrirAba-aba-prioridades" class="tab-btn">PRIORIDADES</button>
         <button id="abrirAba-aba-kpi" class="tab-btn">KPI</button>
         <button id="abrirAba-aba-seq-costura" class="tab-btn">SEQUÊNCIA</button>
         <button id="abrirAba-aba-urgencias" class="tab-btn">META CORTE</button>
         <button id="abrirAba-aba-preparacao" class="tab-btn somente-admin tambem-usuario">PREPARAÇÃO</button>
-        <button id="abrirAba-aba-analise-pedidos" class="tab-btn">ANÁLISE PEDIDOS</button>
+        <button id="abrirAba-aba-analise-pedidos" class="tab-btn ativo">ANÁLISE PEDIDOS</button>
         <button id="abrirAba-aba-reposicao" class="tab-btn somente-admin">REPOSIÇÃO</button>
         <div class="dropdown-container">
             <button id="btnMenuMaisAbas" class="tab-btn">MAIS <i class="fas fa-caret-down" style="font-size:10px; margin-left:4px;"></i></button>
@@ -314,214 +298,6 @@
                 <button id="abrirAba-aba-necessidade" class="btn">LEVANTAMENTO</button>
                 <button id="abrirAba-aba-plano-costura" class="btn somente-admin tambem-sequencia">PLANO DA COSTURA</button>
                 <button id="abrirAba-aba-producao-grupo" class="btn somente-admin tambem-usuario tambem-sequencia">PRODUÇÃO POR GRUPO</button>
-            </div>
-        </div>
-    </div>
-
-    <div id="aba-programacao" class="aba-conteudo integra ativa">
-        <div class="subabas-programacao">
-            <button id="btnSubabaProgramarLote" class="subaba-btn ativo"><i class="fas fa-layer-group"></i> PROGRAMAR LOTE</button>
-            <button id="btnSubabaMaquinas" class="subaba-btn"><i class="fas fa-industry"></i> MÁQUINAS DE ENFESTO</button>
-        </div>
-        <div id="subaba-programar-lote">
-        <div class="painel-montador">
-            <div class="grupo-montador">
-                <div class="campo-meta" style="width:160px;"><label>ETAPA(S)</label>
-                    <div id="toggleMultiSelectEtapa" class="multi-select-container">
-                        <div class="multi-select-trigger" id="textoFiltroEtapa">Selecionar...</div>
-                        <div class="multi-select-options" id="listaFiltroEtapa"></div>
-                    </div>
-                </div>
-                <div class="campo-meta"><label>FILTRAR LOCAIS</label>
-                    <div id="toggleMultiSelect" class="multi-select-container">
-                        <div class="multi-select-trigger" id="textoFiltroLocal">FILTRAR...</div>
-                        <div class="multi-select-options" id="listaFiltroLocal"></div>
-                    </div>
-                </div>
-                <div class="campo-meta" style="width:60px;"><label>CICLO</label><input type="text" id="filtroCiclo"
-                       ></div>
-                <div class="campo-meta" style="width:120px;"><label>BUSCAR OP</label><input type="text" id="filtroOP"
-                       ></div>
-                <div class="campo-meta" style="width:110px;"><label>MATÉRIA-PRIMA</label><input type="text" id="filtroMP"
-                       ></div>
-                <div class="campo-meta" style="width:180px;"><label>DATA DE CORTE</label>
-                    <div id="toggleMultiSelectDataCorte" class="multi-select-container">
-                        <div class="multi-select-trigger" id="textoFiltroDataCorte">Todas</div>
-                        <div class="multi-select-options" id="listaFiltroDataCorte"></div>
-                    </div>
-                </div>
-                <div class="campo-meta" style="width:150px;"><label>MÊS DESTINO</label>
-                    <div id="toggleMultiSelectMesDestino" class="multi-select-container">
-                        <div class="multi-select-trigger" id="textoFiltroMesDestino">Todos</div>
-                        <div class="multi-select-options" id="listaFiltroMesDestino"></div>
-                    </div>
-                </div>
-                <div class="campo-meta" style="width:120px;"><label>PRODUTO</label>
-                    <div id="toggleMultiSelectProduto" class="multi-select-container">
-                        <div class="multi-select-trigger" id="textoFiltroProduto">Todos</div>
-                        <div class="multi-select-options" id="listaFiltroProduto"></div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="grupo-montador" style="flex-grow:1; min-width:260px;">
-                <div class="display-soma" style="min-width:110px;">
-                    <span style="font-size:9px; font-weight:bold; color:var(--texto-secundario);">SELECIONADO</span>
-                    <div id="somaOpsTxt" style="font-size:14px; font-weight:900; color:var(--cor-sugestao);">0 OPs</div>
-                    <div id="somaPecasTxt" style="font-size:18px; font-weight:900;">0 pçs</div>
-                    <div id="somaTempoTxt" style="font-size:13px; font-weight:bold; color:var(--cor-alerta);">0 min</div>
-                    <button id="limparSelecaoLote" class="btn" title="Desmarcar todas as OPs selecionadas" style="margin-top:4px; padding:2px 8px; font-size:9px; background:transparent; color:var(--texto-secundario); border:1px dashed var(--borda-cor);"><i class="fas fa-eraser"></i> LIMPAR</button>
-                </div>
-                <div
-                    style="flex-grow:1; background:var(--borda-cor); height:28px; border-radius:14px; overflow:hidden; position:relative; min-width:150px;">
-                    <div id="barraProgresso"
-                        style="background:var(--cor-selecao); height:100%; width:0%; transition:width 0.6s;"></div>
-                    <div id="textoProgresso"
-                        style="position:absolute; top:0; left:0; width:100%; text-align:center; font-size:12px; font-weight:700; line-height:28px; color:var(--texto-cor);">
-                        0%</div>
-                </div>
-            </div>
-
-            <div class="grupo-montador coluna">
-                <div class="linha-campo">
-                    <label style="width:55px;">DIAS:</label><input type="number" id="qtdDiasProg"
-                        style="width:40px; padding:3px; font-size:11px;"> x <input type="number" id="mediaDiaProg"
-                        value="2500" style="width:50px; padding:3px; font-size:11px;"><button id="sugerirPorDias"
-                        class="btn" style="padding:4px 8px; background:var(--cor-roxo); color:white;"><i
-                            class="fas fa-calendar-alt"></i></button>
-                </div>
-                <div class="linha-campo"><label
-                        style="width:55px;">META PÇS:</label><input type="number" id="metaLote"
-                        style="width:50px; padding:3px; font-size:11px;"><button id="autoSelecionarPorMeta-pecas"
-                        class="btn btn-sugestao"
-                        style="padding:4px 8px;">SUGERIR</button></div>
-                <div class="linha-campo"><label
-                        style="width:55px; color:var(--cor-alerta);">META MIN:</label><input type="number"
-                        id="metaTempo" style="width:50px; padding:3px; font-size:11px;"
-                       ><button id="autoSelecionarPorMeta-tempo"
-                        class="btn btn-sugestao" style="padding:4px 8px; background:var(--cor-alerta);">SUGERIR</button>
-                </div>
-                <div style="text-align:right;"><button id="abrirGuiaSequenciamento-montador" class="btn"
-                        style="padding:2px 8px; font-size:10px; background:transparent; color:var(--texto-secundario); border:1px dashed var(--borda-cor);"
-                        title="Qual gerador de sequência usar em cada situação?"><i class="fas fa-question-circle"></i> QUAL USAR?</button>
-                </div>
-            </div>
-
-            <div class="grupo-montador coluna">
-                <button id="copiarListaOps" class="btn btn-acao" style="padding:4px 8px; height:24px;"><i
-                        class="fas fa-copy"></i> COPIAR</button><button id="exportarRelatorioMontador"
-                    class="btn btn-excel" style="padding:4px 8px; height:24px;"><i class="fas fa-file-excel"></i>
-                    RELATÓRIO</button>
-            </div>
-        </div>
-
-        <div class="secao" id="secaoProgramarLote">
-            <div class="secao-header"><span>PROGRAMAR LOTE</span><span id="contDespacho">0 OPs</span></div>
-            <div class="secao-corpo">
-                <table class="tabela-dados">
-                    <thead>
-                        <tr>
-                            <th>MOV.</th>
-                            <th>SEL.</th>
-                            <th>ORDEM</th>
-                            <th>CICLO</th>
-                            <th>OP</th>
-                            <th>ETAPA</th>
-                            <th title="Reposição ou pedido (coluna Z da Sincronização)">TIPO</th>
-                            <th>MP</th>
-                            <th>LOCAL</th>
-                            <th>DESCRIÇÃO</th>
-                            <th class="num" title="Há quantos dias a OP está parada no local atual (vem da Sincronização)">DIAS NO LOCAL</th>
-                            <th title="Mês destino da OP — só aparece se ela estiver na aba Prioridades">MÊS DESTINO</th>
-                            <th class="num">PEÇAS</th>
-                            <th id="alternarOrdenacaoCorte" class="sortable" title="Inverte a ordem da lista: ▲ = OP mais antiga (data de inclusão) primeiro, ▼ = mais nova primeiro">CORTE <span
-                                    id="setaOrdenacao">⇅</span></th>
-                            <th title="Estimativa calculada de trás pra frente a partir da data de finalização no estoque (quando ela existe na planilha)">PREV. CORTE</th>
-                        </tr>
-                    </thead>
-                    <tbody id="listaDespacho"></tbody>
-                </table>
-            </div>
-        </div>
-        <div class="secao">
-            <div class="secao-header" style="background:var(--cor-roxo);"><span><i class="fas fa-user-clock"></i> OPs VINCULADAS A PEDIDOS PENDENTES</span><span
-                    id="contOPsVinculadas">0 OPs</span></div>
-            <div style="display:flex; align-items:center; gap:var(--espaco-sm); padding:10px 20px; background:var(--bg-painel); border-bottom:1px solid var(--borda-cor); flex-wrap:wrap;">
-                <label style="font-size:11px; font-weight:700; color:var(--texto-secundario); text-transform:uppercase;">Quero produzir</label>
-                <input type="number" id="metaPecasPedidos" placeholder="peças" style="width:100px;">
-                <button id="gerarSugestaoPedidos" class="btn btn-sugestao"><i class="fas fa-list-ol"></i> GERAR SEQUÊNCIA DE PRODUÇÃO</button>
-                <button id="abrirGuiaSequenciamento-pedidos" class="btn"
-                    style="padding:2px 8px; font-size:10px; background:transparent; color:var(--texto-secundario); border:1px dashed var(--borda-cor);"
-                    title="Qual gerador de sequência usar em cada situação?"><i class="fas fa-question-circle"></i> QUAL USAR?</button>
-                <span style="font-size:10px; color:var(--texto-secundario); margin-left:auto;"><i class="fas fa-clock"></i> OPs: <strong id="atualizacao-sincronizar-aba"></strong> · Pedidos: <strong id="atualizacao-pedidos-vinc"></strong></span>
-            </div>
-            <div class="secao-corpo">
-                <table class="tabela-dados">
-                    <thead>
-                        <tr>
-                            <th>URG.</th>
-                            <th>OP</th>
-                            <th>REFERÊNCIA</th>
-                            <th>ETAPA ATUAL</th>
-                            <th>CLIENTE</th>
-                            <th>PEDIDO</th>
-                            <th>TAM</th>
-                            <th>FALTA</th>
-                            <th id="ordenarOPsVinculadas-chegada" class="sortable">CHEGADA <span id="setaOPsVinculadas"></span></th>
-                        </tr>
-                    </thead>
-                    <tbody id="listaOPsVinculadas"></tbody>
-                </table>
-            </div>
-        </div>
-        <div class="secao">
-            <div class="secao-header" style="background:var(--cor-historico);"><span>ÚLTIMOS LOTES
-                    ENVIADOS</span><button id="limparHistorico" class="btn"
-                    style="background:rgba(255,255,255,0.2); color:white; padding:2px 8px;"><i
-                        class="fas fa-eraser"></i> LIMPAR</button></div>
-            <div class="secao-corpo">
-                <table class="tabela-dados">
-                    <thead>
-                        <tr>
-                            <th>DATA/HORA</th>
-                            <th>TOTAL PÇS</th>
-                            <th>ITENS ENVIADOS</th>
-                        </tr>
-                    </thead>
-                    <tbody id="listaHistorico"></tbody>
-                </table>
-            </div>
-        </div>
-        </div>
-
-        <div id="subaba-maquinas" style="display:none;">
-            <div class="secao" style="margin-bottom:var(--espaco-md);">
-                <div class="secao-header" style="background:var(--cor-primaria);"><span><i class="fas fa-industry"></i> MÁQUINAS DE ENFESTO</span>
-                    <button id="btnDefinirMaquinas" class="btn" style="background:rgba(255,255,255,0.2); color:white; padding:4px 10px;" title="Definir qual máquina aceita cada produto"><i class="fas fa-gear"></i> DEFINIR PRODUTOS</button></div>
-                <div style="padding:16px 20px; background:var(--bg-painel);">
-                    <div style="display:flex; gap:10px; flex-wrap:wrap;">
-                        <button id="btnMaquina1" class="btn maq-btn ativo">MÁQUINA 1 <span class="maq-cont" id="contMaquina1">0</span></button>
-                        <button id="btnMaquina2" class="btn maq-btn">MÁQUINA 2 <span class="maq-cont" id="contMaquina2">0</span></button>
-                        <button id="btnMaquinaSem" class="btn maq-btn" title="Produtos que ainda não têm máquina definida">SEM DEFINIÇÃO <span class="maq-cont" id="contMaquinaSem">0</span></button>
-                    </div>
-                    <div id="resumoMaquinaEnfesto" style="margin-top:12px; font-size:12px; color:var(--texto-secundario); line-height:1.6;"></div>
-                    <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-top:14px; padding-top:12px; border-top:1px dashed var(--borda-cor);">
-                        <button id="btnExportarMaquinaEnfesto" class="btn" style="background:var(--cor-despacho); color:white;" title="Baixa em Excel a lista que está na tela — só as OPs marcadas, ou todas se não marcar nenhuma"><i class="fas fa-file-excel"></i> EXPORTAR EXCEL</button>
-                        <button id="btnLimparSelecaoMaquina" class="btn" style="background:var(--cor-historico); color:white; padding:6px 12px;" title="Desmarca todas as OPs"><i class="fas fa-eraser"></i> LIMPAR SELEÇÃO</button>
-                        <span id="infoSelecaoMaquinaEnfesto" style="font-size:12px; color:var(--texto-secundario);"></span>
-                    </div>
-                </div>
-            </div>
-            <div class="secao">
-                <div class="secao-header" style="background:var(--cor-fila);"><span id="tituloMaquinaEnfesto">OPs QUE CABEM NA MÁQUINA 1</span><span id="contListaMaquinaEnfesto">0 OPs</span></div>
-                <div class="secao-corpo">
-                    <table class="tabela-dados">
-                        <thead>
-                            <tr><th><input type="checkbox" id="checkTudoMaquinaEnfesto" title="Marcar/desmarcar todas"></th><th>ORDEM</th><th>CICLO</th><th>OP</th><th>ETAPA</th><th>PRODUTO</th><th>MP</th><th>DESCRIÇÃO</th><th class="num" title="Há quantos dias a OP está parada no local atual (vem da Sincronização)">DIAS NO LOCAL</th><th title="Mês destino da OP — só aparece se ela estiver na aba Prioridades">MÊS DESTINO</th><th class="num">PEÇAS</th><th title="Data de finalização da OP (vem da aba BASE da Sincronização)">FINALIZAÇÃO</th></tr>
-                        </thead>
-                        <tbody id="listaMaquinaEnfesto"></tbody>
-                    </table>
-                </div>
             </div>
         </div>
     </div>
@@ -1136,7 +912,7 @@
     </div>
 
     <!-- 📦 ANÁLISE DE PEDIDOS: falta de estoque × OPs (transposição da PLANILHA_ANALISE_PEDIDOS) -->
-    <div id="aba-analise-pedidos" class="aba-conteudo">
+    <div id="aba-analise-pedidos" class="aba-conteudo ativa">
         <div class="secao ap-topo">
             <div class="secao-header" style="background:var(--cor-roxo);"><span><i class="fas fa-boxes-stacked"></i> ANÁLISE DE PEDIDOS — FALTA DE ESTOQUE × OPs</span></div>
             <div class="ap-barra">
@@ -1252,7 +1028,7 @@
         <script defer src="js/costura/busca-sequencia-costura.js"></script>
         <!-- Telas do corte -->
         <script defer src="js/corte/painel-grade.js"></script>
-        <script defer src="js/corte/enfesto.js"></script>
+        <script defer src="js/corte/atualizar-telas.js"></script>
         <script defer src="js/corte/sugestao-sequencia.js"></script>
         <script defer src="js/corte/agrupamento-referencia.js"></script>
         <script defer src="js/corte/reposicao-estoque.js"></script>

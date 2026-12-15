@@ -264,12 +264,12 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
   igual('papel sequencia: acessa Sequência, KPI (só eficiência da costura), Plano da costura e Produção por grupo; o resto continua fechado', await p.evaluate(() => {
     const velhaS = sessaoAdminAtual, velhoP = papelUsuarioAtual, velhoSel = document.querySelector('.aba-conteudo.ativa').id;
     sessaoAdminAtual = { user: { email: 'luis@x.com' } }; papelUsuarioAtual = 'sequencia'; document.body.classList.add('modo-sequencia', 'modo-visitante');
-    const liberada = ['aba-seq-costura', 'aba-kpi', 'aba-plano-costura', 'aba-prioridades', 'aba-preparacao', 'aba-programacao', 'aba-producao-grupo'].map(abaLiberadaAgora);
+    const liberada = ['aba-seq-costura', 'aba-kpi', 'aba-plano-costura', 'aba-prioridades', 'aba-preparacao', 'aba-producao-grupo'].map(abaLiberadaAgora);
     abrirAba(null, 'aba-kpi'); const vis = sel => { const b = document.querySelector(sel); return !!b && getComputedStyle(b).display !== 'none'; };
     const r = [liberada.join(), vis('#aba-kpi > .secao:not(#secaoEficienciaCostura)'), vis('#secaoEficienciaCostura'), vis('#btnBaixarMesEfCostura'), vis('#btnLimparMesEfCostura'), vis('#btnPlanoSeqCostura')];
     r.push(exigirLogadoNaSequencia('x'));
     document.body.classList.remove('modo-sequencia', 'modo-visitante'); sessaoAdminAtual = velhaS; papelUsuarioAtual = velhoP; abrirAba(null, velhoSel); return r;
-  }), ['true,true,true,false,false,false,true', false, true, true, false, true, true]);
+  }), ['true,true,true,false,false,true', false, true, true, false, true, true]);
   // ---------- 10b. Plano da costura ----------
   await p.evaluate(() => {
     localStorage.removeItem('planoCostura'); localStorage.removeItem('eficienciaCostura');
@@ -449,7 +449,7 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
     await p.evaluate(() => { processarExcel(); }); await p.waitForTimeout(800);
     igual('sincronização lê o layout novo pelo título (sem T.E./Dublado)', await p.evaluate(() => { const o = bancoDadosOPs.find(x => x.id === '7101'); return o ? [o.ciclo, o.qtd, o.etapa, o.localDestino, o.diasLocal, o.referencia, o.tempoCorte, o.temDublado] : null; }), ['211', 33, 6, 'GILBERTO CORTE/ INT', 4, 'HSTC031', 0, false]);
     igual('agrupar OPs por referência mostra o tipo (inclui aguardando matéria-prima)', await p.evaluate(() => { cacheGruposPorReferencia = null; abrirAgrupamentoReferencia(); const txt = document.body.innerText; return [/REPOSICAO/.test(txt), /PEDIDO/.test(txt)]; }), [true, true]);
-    igual('sincronização guarda o tipo (reposição/pedido) e a Programação mostra', await p.evaluate(() => { const o = bancoDadosOPs.find(x => x.id === '7101'); etapasSelecionadas = [6]; renderizarTudoImediato(); return [o.tipoOP, /PEDIDO/.test(document.getElementById('listaDespacho').innerText)]; }), ['PEDIDO', true]);
+    igual('sincronização guarda o tipo (reposição/pedido) e a Fila Geral continua montando sem a aba Programação', await p.evaluate(() => { const o = bancoDadosOPs.find(x => x.id === '7101'); renderizarTudoImediato(); return [o.tipoOP, filaGeralDadosGlobais.some(f => f.op.id === '7101'), !document.getElementById('aba-programacao')]; }), ['PEDIDO', true, true]);
   }
   {   // aba META CORTE (paletó/blazer)
     const r = await p.evaluate(() => {
@@ -532,12 +532,16 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
     }), [true, true, true, true, true, true, true]);
     await p.evaluate(() => { papelUsuarioAtual = 'admin'; sessaoAdminAtual = {}; localStorage.removeItem('porOPCosturaImportadaLocal'); aplicarRestricaoDeAbaVisitante(); });
   }
-  igual('máquinas de enfesto: coluna FINALIZAÇÃO mostra a data de finalização da OP', await p.evaluate(() => {
-    bancoDadosOPs = [{ id: '8001', ciclo: '211', desc: 'CORTE CALCA X', qtd: 10, etapa: 6, tempoCorte: 0, localDestino: 'INT', dataFinalizacao: '2026-11-06T12:00:00.000Z', referencia: 'R1', diasLocal: 1 }];
-    dadosProgramacaoVisiveis = bancoDadosOPs.slice(); const por = classificarOPsPorMaquinaEnfesto(dadosProgramacaoVisiveis); maquinaEnfestoSelecionada = ['1','2','SEM'].find(m => por[m].length); abrirSubabaProgramacao('maquinas');
-    const th = [...document.querySelectorAll('#listaMaquinaEnfesto')][0].closest('table').querySelector('thead').innerText;
-    return [/FINALIZA/i.test(th), !/CORTE\s*$/i.test(th.trim()), /06\/11\/2026/.test(document.getElementById('listaMaquinaEnfesto').innerText)];
-  }), [true, true, true]);
+  igual('aba inicial: quem vê a Análise de Pedidos começa nela; os outros papéis na aba deles', await p.evaluate(() => {
+    const vS = sessaoAdminAtual, vP = papelUsuarioAtual, vA = veAnalisePedidosAtual, r = [];
+    sessaoAdminAtual = { user: { email: 'x@x.com' } };
+    for (const [papel, ve] of [['admin', true], ['analise', true], ['remessa', true], ['usuario', true], ['usuario', false], ['sequencia', false], ['tv', false]]) { papelUsuarioAtual = papel; veAnalisePedidosAtual = ve; r.push(abaInicialDoPapel()); }
+    papelUsuarioAtual = 'admin'; veAnalisePedidosAtual = true; abrirAba(null, 'aba-fila'); abaInicialJaAberta = false; aplicarRestricaoDeAbaVisitante();   // como logo depois do login
+    const abriu = document.querySelector('.aba-conteudo.ativa').id;
+    abrirAba(null, 'aba-fila'); aplicarRestricaoDeAbaVisitante(); const ficou = document.querySelector('.aba-conteudo.ativa').id;   // reaplicar o papel não tira a pessoa da aba
+    sessaoAdminAtual = vS; papelUsuarioAtual = vP; veAnalisePedidosAtual = vA;
+    return [r.join(), abriu + ' ' + ficou, !document.getElementById('abrirAba-aba-programacao')];
+  }), ['aba-analise-pedidos,aba-analise-pedidos,aba-analise-pedidos,aba-analise-pedidos,aba-prioridades,aba-seq-costura,aba-fila', 'aba-analise-pedidos aba-fila', true]);
   igual('salvar de novo soma sem duplicar', await p.evaluate(() => obterPlanosCostura()[hojeISOLocalPlanoCostura()].ops.length), 3);
   await p.evaluate(() => { const h = hojeISOLocalPlanoCostura(), pl = obterPlanosCostura(); if (h !== '2026-10-26') { pl['2026-10-26'] = pl[h]; delete pl[h]; } salvarPlanosCostura(pl); abrirAba(null, 'aba-plano-costura'); $('planoCosturaData').value = '2026-10-26'; renderizarPlanoCostura(); });
   igual('aba do plano lista só as OPs adicionadas', await p.evaluate(() => document.querySelectorAll('#planoCosturaLista strong').length >= 3 && /101/.test(document.getElementById('planoCosturaLista').innerText)), true);

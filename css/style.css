@@ -389,31 +389,6 @@ body.modo-usuario .somente-admin:not(.tambem-usuario) {
     border-color: var(--cor-primaria);
 }
 
-/* Botões de escolha da máquina de enfesto */
-.maq-btn {
-    background: var(--bg-card);
-    color: var(--texto-cor);
-    border: 2px solid var(--borda-cor);
-    padding: 10px 20px;
-    font-size: 14px;
-    font-weight: 700;
-}
-
-.maq-btn.ativo {
-    background: var(--cor-primaria);
-    color: white;
-    border-color: var(--cor-selecao);
-}
-
-.maq-cont {
-    display: inline-block;
-    margin-left: 8px;
-    background: rgba(0, 0, 0, 0.18);
-    border-radius: 10px;
-    padding: 1px 9px;
-    font-size: 11px;
-}
-
 .aba-conteudo {
     display: none;
 }
@@ -473,62 +448,11 @@ button:active,
     transform: scale(0.95);
 }
 
-.painel-montador,
 .secao-corpo,
 .kpi-card {
     background: var(--bg-card);
     border: 1px solid var(--borda-cor);
     color: var(--texto-cor);
-}
-
-.painel-montador {
-    padding: var(--espaco-md);
-    border-radius: 10px;
-    margin-bottom: 20px;
-    border-left: 4px solid var(--cor-selecao);
-    display: flex;
-    align-items: stretch;
-    gap: var(--espaco-md);
-    box-shadow: var(--sombra-leve);
-    flex-wrap: wrap;
-}
-
-/* Agrupa campos relacionados do painel montador em um bloco visualmente separado,
-   em vez de depender só de border-left entre eles */
-.grupo-montador {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: var(--espaco-sm);
-    background: var(--bg-painel);
-    border: 1px solid var(--borda-cor);
-    border-radius: 8px;
-    padding: var(--espaco-sm) var(--espaco-md);
-    /* Sem isso, um item flex "filho" de outro flex (.painel-montador) não
-       encolhe direito nem quebra linha quando devia — o navegador, por
-       padrão, tenta manter a largura "natural" do conteúdo mesmo com
-       flex-wrap ligado. É o que fazia o último campo (Mês Destino) sair
-       pra fora da caixa em telas mais estreitas, em vez de pular pra
-       linha de baixo como deveria. */
-    min-width: 0;
-}
-
-.grupo-montador.coluna {
-    flex-direction: column;
-    align-items: stretch;
-    gap: var(--espaco-xs);
-}
-
-.grupo-montador .linha-campo {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--espaco-xs);
-}
-
-.grupo-montador .linha-campo + .linha-campo {
-    border-top: 1px dashed var(--borda-cor);
-    padding-top: var(--espaco-xs);
 }
 
 .campo-meta {
@@ -887,8 +811,6 @@ body.tabelas-densas .tabela-dados .selo-icone { width: 16px; height: 16px; }
 
 @media screen {
     /* Listas grandes usam a altura da tela (antes: 500px fixos) */
-    #secaoProgramarLote .secao-corpo,
-    #subaba-maquinas .secao-corpo,
     #secaoImprimirSeqCostura .secao-corpo {
         max-height: max(500px, calc(100vh - 230px));
     }
@@ -1022,7 +944,6 @@ body.sem-login #telaLogin {
 /* ===================== 📺 MODO TV ===================== */
 body.modo-tv .header-main,
 body.modo-tv .tabs-container,
-body.modo-tv .painel-montador,
 body.modo-tv .kpi-card,
 body.modo-tv .console-debug {
     display: none !important;
@@ -1149,24 +1070,6 @@ body.modo-tv #controles-tv {
         font-size: 12px;
     }
 
-    .painel-montador {
-        flex-direction: column;
-        align-items: stretch;
-    }
-
-    .grupo-montador {
-        width: 100%;
-        box-sizing: border-box;
-    }
-
-    .grupo-montador .campo-meta,
-    .grupo-montador input,
-    .grupo-montador select,
-    .grupo-montador .multi-select-container {
-        width: 100% !important;
-        box-sizing: border-box;
-    }
-
     #painel-visao-geral {
         flex-direction: column;
     }
@@ -1254,8 +1157,7 @@ body.modo-tv #controles-tv {
        depende de não ter nenhum ancestral com position próprio no meio do
        caminho, o que é frágil e varia entre navegador/motor de renderização.
        Resultado real: bloco vazio estranho aparecendo na folha (bug
-       relatado pelo usuário, persistiu mesmo depois de eliminar o conflito
-       direto com #secaoProgramarLote).
+       relatado pelo usuário).
        SOLUÇÃO ATUAL: imprimirSecao(id) CLONA o conteúdo da seção pedida
        pra dentro de #areaImpressaoGenerica (um <div> vazio, filho direto
        do <body>, que só ganha conteúdo na hora de imprimir). Daí é só
@@ -1303,28 +1205,6 @@ body.modo-tv #controles-tv {
     #areaImpressaoGenerica th:first-child:has(input[type="checkbox"]),
     #areaImpressaoGenerica td:first-child:has(input[type="checkbox"]) {
         display: none;
-    }
-
-    /* barra "LOTE MATÉRIA-PRIMA" vira branca — repete muito numa lista
-       grande, e a cor dela não carrega nenhum significado (diferente do
-       selo de pedido, por exemplo) */
-    .linha-lote-mp {
-        background: white !important;
-        color: #2B2620 !important;
-        border-bottom: 2px solid #999 !important;
-    }
-
-    /* fundo das linhas/tabela vira branco (era escuro no tema escuro) —
-       os selos (ETAPA, LASER, MP, pedido) mantêm a cor própria deles, já
-       que têm "color:white" explícito, então continuam legíveis */
-    #secaoProgramarLote,
-    #secaoProgramarLote .secao-corpo,
-    #secaoProgramarLote .tabela-dados,
-    #secaoProgramarLote .tabela-dados tbody tr,
-    #secaoProgramarLote .tabela-dados tbody tr:nth-child(even),
-    #secaoProgramarLote .tabela-dados td {
-        background: white !important;
-        color: #2B2620 !important;
     }
 
     /* na hora de imprimir, só sai o que estiver marcado (ver JS,

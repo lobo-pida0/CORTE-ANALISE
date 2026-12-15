@@ -312,15 +312,8 @@ async function carregarOPsDaNuvemParaVisitante() {
         if (data && data.length) {
             bancoDadosOPs = data.map(linhaSupabaseParaOP);
             cacheGruposPorReferencia = null;
-            // Os filtros (locais, datas) foram montados na abertura da página,
+            // Os filtros da aba Prioridades foram montados na abertura da página,
             // quando ainda não existia OP nenhuma (a nuvem responde depois).
-            // Sem reconstruir agora, "locaisSelecionados" fica vazio pra
-            // sempre — e filtro vazio nesse sistema significa "não mostra
-            // nada", não "mostra tudo". Foi isso que deixou a tela vazia
-            // mesmo com o dado certo por trás.
-            inicializarFiltros();
-            renderizarFiltroDataCorte();
-            renderizarFiltroMesDestino();
             reconstruirFiltrosPrioridades();
             renderizarTudo();   // com espera curta: as tabelas chegam juntas e a tela redesenha 1 vez só
             showToast(`<i class="fas fa-cloud"></i> ${data.length} OPs carregadas da nuvem (modo visitante).`);
