@@ -125,8 +125,9 @@ const MotorAnalisePedidos = (() => {
         naoAlocaveisCicloLocal: { ciclos: '110 111', locais: ['PNP AGUARD LIBERACAO OP', 'PNP ANALISE DE MATERIA PRIMA', 'PNP INT AGUARD. DISTRIBUICAO', 'PNP PPCP - PROGRAMACAO'] },
         naoAlocaveisEmpresaCiclo: { empresa: '1', ciclos: '111' },
         ciclosExcluidos: '611',
-        // OP de REMESSA (ciclo 611, empresa 2) é espelho da OP original (ciclo 211): enquanto a 211 existir, a 611 não conta
-        // (só existe pra justificar o saldo entre as empresas). Quando só sobra a 611, a 211 já finalizou e a 611 conta.
+        // OP de REMESSA (ciclo 611, empresa 2) é espelho da OP original (ciclo 211): enquanto a 211 existir, a parte da 611
+        // que repete a 211 não conta (só existe pra justificar o saldo entre as empresas); o que a 611 tem A MAIS (peças que
+        // já saíram da 211) conta. Quando só sobra a 611, a 211 já finalizou e a 611 conta inteira.
         remessa: { ativo: true, cicloRemessa: '611', ciclosOriginais: '211' },
         // ABASTECIMENTO: cobertura abaixo desse nº de dias de venda entra como "cobertura curta"
         abastecimento: { coberturaCurtaDias: 15 },
@@ -221,15 +222,45 @@ const MotorAnalisePedidos = (() => {
         });
     }
 
+    // REMESSA COM A ORIGINAL AINDA ABERTA: a 611 repete a grade que ainda está na 211 (essas peças não contam duas
+    // vezes), mas pode ter peças A MAIS, que já saíram da 211 e só existem na 611 (ex.: 611-4896 com PP 14 e EG 6 em
+    // SLV AGUARD FINALIZACAO, tamanho que a 211-4768 nem tem mais). Por referência+cor+tamanho, desconta da 611 o que
+    // a 211 ainda tem — primeiro das linhas nos locais menos avançados (onde fica a cópia) — e o que sobra conta.
+    // Devolve as linhas da ocupação na mesma ordem; as da remessa viram cópias com qtd = o que sobra (pode ser 0),
+    // qtdLinha = a quantidade original da linha e remessaDe = a OP original.
+    function ocupacaoComRemessa(ocupacao, cfgEntrada) {
+        const cfg = { ...CONFIG_PADRAO, ...(cfgEntrada || {}) };
+        const lista = ocupacao || [], pares = paresRemessa(lista, cfg);
+        if (!pares.length) return lista;
+        const origDe = new Map(pares.map(p => [up(p.remessa), p.original])), orig = new Set(pares.map(p => up(p.original)));
+        const mapaEtapa = new Map(); (cfg.etapas || []).forEach(([loc, pos]) => { const k = up(loc); if (!mapaEtapa.has(k)) mapaEtapa.set(k, num(pos)); });
+        const etapaDe = loc => mapaEtapa.has(up(loc)) ? mapaEtapa.get(up(loc)) : 0;
+        const rot = o => up(txt(o.ciclo) + '-' + txt(o.op)), grade = o => up(o.ref) + '|' + up(o.cor) + '|' + up(o.tam);
+        const naOriginal = new Map();   // 'ORIGINAL#ref|cor|tam' → peças que a 211 ainda tem
+        for (const o of lista) if (orig.has(rot(o))) { const k = rot(o) + '#' + grade(o); naOriginal.set(k, (naOriginal.get(k) || 0) + num(o.qtd)); }
+        const grupos = new Map();       // 'REMESSA#ref|cor|tam' → índices das linhas
+        lista.forEach((o, i) => { if (origDe.has(rot(o))) { const k = rot(o) + '#' + grade(o); if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(i); } });
+        const saida = lista.slice();
+        for (const [k, idx] of grupos) {
+            const r = k.split('#')[0], original = origDe.get(r);
+            let resta = naOriginal.get(up(original) + '#' + k.split('#')[1]) || 0;
+            idx.slice().sort((a, b) => (etapaDe(lista[a].local) - etapaDe(lista[b].local)) || (a - b)).forEach(i => {
+                const o = lista[i], q = num(o.qtd), desc = Math.min(q, resta); resta -= desc;
+                saida[i] = { ...o, qtd: q - desc, qtdLinha: o.qtd, remessaDe: original };
+            });
+        }
+        return saida;
+    }
+
     // Regras que decidem se uma linha da BASE OCUPAÇÃO conta como oferta: devolve '' (conta) ou o motivo de não contar
-    // (remessa de uma OP original que ainda existe, ciclo excluído, empresa+ciclo ou ciclo+local bloqueados).
-    function criarAvaliadorOP(ocupacao, cfg, remessaDeEntrada) {
-        const remessaDe = remessaDeEntrada || new Map(paresRemessa(ocupacao, cfg).map(p => [up(p.remessa), p.original]));
+    // (remessa que só repete a OP original que ainda existe, ciclo excluído, empresa+ciclo ou ciclo+local bloqueados).
+    // Recebe as linhas já passadas por ocupacaoComRemessa (a quantidade de uma remessa já vem descontada).
+    function criarAvaliadorOP(cfg) {
         const bcl = listaDe(cfg.naoAlocaveisCicloLocal.ciclos), blLoc = (cfg.naoAlocaveisCicloLocal.locais || []).filter(x => txt(x) !== '');
         const ecl = listaDe(cfg.naoAlocaveisEmpresaCiclo.ciclos), empBloq = txt(cfg.naoAlocaveisEmpresaCiclo.empresa), xcl = listaDe(cfg.ciclosExcluidos);
         return o => {
-            const cic = txt(o.ciclo), rem = remessaDe.get(up(cic + '-' + txt(o.op)));
-            if (rem) return 'remessa de ' + rem;
+            const cic = txt(o.ciclo);
+            if (o.remessaDe && !(num(o.qtd) > 0)) return 'remessa de ' + o.remessaDe;
             if (posNaLista(cic, xcl)) return 'ciclo ' + cic + ' excluído';
             if (eqi(o.empresa, empBloq) && posNaLista(cic, ecl)) return 'empresa ' + txt(o.empresa) + ' + ciclo ' + cic + ' bloqueado';
             if (posNaLista(cic, bcl) && posNaLista(o.local, blLoc)) return 'ciclo ' + cic + ' bloqueado neste local';
@@ -373,7 +404,8 @@ const MotorAnalisePedidos = (() => {
         for (const c of cands) {
             if (usA.has(c.a.rotulo) || usB.has(c.b.rotulo)) continue;
             usA.add(c.a.rotulo); usB.add(c.b.rotulo);
-            pares.push({ remessa: c.b.rotulo, pecasRemessa: c.b.total, locaisRemessa: c.b.locais.map(txt).join(' / '), original: c.a.rotulo, pecasOriginal: c.a.total, locaisOriginal: c.a.locais.map(txt).join(' / '), referencia: [...c.b.refs].map(x => x.split('|')[0]).filter((v, i, l) => l.indexOf(v) === i).join(', ') });
+            let aMais = 0; for (const [g, q] of c.b.grade) aMais += Math.max(0, q - (c.a.grade.get(g) || 0));   // o que só existe na remessa
+            pares.push({ remessa: c.b.rotulo, pecasRemessa: c.b.total, pecasAMais: aMais, locaisRemessa: c.b.locais.map(txt).join(' / '), original: c.a.rotulo, pecasOriginal: c.a.total, locaisOriginal: c.a.locais.map(txt).join(' / '), referencia: [...c.b.refs].map(x => x.split('|')[0]).filter((v, i, l) => l.indexOf(v) === i).join(', ') });
         }
         return ordenarIndices(pares.length, [[pares.map(p => p.remessa), 1]]).map(i => pares[i]);
     }
@@ -442,8 +474,8 @@ const MotorAnalisePedidos = (() => {
             const pk = up(l.pedido); let p = a.pedidos.get(pk); if (!p) { p = { pedido: l.pedido, pend: 0, prev: 0 }; a.pedidos.set(pk, p); }
             p.pend += pend; const pv = dataDoPedido(l); if (pv > 0 && (p.prev === 0 || pv < p.prev)) p.prev = pv;
         }
-        const conta = criarAvaliadorOP(ocupacao, cfg);
-        for (const o of ocupacao || []) {
+        const conta = criarAvaliadorOP(cfg);
+        for (const o of ocupacaoComRemessa(ocupacao, cfg)) {
             const q = num(o.qtd); if (!(q > 0) || conta(o) !== '') continue;
             const k = skuDe(o.produto, o.ref, o.cor, o.tam), a = pega(k);
             if (!a.produto) a.produto = txt(o.produto); if (!a.ref) a.ref = txt(o.ref); if (!a.desc) a.desc = txt(o.descRef);
@@ -529,8 +561,8 @@ const MotorAnalisePedidos = (() => {
             const pk = up(l.pedido); let p = a.pedidos.get(pk); if (!p) { p = { pedido: l.pedido, pend: 0, prev: 0 }; a.pedidos.set(pk, p); }
             p.pend += pend; const pv = dataDoPedido(l); if (pv > 0 && (p.prev === 0 || pv < p.prev)) p.prev = pv;
         }
-        const conta = criarAvaliadorOP(ocupacao, cfg);
-        for (const o of ocupacao || []) {
+        const conta = criarAvaliadorOP(cfg);
+        for (const o of ocupacaoComRemessa(ocupacao, cfg)) {
             const q = num(o.qtd); if (!(q > 0) || txt(o.ref) === '' || conta(o) !== '') continue;
             const a = pega(o.ref); if (!a.desc) a.desc = txt(o.descRef); a.skus.add(txt(o.produto));
             const rot = txt(o.ciclo) + '-' + txt(o.op); let r = a.ops.get(rot); if (!r) { r = { q: 0, locais: new Map() }; a.ops.set(rot, r); }
@@ -578,8 +610,8 @@ const MotorAnalisePedidos = (() => {
             const atraso = hoje - prev; a.pecasAtr += pend; a.faltaAtr += falta; if (atraso > a.atrasoMax) a.atrasoMax = atraso;
             const pk = up(l.pedido); let p = a.ped.get(pk); if (!p) { p = { pedido: txt(l.pedido), atraso, cliente: txt(l.coligador) }; a.ped.set(pk, p); } if (atraso > p.atraso) p.atraso = atraso;
         }
-        const conta = criarAvaliadorOP(ocupacao, cfg);
-        for (const o of ocupacao || []) {
+        const conta = criarAvaliadorOP(cfg);
+        for (const o of ocupacaoComRemessa(ocupacao, cfg)) {
             const q = num(o.qtd); if (!(q > 0) || txt(o.ref) === '') continue;
             const a = m.get(up(o.ref)); if (!a || !a.ped.size || conta(o) !== '') continue;
             const rot = txt(o.ciclo) + '-' + txt(o.op); let r = a.ops.get(rot); if (!r) { r = { q: 0, locais: new Map(), dias: 0 }; a.ops.set(rot, r); }
@@ -666,11 +698,10 @@ const MotorAnalisePedidos = (() => {
         const ecl = listaDe(cfg.naoAlocaveisEmpresaCiclo.ciclos), empBloq = txt(cfg.naoAlocaveisEmpresaCiclo.empresa);
         const xcl = listaDe(cfg.ciclosExcluidos), pl = listaDe(cfg.ciclosPreferenciais);
         const pcl = listaDe(cfg.locaisPrioritarios.ciclos), lpLocs = (cfg.locaisPrioritarios.locais || []).filter(x => txt(x) !== '');
-        const pares = paresRemessa(ocupacao, cfg), remessasDescontadas = new Set(pares.map(p => up(p.remessa)));
+        const pares = paresRemessa(ocupacao, cfg);
         const of0 = [];
-        for (const o of ocupacao) {
-            const q = num(o.qtd);
-            if (remessasDescontadas.size && remessasDescontadas.has(up(txt(o.ciclo) + '-' + txt(o.op)))) continue;   // espelho de uma 211 que ainda existe
+        for (const o of ocupacaoComRemessa(ocupacao, cfg)) {
+            const q = num(o.qtd);   // remessa: só o que ela tem a mais que a 211 original que ainda existe
             const k = chave(o.ref, o.cor, o.tam, cc);
             if (!chavesDem.has(k) || !(q > 0)) continue;
             const cic = txt(o.ciclo);
@@ -881,9 +912,9 @@ const MotorAnalisePedidos = (() => {
     function consultarPedido(pedidos, ocupacao, numeroPedido, ciclosPref, cfgEntrada) {
         const cfg = { ...CONFIG_PADRAO, ...(cfgEntrada || {}) }; const cc = !!cfg.considerarCor;
         const alvo = up(numeroPedido);
-        const remessaDe = new Map(paresRemessa(ocupacao, cfg).map(p => [up(p.remessa), p.original]));
-        const motivoNaoConta = criarAvaliadorOP(ocupacao, cfg, remessaDe);   // mesmas regras da alocação: a consulta mostra a OP, mas diz por que ela não conta
+        const motivoNaoConta = criarAvaliadorOP(cfg);   // mesmas regras da alocação: a consulta mostra a OP, mas diz por que ela não conta
         const ehRemessa = o => motivoNaoConta(o) !== '';
+        ocupacao = ocupacaoComRemessa(ocupacao, cfg);
         const linhasPed = pedidos.filter(l => up(l.pedido) === alvo);
         const cab = linhasPed[0];
         const itens = linhasPed.filter(l => num(l.faltaEstoque) > 0).map(l => {
@@ -896,8 +927,8 @@ const MotorAnalisePedidos = (() => {
         const pl = listaDe(ciclosPref);
         let ops = ocupacao.filter(o => txt(o.ref) !== '' && faltaPorChave.has(chave(o.ref, o.cor, o.tam, cc))).map(o => {
             const fi = faltaPorChave.get(chave(o.ref, o.cor, o.tam, cc)), q = o.qtd;
-            const motivo = motivoNaoConta(o);
-            return { ref: o.ref, cor: o.cor, tam: o.tam, ciclo: o.ciclo, op: o.op, situacao: o.situacao, qtd: q, local: o.local, diasLocal: o.diasLocal, entrada: o.entrada, produto: o.produto, faltaItem: fi, util: motivo ? 0 : Math.min(num(q), fi), naoConta: motivo };
+            const motivo = motivoNaoConta(o) || (o.remessaDe && num(o.qtd) < num(o.qtdLinha) ? `remessa de ${o.remessaDe}: conta só ${num(o.qtd)} (o que a original não tem)` : '');
+            return { ref: o.ref, cor: o.cor, tam: o.tam, ciclo: o.ciclo, op: o.op, situacao: o.situacao, qtd: o.qtdLinha !== undefined ? o.qtdLinha : q, local: o.local, diasLocal: o.diasLocal, entrada: o.entrada, produto: o.produto, faltaItem: fi, util: motivoNaoConta(o) ? 0 : Math.min(num(q), fi), naoConta: motivo };
         });
         const pecasPorOP = new Map(); ops.forEach(o => { const k = up(txt(o.ciclo) + '-' + txt(o.op)); pecasPorOP.set(k, (pecasPorOP.get(k) || 0) + o.util); });
         const crDe = c => posNaLista(txt(c), pl) || 99;
@@ -914,6 +945,6 @@ const MotorAnalisePedidos = (() => {
         };
     }
 
-    return { calcular, consultarPedido, simularEstoque, situacaoPedidos, quaseFechados, ordemFechamento, gargaloPorLocal, necessidadeAbastecimento, atrasadosComOPs, escopoPedidos, mesDoSerial, dataDoPedido, diasNoLocal, paresRemessa, CONFIG_PADRAO, NOMES_POSICAO, serialDeData, dataDeSerial, num, listaDe, _cmpExcel: cmpExcel };
+    return { calcular, consultarPedido, ocupacaoComRemessa, simularEstoque, situacaoPedidos, quaseFechados, ordemFechamento, gargaloPorLocal, necessidadeAbastecimento, atrasadosComOPs, escopoPedidos, mesDoSerial, dataDoPedido, diasNoLocal, paresRemessa, CONFIG_PADRAO, NOMES_POSICAO, serialDeData, dataDeSerial, num, listaDe, _cmpExcel: cmpExcel };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = MotorAnalisePedidos;

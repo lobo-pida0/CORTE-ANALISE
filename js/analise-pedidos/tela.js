@@ -324,7 +324,7 @@ function htmlAlocacaoAP(R) {
             const rm = { ...MotorAnalisePedidos.CONFIG_PADRAO.remessa, ...(cfg.remessa || {}) };
             if (!rm.ativo) return '<p class="ap-nota">Desconto de OPs de remessa: <strong>desligado</strong> (Configuração).</p>';
             registrarTabelaAP('remessa', colsRemessaAP(), R.paresRemessa || [], 'Remessas descontadas');
-            return `<p class="ap-nota"><strong>Remessa entre empresas:</strong> OP do ciclo ${escHtml(rm.cicloRemessa)} que é espelho de uma OP ${escHtml(rm.ciclosOriginais)} que ainda existe <strong>não conta</strong> (as peças são as da original). Quando só sobra a ${escHtml(rm.cicloRemessa)}, ela conta normalmente. A ligação é pela mesma referência/cor e grade — confira a lista abaixo.</p>`
+            return `<p class="ap-nota"><strong>Remessa entre empresas:</strong> OP do ciclo ${escHtml(rm.cicloRemessa)} que é espelho de uma OP ${escHtml(rm.ciclosOriginais)} que ainda existe <strong>não conta</strong> na parte que repete a original; o que ela tem <strong>a mais</strong> (peças que já saíram da original) conta. Quando só sobra a ${escHtml(rm.cicloRemessa)}, ela conta normalmente. A ligação é pela mesma referência/cor e grade — confira a lista abaixo.</p>`
                 + blocoTabelaAP('remessa', 'OPs DE REMESSA DESCONTADAS (espelho de uma OP original que ainda existe)', tabelasAP.remessa.cols, R.paresRemessa || [], 'var(--texto-secundario)');
         })()}`;
 }
@@ -517,16 +517,17 @@ function htmlRemessasAP(R) {
     registrarTabelaAP('remessa', colsRemessaAP(), P, 'Remessas descontadas');
     return `<div class="ap-cartoes">
             ${cartaoAP('OPs DE REMESSA DESCONTADAS', fmtNAP(P.length), `ciclo ${escHtml(rm.cicloRemessa)} com a OP original (${escHtml(rm.ciclosOriginais)}) ainda aberta`, 'var(--texto-secundario)')}
-            ${cartaoAP('PEÇAS DE REMESSA', fmtNAP(P.reduce((s, p) => s + p.pecasRemessa, 0)), 'não contam — são as mesmas peças da OP original', 'var(--cor-fila)')}
+            ${cartaoAP('PEÇAS DE REMESSA', fmtNAP(P.reduce((s, p) => s + p.pecasRemessa - (p.pecasAMais || 0), 0)), 'não contam — são as mesmas peças da OP original', 'var(--cor-fila)')}
+            ${cartaoAP('PEÇAS A MAIS NA REMESSA', fmtNAP(P.reduce((s, p) => s + (p.pecasAMais || 0), 0)), 'contam — já saíram da original e só existem na remessa', 'var(--cor-sugestao)')}
             ${cartaoAP('PEÇAS NAS OPs ORIGINAIS', fmtNAP(P.reduce((s, p) => s + p.pecasOriginal, 0)), 'estas contam', 'var(--cor-despacho)')}
         </div>
-        <p class="ap-nota"><strong>Como ler:</strong> cada linha é uma OP de remessa entre empresas (ciclo ${escHtml(rm.cicloRemessa)}) ligada à OP original (ciclo ${escHtml(rm.ciclosOriginais)}) que ainda existe. Enquanto a original existir, a remessa não conta (as peças são as mesmas). Quando só sobrar a remessa, a original já foi finalizada e a remessa passa a contar — e some desta lista.
+        <p class="ap-nota"><strong>Como ler:</strong> cada linha é uma OP de remessa entre empresas (ciclo ${escHtml(rm.cicloRemessa)}) ligada à OP original (ciclo ${escHtml(rm.ciclosOriginais)}) que ainda existe. Enquanto a original existir, a parte da remessa que repete a original não conta (as peças são as mesmas); o que a remessa tem a mais, tamanho por tamanho, conta (já saiu da original — ex.: um tamanho que a original nem tem mais). Quando só sobrar a remessa, a original já foi finalizada e a remessa passa a contar — e some desta lista.
         A ligação é automática: mesma referência/cor, grade da original dentro da remessa, número da original menor.</p>
         ${blocoTabelaAP('remessa', 'OPs DE REMESSA DESCONTADAS (espelho de uma OP original que ainda existe)', tabelasAP.remessa.cols, P, 'var(--texto-secundario)')}`;
 }
 function colsRemessaAP() {
     return [
-        { t: 'OP de remessa (não conta)', v: p => p.remessa }, { t: 'Peças remessa', v: p => p.pecasRemessa, f: 'n', num: 1, soma: 1 }, { t: 'Local da remessa', v: p => p.locaisRemessa, cls: 'ap-col-texto' },
+        { t: 'OP de remessa', v: p => p.remessa }, { t: 'Peças remessa', v: p => p.pecasRemessa, f: 'n', num: 1, soma: 1 }, { t: 'Peças a mais (contam)', v: p => p.pecasAMais || 0, f: 'n', num: 1, soma: 1 }, { t: 'Local da remessa', v: p => p.locaisRemessa, cls: 'ap-col-texto' },
         { t: 'OP original (conta)', v: p => p.original }, { t: 'Peças original', v: p => p.pecasOriginal, f: 'n', num: 1, soma: 1 }, { t: 'Local da original', v: p => p.locaisOriginal, cls: 'ap-col-texto' }, { t: 'Referência', v: p => p.referencia }
     ];
 }
