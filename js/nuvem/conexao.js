@@ -50,6 +50,7 @@ function opParaLinhaSupabase(op) {
         dias_local: parseInt(op.diasLocal) || 0, codigo_mp: op.codigoMP || '', desc_mp: op.descMP || '',
         referencia: op.referencia || '', sob_medida: !!op.sobMedida, laser: !!op.laser,
         data_finalizacao: op.dataFinalizacao ? new Date(op.dataFinalizacao).toISOString().slice(0, 10) : null,
+        min_enfesto: op.minEnfesto ?? null, dias_atraso: op.diasAtraso ?? null,
         atualizado_em: new Date().toISOString()
     };
 }
@@ -64,6 +65,7 @@ function linhaSupabaseParaOP(l) {
         dataEntradaEtapa: l.data_entrada_etapa, diasLocal: l.dias_local || 0,
         codigoMP: l.codigo_mp || '', descMP: l.desc_mp || '', referencia: l.referencia || '',
         sobMedida: !!l.sob_medida, laser: !!l.laser, dataFinalizacao: l.data_finalizacao,
+        minEnfesto: l.min_enfesto ?? null, diasAtraso: l.dias_atraso ?? null,
         mesDestino: l.mes_destino || null,
         numeroPrioridade: l.numero_prioridade || null,
         destaque: !!l.destaque,

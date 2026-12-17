@@ -752,6 +752,13 @@ async function carregarOrdemManualEnfestoDaNuvem() {
     }
 }
 
+// Enfesto: o tempo ("Tempo enfesto", coluna AI) e os dias de atraso (coluna AB) vêm da planilha da Sincronização, pela chave ciclo-OP.
+function completarEnfestoComSincronizacao(op) {
+    const s = typeof acharOPNaSincronizacao === 'function' ? acharOPNaSincronizacao(op.op, op.ciclo) : null;
+    if (!s) return op;
+    return { ...op, minutosEnfesto: (op.minutosEnfesto ?? null) !== null ? op.minutosEnfesto : (s.minEnfesto ?? null), diasAtraso: s.diasAtraso ?? null };
+}
+
 function montarFilaSequenciamentoCostura(chaveGrupo) {
     const grupo = GRUPOS_SEQUENCIAMENTO_COSTURA[chaveGrupo];
     if (!grupo) return [];
@@ -766,7 +773,8 @@ function montarFilaSequenciamentoCostura(chaveGrupo) {
             .map(op => ({ ...op, situacaoCostura: 'Aguardando', campoTempo: grupo.campoTempo }))
             .sort(compararPrioridadeCostura)
         : [];
-    const filaCompleta = [...emAndamento, ...aguardando];
+    let filaCompleta = [...emAndamento, ...aguardando];
+    if (chaveGrupo === 'ENFESTO') filaCompleta = filaCompleta.map(completarEnfestoComSincronizacao);
     return chaveGrupo === 'ENFESTO' ? aplicarOrdemManualEnfesto(filaCompleta) : filaCompleta;
 }
 

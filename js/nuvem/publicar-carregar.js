@@ -216,7 +216,13 @@ async function publicarTudoNoSupabase() {
         let resumo = [];
         if (bancoDadosOPs.length) {
             if (status) status.innerText = `Publicando ${bancoDadosOPs.length} OPs...`;
-            const r = await sincronizarTabelaSupabase('ops', bancoDadosOPs.map(opParaLinhaSupabase));
+            let r;
+            try { r = await sincronizarTabelaSupabase('ops', bancoDadosOPs.map(opParaLinhaSupabase)); }
+            catch (eEnf) {   // nuvem ainda sem as colunas do enfesto: publica sem elas em vez de travar
+                if (!/min_enfesto|dias_atraso/i.test(String(eEnf && eEnf.message || eEnf))) throw eEnf;
+                registrarLogDebug('error', ['[NUVEM] Falta as colunas "min_enfesto"/"dias_atraso" em ops: OPs publicadas SEM o tempo do enfesto.']);
+                r = await sincronizarTabelaSupabase('ops', bancoDadosOPs.map(o => { const { min_enfesto, dias_atraso, ...resto } = opParaLinhaSupabase(o); return resto; }));
+            }
             resumo.push(`${r.publicados} OPs`);
         }
         if (pedidosAtuais.length) {
