@@ -69,6 +69,12 @@ reposição**. Linhas com a descrição começando por **"CORTE"** ficam de fora
 `sequenciamento-costura.js`, `cronograma-costura.js`, `busca-sequencia-costura.js`, `calendario-producao.js`
 (feriados e dias extras), `plano-costura.js`, `preparacao.js`, `producao-grupo.js`, `elaboracao-costura.js`.
 
+**Plano da costura** (`plano-costura.js`) tem três sub-abas: COSTURA, ACABAMENTO e ENFESTO. Em todas, o planejado
+são as OPs marcadas na SEQUÊNCIA (grupo do setor) e salvas com SALVAR NO PLANO. O realizado é a saída do mesmo dia:
+costura e acabamento pelo relatório da Eficiência; enfesto pelas movimentações do PNP ENFESTO importadas no KPI
+(em peças, sem multiplicador de camadas). Na nuvem (`plano_costura`) os ids são `AAAA-MM-DD`, `acab-AAAA-MM-DD`
+e `enf-AAAA-MM-DD`.
+
 ### js/analise-pedidos
 Transposição da **PLANILHA_ANALISE_PEDIDOS.xlsx** (aba ANÁLISE PEDIDOS): itens de pedido com falta de
 estoque × OPs que atendem, com alocação sem contar a mesma peça duas vezes.

@@ -11,9 +11,16 @@
 const PLANO_CFG = {
     costura: { ls: 'planoCostura', pref: '', nome: 'costura', raiz: 'planoCosturaConteudo', data: 'planoCosturaData', aviso: 'planoCosturaAviso', contador: 'planoCosturaContador', status: 'planoCosturaStatusDia', lista: 'planoCosturaLista', conf: 'planoCosturaConferencia' },
     acabamento: { ls: 'planoAcabamento', pref: 'acab-', nome: 'acabamento', raiz: 'planoAcabConteudo', data: 'planoAcabData', aviso: 'planoAcabAviso', contador: 'planoAcabContador', status: 'planoAcabStatusDia', lista: 'planoAcabLista', conf: 'planoAcabConferencia' },
+    enfesto: { ls: 'planoEnfesto', pref: 'enf-', nome: 'enfesto', raiz: 'planoEnfConteudo', data: 'planoEnfData', aviso: 'planoEnfAviso', contador: 'planoEnfContador', status: 'planoEnfStatusDia', lista: 'planoEnfLista', conf: 'planoEnfConferencia' },
 };
-function cfgPlano(tipo) { return tipo === 'acabamento' ? PLANO_CFG.acabamento : PLANO_CFG.costura; }
-function tipoPlanoDoGrupoSelecionado() { return ($('seqCostGrupo') && $('seqCostGrupo').value === 'ACABAMENTO') ? 'acabamento' : 'costura'; }
+// Plano do ENFESTO: OPs marcadas na Sequência com o grupo ENFESTO; conferido com o que saiu do PNP ENFESTO no dia
+// (movimentações do setor ENFESTO importadas no KPI, em peças, sem o multiplicador de camadas). Na nuvem: id 'enf-AAAA-MM-DD'.
+const TIPOS_PLANO = ['costura', 'acabamento', 'enfesto'];
+const GRUPO_DO_TIPO_PLANO = { acabamento: 'ACABAMENTO', enfesto: 'ENFESTO' };
+function cfgPlano(tipo) { return PLANO_CFG[tipo] || PLANO_CFG.costura; }
+function nomePlanoDoTipo(tipo) { return tipo === 'costura' ? 'plano de hoje' : 'plano do ' + cfgPlano(tipo).nome; }
+function tipoDoIdPlanoNuvem(id) { const s = String(id); return s.startsWith('acab-') ? 'acabamento' : (s.startsWith('enf-') ? 'enfesto' : 'costura'); }
+function tipoPlanoDoGrupoSelecionado() { const g = $('seqCostGrupo') && $('seqCostGrupo').value; return g === 'ACABAMENTO' ? 'acabamento' : (g === 'ENFESTO' ? 'enfesto' : 'costura'); }
 function obterPlanosCostura(tipo) { try { return JSON.parse(localStorage.getItem(cfgPlano(tipo).ls) || '{}'); } catch (e) { return {}; } }
 function salvarPlanosCostura(o, tipo) { try { localStorage.setItem(cfgPlano(tipo).ls, JSON.stringify(o)); } catch (e) { showToast('<i class="fas fa-triangle-exclamation"></i> Não consegui salvar o plano (armazenamento cheio).', true, 6000); } }
 
@@ -46,9 +53,9 @@ async function carregarPlanosCosturaDaNuvem() {
     if (!supabaseClient || !sessaoAdminAtual) return;
     try {
         const linhas = await buscarTodasLinhasSupabase('plano_costura');
-        for (const tipo of ['costura', 'acabamento']) {
+        for (const tipo of TIPOS_PLANO) {
             const pref = cfgPlano(tipo).pref;
-            const doTipo = (linhas || []).filter(l => tipo === 'acabamento' ? String(l.id).startsWith('acab-') : !String(l.id).startsWith('acab-')).map(l => ({ ...l, dia: String(l.id).slice(pref.length) }));
+            const doTipo = (linhas || []).filter(l => tipoDoIdPlanoNuvem(l.id) === tipo).map(l => ({ ...l, dia: String(l.id).slice(pref.length) }));
             const locais = obterPlanosCostura(tipo); let mudou = false;
             doTipo.forEach(l => {
                 if (l.dados && l.dados.apagado) {   // plano excluído (marca na nuvem): some daqui também, a não ser que alguém tenha salvo o dia de novo depois
@@ -70,7 +77,7 @@ async function carregarPlanosCosturaDaNuvem() {
 
 // ---- OPs disponíveis pra marcar: as que estão agora nos locais da Sequência (em andamento + aguardando), por grupo
 function opsDisponiveisPlanoCostura(tipo) {
-    if (tipo === 'acabamento') { const g = GRUPOS_SEQUENCIAMENTO_COSTURA.ACABAMENTO; return [{ chave: 'ACABAMENTO', rotulo: g.rotulo, ops: montarFilaSequenciamentoCostura('ACABAMENTO').map(o => ({ op: o.op, ciclo: o.ciclo || '', grupo: g.rotulo, local: o.situacaoCostura || '', qtd: Math.round(o.qtd || 0), desc: o.descRef || o.ref || '', fin: o.dataFinalizacao ? new Date(o.dataFinalizacao).toISOString() : '' })) }].filter(x => x.ops.length); }
+    if (GRUPO_DO_TIPO_PLANO[tipo]) { const chave = GRUPO_DO_TIPO_PLANO[tipo], g = GRUPOS_SEQUENCIAMENTO_COSTURA[chave]; return [{ chave, rotulo: g.rotulo, ops: montarFilaSequenciamentoCostura(chave).map(o => ({ op: o.op, ciclo: o.ciclo || '', grupo: g.rotulo, local: o.situacaoCostura || '', qtd: Math.round(o.qtd || 0), desc: o.descRef || o.ref || '', fin: o.dataFinalizacao ? new Date(o.dataFinalizacao).toISOString() : '' })) }].filter(x => x.ops.length); }
     const FORA_DO_PLANO = ['ACABAMENTO', 'ENFESTO', 'ETIQUETACAO'];   // pedido do usuário: acabamento, enfesto e etiquetação não entram no plano da costura
     return Object.entries(GRUPOS_SEQUENCIAMENTO_COSTURA).filter(([chave]) => !FORA_DO_PLANO.includes(chave)).map(([chave, g]) => ({
         chave, rotulo: g.rotulo,
@@ -91,10 +98,24 @@ function htmlFinalizacaoPlanoCostura(o, atuais) {
     return `${salva}${mudou ? ` <span style="color:var(--cor-alerta); font-weight:700; font-size:10px;" title="A data de finalização dessa OP foi alterada na SEQUÊNCIA depois que você salvou o plano">→ agora ${agora}</span>` : ''}`;
 }
 
+// Saída do PNP ENFESTO num dia, por OP ("ciclo-OP" → { q }), a partir das movimentações do KPI (setor ENFESTO).
+// Sem nenhuma movimentação do enfesto nesse dia → null (relatório ainda não importado).
+function saidaEnfestoDoDia(diaISO) {
+    const movs = (typeof obterMovimentacoesPorSetorBruto === 'function' ? obterMovimentacoesPorSetorBruto() : {})['ENFESTO'] || {};
+    const opsMov = {}; let achou = false;
+    Object.values(movs).forEach(m => {
+        if (!m || !m.data || String(m.data).slice(0, 10) !== diaISO) return;
+        achou = true;
+        const k = montarChaveOP(m.ciclo, m.op);
+        (opsMov[k] = opsMov[k] || { q: 0 }).q += Number(m.qtd) || 0;
+    });
+    return achou ? { opsMov } : null;
+}
+
 function compararPlanoCostura(dia, tipo) {
     const plano = obterPlanosCostura(tipo)[dia]; if (!plano) return null;
     const dataConf = dia;   // conferido com a saída do PRÓPRIO dia do plano (antes era o próximo dia útil)
-    const ef = (tipo === 'acabamento' ? obterEfAcab() : obterEficienciaCostura())[dataConf];
+    const ef = tipo === 'enfesto' ? saidaEnfestoDoDia(dataConf) : (tipo === 'acabamento' ? obterEfAcab() : obterEficienciaCostura())[dataConf];
     if (!ef) return { estado: 'aguardando', dataConf, plano };
     if (!ef.opsMov) return { estado: 'semDetalhe', dataConf, plano };
     const itens = plano.ops.map(o => {
@@ -115,7 +136,7 @@ function compararPlanoCostura(dia, tipo) {
 // ---- botão SALVAR NO PLANO (aba SEQUÊNCIA): grava de uma vez as OPs marcadas, no plano de HOJE (soma ao que já estava).
 function opEstaNoPlanoCostura(op, ciclo, dia) {
     const k = montarChaveOP(ciclo, op);
-    return ['costura', 'acabamento'].some(t => { const pl = obterPlanosCostura(t)[dia || hojeISOLocalPlanoCostura()]; return !!(pl && pl.ops.some(o => chaveOPPlanoCostura(o) === k)); });
+    return TIPOS_PLANO.some(t => { const pl = obterPlanosCostura(t)[dia || hojeISOLocalPlanoCostura()]; return !!(pl && pl.ops.some(o => chaveOPPlanoCostura(o) === k)); });
 }
 function capacidadeAtualPlanoCostura() {
     const n = id => parseFloat(document.getElementById(id) && document.getElementById(id).value) || 0;
@@ -131,7 +152,7 @@ async function adicionarMarcadasAoPlanoCostura() {
     const marcadas = [...document.querySelectorAll('.check-imprimir-seq:checked')].map(c => c.dataset.id);
     if (!marcadas.length) { showToast('<i class="fas fa-triangle-exclamation"></i> Marque na lista as OPs que quer salvar no plano.', true); return; }
     const tipo = tipoPlanoDoGrupoSelecionado();   // grupo ACABAMENTO selecionado na Sequência → vai pro plano do acabamento
-    const nomePlano = tipo === 'acabamento' ? 'plano do acabamento' : 'plano de hoje';
+    const nomePlano = nomePlanoDoTipo(tipo);
     const dia = hojeISOLocalPlanoCostura();
     const planos = obterPlanosCostura(tipo);
     const atual = planos[dia] ? planos[dia].ops : [];
@@ -146,7 +167,7 @@ async function adicionarMarcadasAoPlanoCostura() {
         if (item) { novas.push(item); jaTem.add(k); }
     });
     if (!novas.length) { showToast(`<i class="fas fa-circle-info"></i> Essas OPs já estão no ${nomePlano} (ou o grupo não entra no plano).`, false, 3000); return; }
-    planos[dia] = { ops: [...atual, ...novas], salvoEm: new Date().toISOString(), cap: capacidadeAtualPlanoCostura() };   // pessoas/horas/eficiência usadas nesse dia
+    planos[dia] = { ops: [...atual, ...novas], salvoEm: new Date().toISOString(), ...(tipo === 'enfesto' ? {} : { cap: capacidadeAtualPlanoCostura() }) };   // enfesto não tem tempo/capacidade   // pessoas/horas/eficiência usadas nesse dia
     salvarPlanosCostura(planos, tipo);
     document.querySelectorAll('.check-imprimir-seq:checked').forEach(c => { c.checked = false; });
     const tg = document.getElementById('checkTudoSeqCostura'); if (tg) tg.checked = false;
@@ -163,15 +184,15 @@ async function tirarOPDoPlanoCostura(op, ciclo, tipo) {
     if (restantes.length) planos[dia] = { ...planos[dia], ops: restantes, salvoEm: new Date().toISOString() }; else delete planos[dia];
     salvarPlanosCostura(planos, tipo);
     renderizarPlanoCostura();
-    showToast(`<i class="fas fa-clipboard-check"></i> OP ${op} saiu do ${tipo === 'acabamento' ? 'plano do acabamento' : 'plano de hoje'}.`, false, 2500);
+    showToast(`<i class="fas fa-clipboard-check"></i> OP ${op} saiu do ${nomePlanoDoTipo(tipo)}.`, false, 2500);
     if (planos[dia]) await publicarPlanoCosturaNuvem(dia, tipo);
     else if (supabaseClient && sessaoAdminAtual) { try { await supabaseClient.from('plano_costura').delete().eq('id', cfgPlano(tipo).pref + dia); } catch (e) { /* ignora */ } }
 }
 
 // ---- tela
-function renderizarPlanoCostura() { renderizarPlanoDoTipo('costura'); renderizarPlanoDoTipo('acabamento'); }
+function renderizarPlanoCostura() { TIPOS_PLANO.forEach(renderizarPlanoDoTipo); }
 function renderizarPlanoDoTipo(tipo) {
-    const C = cfgPlano(tipo), ehAcab = tipo === 'acabamento';
+    const C = cfgPlano(tipo), ehAcab = tipo !== 'costura', GRUPO = GRUPO_DO_TIPO_PLANO[tipo] || '';
     const raiz = $(C.raiz); if (!raiz) return;
     const admin = !!(sessaoAdminAtual && (papelUsuarioAtual === 'admin' || papelUsuarioAtual === 'sequencia'));
     const fmt = v => Number(v).toLocaleString('pt-BR');
@@ -180,11 +201,11 @@ function renderizarPlanoDoTipo(tipo) {
     if ($(C.data) && !$(C.data).value) $(C.data).value = dia;
     const plano = obterPlanosCostura(tipo)[dia];
     const atuais = mapaFinAtualPlanoCostura(tipo);
-    $(C.aviso).innerHTML = ehAcab ? `<i class="fas fa-circle-info"></i> Para montar o plano do acabamento, vá na aba <strong>SEQUÊNCIA</strong>, escolha o grupo <strong>ACABAMENTO</strong>, marque as OPs e clique em <strong>SALVAR NO PLANO</strong> (salva no plano de hoje). O plano de <strong>${formatarChaveDataBR(dia)}</strong> será conferido com o que saiu do <strong>PNP ACABAMENTO</strong> <strong>nesse mesmo dia</strong>, quando você importar o relatório de movimentação em KPI → Eficiência do acabamento.` : `<i class="fas fa-circle-info"></i> Para montar o plano, marque as OPs na aba <strong>SEQUÊNCIA</strong> e clique em <strong>SALVAR NO PLANO</strong> (ao lado de IMPRIMIR; salva no plano de hoje). O plano de <strong>${formatarChaveDataBR(dia)}</strong> será conferido com o que saiu da costura <strong>nesse mesmo dia</strong>, quando você importar o relatório de movimentação em KPI → Eficiência da costura. Vale a saída completa ou parcial.`;
+    $(C.aviso).innerHTML = tipo === 'enfesto' ? `<i class="fas fa-circle-info"></i> Para montar o plano do enfesto, vá na aba <strong>SEQUÊNCIA</strong>, escolha o grupo <strong>ENFESTO</strong>, marque as OPs e clique em <strong>SALVAR NO PLANO</strong> (salva no plano de hoje). O plano de <strong>${formatarChaveDataBR(dia)}</strong> será conferido com o que saiu do <strong>PNP ENFESTO</strong> <strong>nesse mesmo dia</strong> (em peças), quando o relatório de movimentação do enfesto for importado no KPI.` : ehAcab ? `<i class="fas fa-circle-info"></i> Para montar o plano do acabamento, vá na aba <strong>SEQUÊNCIA</strong>, escolha o grupo <strong>ACABAMENTO</strong>, marque as OPs e clique em <strong>SALVAR NO PLANO</strong> (salva no plano de hoje). O plano de <strong>${formatarChaveDataBR(dia)}</strong> será conferido com o que saiu do <strong>PNP ACABAMENTO</strong> <strong>nesse mesmo dia</strong>, quando você importar o relatório de movimentação em KPI → Eficiência do acabamento.` : `<i class="fas fa-circle-info"></i> Para montar o plano, marque as OPs na aba <strong>SEQUÊNCIA</strong> e clique em <strong>SALVAR NO PLANO</strong> (ao lado de IMPRIMIR; salva no plano de hoje). O plano de <strong>${formatarChaveDataBR(dia)}</strong> será conferido com o que saiu da costura <strong>nesse mesmo dia</strong>, quando você importar o relatório de movimentação em KPI → Eficiência da costura. Vale a saída completa ou parcial.`;
     $(C.contador).innerHTML = plano ? `<strong>${plano.ops.length}</strong> OP(s) · <strong>${fmt(plano.ops.reduce((t, o) => t + o.qtd, 0))}</strong> peças no plano` + (plano.cap ? ` · ${htmlCapacidadePlanoCostura(plano)}` : '') : '';
     $(C.status).innerHTML = '';
     if (!plano) {
-        $(C.lista).innerHTML = `<div style="padding:16px; color:var(--texto-secundario); font-size:12px;">Nenhuma OP no plano desse dia. Vá na aba SEQUÊNCIA${ehAcab ? ', escolha o grupo ACABAMENTO,' : ''} e marque as OPs que você programou e clique em SALVAR NO PLANO.</div>`;
+        $(C.lista).innerHTML = `<div style="padding:16px; color:var(--texto-secundario); font-size:12px;">Nenhuma OP no plano desse dia. Vá na aba SEQUÊNCIA${ehAcab ? `, escolha o grupo ${GRUPO},` : ''} e marque as OPs que você programou e clique em SALVAR NO PLANO.</div>`;
     } else {
         const grupos = {};
         plano.ops.forEach(o => { (grupos[o.grupo || 'Outros'] = grupos[o.grupo || 'Outros'] || []).push(o); });
@@ -216,7 +237,7 @@ function renderizarConferenciaPlanoCostura(tipo) {
         const btnExcluir = podeEditar ? `<button type="button" class="btn" style="padding:2px 8px; font-size:11px; margin:0 0 0 auto; background:var(--bg-card); color:var(--cor-alerta); border:1px solid var(--borda-cor);" onclick="event.preventDefault(); event.stopPropagation(); excluirPlanoCostura('${d}', '${tipo}')" title="Excluir este plano (some da nuvem também)"><i class="fas fa-trash"></i> EXCLUIR</button>` : '';
         const cab = `<strong>${formatarChaveDataBR(d)}</strong> <span style="color:var(--texto-secundario); font-size:11px;">(${r.plano.ops.length} OPs, ${fmt(r.plano.ops.reduce((t, o) => t + o.qtd, 0))} peças${r.plano.cap ? ' · ' + htmlCapacidadePlanoCostura(r.plano) : ''})</span>`;
         if (r.estado !== 'conferido') {
-            const msg = r.estado === 'aguardando' ? `aguardando o relatório de ${formatarChaveDataBR(r.dataConf)}` : `o relatório de ${formatarChaveDataBR(r.dataConf)} foi importado antes dessa versão (sem o detalhe por OP) — reimporte-o`;
+            const msg = r.estado === 'aguardando' ? `aguardando o relatório de ${formatarChaveDataBR(r.dataConf)}${tipo === 'enfesto' ? ' (movimentação do PNP ENFESTO no KPI)' : ''}` : `o relatório de ${formatarChaveDataBR(r.dataConf)} foi importado antes dessa versão (sem o detalhe por OP) — reimporte-o`;
             return `<div style="border:1px solid var(--borda-cor); border-radius:8px; padding:10px 12px; margin-bottom:8px; background:var(--bg-painel); font-size:12px;">${cab} <span class="pill" style="background:var(--borda-cor); color:var(--texto-cor); margin-left:8px;">${msg}</span> ${btnExcluir}</div>`;
         }
         const cor = r.pct >= 80 ? 'var(--cor-despacho)' : (r.pct >= 50 ? 'var(--cor-sugestao)' : 'var(--cor-alerta)');
@@ -240,17 +261,16 @@ function renderizarConferenciaPlanoCostura(tipo) {
     }).join('');
 }
 
-// Sub-abas COSTURA | ACABAMENTO da aba PLANO DA COSTURA
+// Sub-abas COSTURA | ACABAMENTO | ENFESTO da aba PLANO DA COSTURA
 function abrirSubabaPlano(tipo) {
-    const acab = tipo === 'acabamento';
-    if ($('subaba-plano-costura')) $('subaba-plano-costura').style.display = acab ? 'none' : '';
-    if ($('subaba-plano-acabamento')) $('subaba-plano-acabamento').style.display = acab ? '' : 'none';
+    if (!PLANO_CFG[tipo]) tipo = 'costura';
+    [['costura', 'subaba-plano-costura'], ['acabamento', 'subaba-plano-acabamento'], ['enfesto', 'subaba-plano-enfesto']].forEach(([t, id]) => { if ($(id)) $(id).style.display = t === tipo ? '' : 'none'; });
     const ativo = (id, on, cor) => { const b = $(id); if (!b) return; b.style.background = on ? cor : 'var(--bg-card)'; b.style.color = on ? 'white' : 'var(--texto-cor)'; b.style.border = on ? 'none' : '1px solid var(--borda-cor)'; };
-    ativo('btnSubPlanoCostura', !acab, 'var(--cor-sugestao)'); ativo('btnSubPlanoAcabamento', acab, '#5C4A35');
+    ativo('btnSubPlanoCostura', tipo === 'costura', 'var(--cor-sugestao)'); ativo('btnSubPlanoAcabamento', tipo === 'acabamento', '#5C4A35'); ativo('btnSubPlanoEnfesto', tipo === 'enfesto', '#3D5C35');
     renderizarPlanoCostura();
 }
 
-// ---- EXPORTAR EXCEL: planejado x realizado de todos os planos salvos (um tipo por vez: costura ou acabamento).
+// ---- EXPORTAR EXCEL: planejado x realizado de todos os planos salvos (um tipo por vez: costura, acabamento ou enfesto).
 // Aba PLANEJADO x REALIZADO = uma linha por OP de cada dia (+ o que saiu sem estar no plano); aba RESUMO = uma linha por dia.
 function montarPlanoXRealizado(tipo) {
     const dias = Object.keys(obterPlanosCostura(tipo)).sort();
@@ -291,7 +311,7 @@ async function excluirPlanoCostura(dia, tipo) {
     if (!exigirLogadoNaSequencia('excluir um plano')) return;
     const planos = obterPlanosCostura(tipo); if (!planos[dia]) return;
     const n = planos[dia].ops.length;
-    if (!confirm(`Excluir o plano de ${formatarChaveDataBR(dia)} (${tipo === 'acabamento' ? 'acabamento' : 'costura'}, ${n} OP(s))?\n\nSome também da nuvem, para todo mundo. Não dá pra desfazer.`)) return;
+    if (!confirm(`Excluir o plano de ${formatarChaveDataBR(dia)} (${cfgPlano(tipo).nome}, ${n} OP(s))?\n\nSome também da nuvem, para todo mundo. Não dá pra desfazer.`)) return;
     delete planos[dia]; salvarPlanosCostura(planos, tipo);
     renderizarPlanoCostura();
     showToast(`<i class="fas fa-trash"></i> Plano de ${formatarChaveDataBR(dia)} excluído.`, false, 2500);
