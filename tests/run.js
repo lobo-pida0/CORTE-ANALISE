@@ -458,6 +458,27 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
       $('seqCostGrupo').value = 'CALCA'; renderizarSequenciamentoCostura(); r.push(getComputedStyle($('thDiasAtrasoSeq')).display === 'none');
       if (bak) localStorage.setItem('porOPCosturaDetalhado', bak); else localStorage.removeItem('porOPCosturaDetalhado'); $('seqCostGrupo').value = bakG; return r;
     }), [true, '5', true, true, true]);
+    igual('dias atraso da Sequência do ENFESTO: calculado pela Análise de Pedidos (maior atraso da OP em OPs a programar); sem análise, usa a Sincronização', await p.evaluate(() => {
+      const bak = localStorage.getItem('porOPCosturaDetalhado'), bakA = localStorage.getItem('atrasoPorOP');
+      localStorage.setItem('porOPCosturaDetalhado', JSON.stringify([{ op: '7101', ciclo: '211', local: 'PNP ENFESTO', ref: '', descRef: 'CALCA', cor: '', diasLocal: 1, tipoProduto: '', prioridade: 1, qtd: 33, minutosCostura: null, dataFinalizacao: null }, { op: '7102', ciclo: '211', local: 'PNP ENFESTO', ref: '', descRef: 'X', cor: '', diasLocal: 1, tipoProduto: '', prioridade: 1, qtd: 3, minutosCostura: null, dataFinalizacao: null }]));
+      const mapa = mapaAtrasoDoResultadoAP({ opsAProgramar: [{ ciclo: 211, op: 7101, diasAtraso: 12 }, { ciclo: 211, op: 7101, diasAtraso: 30 }, { ciclo: 211, op: 7101, diasAtraso: '' }, { ciclo: 611, op: 7102, diasAtraso: -4 }] });
+      const atraso = () => Object.fromEntries(montarFilaSequenciamentoCostura('ENFESTO').map(o => [o.op, o.diasAtraso]));
+      localStorage.removeItem('atrasoPorOP'); const semAnalise = atraso();
+      guardarAtrasoPorOP(mapa, new Date().toISOString()); const comAnalise = atraso();
+      if (bak) localStorage.setItem('porOPCosturaDetalhado', bak); else localStorage.removeItem('porOPCosturaDetalhado');
+      if (bakA) localStorage.setItem('atrasoPorOP', bakA); else localStorage.removeItem('atrasoPorOP');
+      return [mapa, semAnalise, comAnalise];
+    }), [{ '211-7101': 30, '611-7102': -4 }, { '7101': 5, '7102': null }, { '7101': 30, '7102': null }]);
+    igual('papel "sequencia" baixa as OPs publicadas (tempo do enfesto) e os dias de atraso por OP; admin segue o fluxo local', await p.evaluate(async () => {
+      const velho = supabaseClient, velhaS = sessaoAdminAtual, velhoP = papelUsuarioAtual, velhasOPs = bancoDadosOPs, bakA = localStorage.getItem('atrasoPorOP'); let buscou = 0;
+      supabaseClient = { from: t => ({ select: () => ({ range: () => { buscou++; return Promise.resolve({ data: buscou > 1 ? [] : [{ id: '211-7201', ciclo: '211', descricao: 'X', qtd: 3, etapa: 6, local_excel: 'PNP ENFESTO', min_enfesto: 12.5, dias_atraso: 2 }], error: null }); }, eq: () => ({ maybeSingle: () => Promise.resolve({ data: { mapa: { '211-7201': 9 }, gerado_em: '2999-01-01T00:00:00Z' }, error: null }) }) }) }) };
+      sessaoAdminAtual = { user: { email: 's@x.com' } }; papelUsuarioAtual = 'sequencia';
+      await carregarOPsDaNuvemParaVisitante(); await carregarAtrasoPorOPDaNuvem();
+      const r = [bancoDadosOPs.length === 1 && bancoDadosOPs[0].minEnfesto === 12.5, obterAtrasoPorOP()['211-7201']];
+      papelUsuarioAtual = 'admin'; bancoDadosOPs = velhasOPs; buscou = 0; await carregarOPsDaNuvemParaVisitante(); r.push(buscou);
+      supabaseClient = velho; sessaoAdminAtual = velhaS; papelUsuarioAtual = velhoP; bancoDadosOPs = velhasOPs;
+      if (bakA) localStorage.setItem('atrasoPorOP', bakA); else localStorage.removeItem('atrasoPorOP'); return r;
+    }), [true, 9, 0]);
     igual('agrupar OPs por referência mostra o tipo (inclui aguardando matéria-prima)', await p.evaluate(() => { cacheGruposPorReferencia = null; abrirAgrupamentoReferencia(); const txt = document.body.innerText; return [/REPOSICAO/.test(txt), /PEDIDO/.test(txt)]; }), [true, true]);
     igual('sincronização guarda o tipo (reposição/pedido) e a Fila Geral continua montando sem a aba Programação', await p.evaluate(() => { const o = bancoDadosOPs.find(x => x.id === '7101'); renderizarTudoImediato(); return [o.tipoOP, filaGeralDadosGlobais.some(f => f.op.id === '7101'), !document.getElementById('aba-programacao')]; }), ['PEDIDO', true, true]);
   }

@@ -189,6 +189,7 @@ function recalcularAnalisePedidos() {
         estadoAP.resultado = MotorAnalisePedidos.calcular(estadoAP.pedidosEfetivos, estadoAP.ocupacao, { ...cfg, desempateERP: true }, hojeSerialAP());
     } else estadoAP.resultado = MotorAnalisePedidos.calcular(estadoAP.pedidos, estadoAP.ocupacao, cfg, hojeSerialAP());
     registrarLogDebug('log', [`Análise de pedidos (${modoEfetivoAP()}) recalculada em ${Math.round(performance.now() - t0)} ms`]);
+    atualizarAtrasoPorOPDaAnalise();   // dias de atraso por OP → Sequência do ENFESTO
 }
 async function importarAnalisePedidos(input) {
     if (!exigirAdmin('importar as bases da análise de pedidos')) { input.value = ''; return; }
@@ -813,4 +814,57 @@ function ligarEventosAnalisePedidos() {
         }
     });
     raiz.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.target.id === 'apConsultaPedido' || e.target.id === 'apConsultaCiclos')) $('apBtnConsultar').click(); });
+}
+
+// ---------- DIAS DE ATRASO POR OP (usado na Sequência do ENFESTO) ----------
+// Igual à coluna "Dias atraso" da planilha (aba OPs A PROGRAMAR → coluna AB): para cada OP, o MAIOR atraso entre as linhas dela
+// em "OPs a programar" = hoje − data do pedido mais antigo que ela atende (Nec. Fat., ou Prev. Fat. sem Nec.). Negativo = ainda no prazo.
+// Guardado no navegador e publicado pelo admin na nuvem (tabela atraso_por_op: só ciclo-OP → dias, sem dado de pedido),
+// pra quem não vê a Análise de Pedidos (papel sequência) também enxergar.
+function mapaAtrasoDoResultadoAP(R) {
+    const mapa = {};
+    ((R && R.opsAProgramar) || []).forEach(o => {
+        if (o.diasAtraso === '' || o.diasAtraso === null || o.diasAtraso === undefined || !isFinite(o.diasAtraso)) return;
+        const k = montarChaveOP(o.ciclo, o.op);
+        if (!(k in mapa) || o.diasAtraso > mapa[k]) mapa[k] = o.diasAtraso;
+    });
+    return mapa;
+}
+function obterAtrasoPorOPGuardado() { try { return JSON.parse(localStorage.getItem('atrasoPorOP') || 'null') || { mapa: {}, em: '' }; } catch (e) { return { mapa: {}, em: '' }; } }
+function obterAtrasoPorOP() { return obterAtrasoPorOPGuardado().mapa || {}; }
+function guardarAtrasoPorOP(mapa, em) { try { localStorage.setItem('atrasoPorOP', JSON.stringify({ mapa, em })); } catch (e) { /* sem espaço: segue sem */ } }
+let _publicacaoAtrasoAP = null;
+function atualizarAtrasoPorOPDaAnalise() {
+    if (!estadoAP.resultado) return;
+    const mapa = mapaAtrasoDoResultadoAP(estadoAP.resultado);
+    if (!Object.keys(mapa).length) return;
+    const antes = obterAtrasoPorOPGuardado(), mudou = JSON.stringify(antes.mapa || {}) !== JSON.stringify(mapa);
+    if (!mudou && antes.em) return;
+    const em = new Date().toISOString();
+    guardarAtrasoPorOP(mapa, em);
+    if (ehAdminAP() && supabaseClient && sessaoAdminAtual) {
+        clearTimeout(_publicacaoAtrasoAP);
+        _publicacaoAtrasoAP = setTimeout(async () => {
+            try {
+                const por = String((sessaoAdminAtual.user && sessaoAdminAtual.user.email) || '').split('@')[0].toUpperCase();
+                const { error } = await supabaseClient.from('atraso_por_op').upsert({ id: 'atual', mapa, gerado_em: em, atualizado_por: por }, { onConflict: 'id' });
+                if (error) throw error;
+            } catch (e) { registrarLogDebug('error', ['[NUVEM] Falha ao publicar os dias de atraso por OP: ' + e.message]); }
+        }, 1500);
+    }
+    if (typeof renderizarSequenciamentoCostura === 'function' && $('aba-seq-costura') && $('aba-seq-costura').classList.contains('ativa')) executarSeguro('redesenhar Sequência', renderizarSequenciamentoCostura);
+}
+// Quem não calcula aqui (ou calculou antes) pega da nuvem — vale o mais recente.
+async function carregarAtrasoPorOPDaNuvem() {
+    if (!supabaseClient || !sessaoAdminAtual) return;
+    try {
+        const { data, error } = await supabaseClient.from('atraso_por_op').select('mapa, gerado_em').eq('id', 'atual').maybeSingle();
+        if (error) throw error;
+        if (!data || !data.mapa) return;
+        const local = obterAtrasoPorOPGuardado();
+        if (String(data.gerado_em || '') > String(local.em || '')) {
+            guardarAtrasoPorOP(data.mapa, data.gerado_em || '');
+            if (typeof renderizarSequenciamentoCostura === 'function') executarSeguro('redesenhar Sequência', renderizarSequenciamentoCostura);
+        }
+    } catch (e) { registrarLogDebug('error', ['[NUVEM] Falha ao carregar os dias de atraso por OP: ' + e.message]); }
 }
