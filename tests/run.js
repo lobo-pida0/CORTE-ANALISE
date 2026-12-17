@@ -1043,16 +1043,27 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
   igual('filtro global: a barra aparece em todas as visões de pedidos, filtra a tabela e o LIMPAR volta ao total', await p.evaluate(() => {
     const cliente = estadoAP.pedidos[0].coligador, r = [];
     for (const v of ['painel', 'alocacao', 'faltas', 'ops', 'fechados', 'quase', 'ordem', 'gargalo', 'abastecer', 'atrasados']) {
-      estadoAP.filtroGlobal = { cliente: '', mes: '' }; invalidarEscopoAP(); estadoAP.visao = v; renderizarAnalisePedidos();
-      const tem = !!$('apFiltroCliente') && !!$('apFiltroMes'), total = Object.values(tabelasAP).length ? null : null;
+      estadoAP.filtroGlobal = { cliente: '', meses: [] }; invalidarEscopoAP(); estadoAP.visao = v; renderizarAnalisePedidos();
+      const tem = !!$('apFiltroCliente') && !!$('apFiltroMeses'), total = Object.values(tabelasAP).length ? null : null;
       r.push(tem);
     }
     estadoAP.visao = 'fechados'; estadoAP.filtroFechados = 'todos'; renderizarAnalisePedidos(); const todos = tabelasAP.fechados.linhas.length;
-    estadoAP.filtroGlobal = { cliente, mes: '' }; invalidarEscopoAP(); renderizarAnalisePedidos();
+    estadoAP.filtroGlobal = { cliente, meses: [] }; invalidarEscopoAP(); renderizarAnalisePedidos();
     r.push(tabelasAP.fechados.linhas.length <= todos && tabelasAP.fechados.linhas.every(x => x.cliente === cliente));
     document.getElementById('apFiltroLimpar').click(); r.push(tabelasAP.fechados.linhas.length === todos, !document.getElementById('apFiltroLimpar'));
     estadoAP.visao = 'consulta'; renderizarAnalisePedidos(); r.push(!$('apFiltroCliente')); estadoAP.visao = 'painel'; renderizarAnalisePedidos(); return r;
   }), Array(14).fill(true));
+  igual('filtro de meses: marcando 2 meses só ficam os pedidos desses meses (e não os do meio)', await p.evaluate(() => {
+    const ms = new Map(); for (const l of estadoAP.pedidos) { if (!(Number(l.pendente) > 0)) continue; const m = MotorAnalisePedidos.mesDoSerial(MotorAnalisePedidos.dataDoPedido(l)); if (m) ms.set(m, (ms.get(m) || new Set()).add(String(l.pedido).toUpperCase())); }
+    const lista = [...ms.keys()].sort(); if (lista.length < 3) return 'poucos meses: ' + lista.length;
+    const esc = [lista[0], lista[lista.length - 1]], E = MotorAnalisePedidos.escopoPedidos(estadoAP.pedidos, { meses: esc });
+    const doMeio = [...ms.get(lista[1])].some(k => E.has(k)), todosDentro = [...E].every(k => esc.some(m => ms.get(m) && ms.get(m).has(k)));
+    estadoAP.visao = 'painel'; estadoAP.filtroGlobal = { cliente: '', meses: [] }; invalidarEscopoAP(); renderizarAnalisePedidos();
+    const caixas = [...document.querySelectorAll('.ap-filtro-mes')]; for (const m of esc) { const c = document.querySelector(`.ap-filtro-mes[value="${m}"]`); c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); }
+    const ui = JSON.stringify(estadoAP.filtroGlobal.meses), aberto = !!$('apFiltroMeses') && $('apFiltroMeses').open, rot = $('apFiltroMeses').querySelector('summary').textContent;
+    document.getElementById('apFiltroLimpar').click();
+    return [E.size > 0, doMeio, todosDentro, caixas.length === lista.length, ui === JSON.stringify(esc), aberto, rot === esc.map(nomeMesAP).join(', ')];
+  }), [true, false, true, true, true, true, true]);
   igual('abastecimento: tela abre, tem as OPs/pedidos ligados e o link da referência leva ao nível de produto', await p.evaluate(() => {
     estadoAP.visao = 'abastecer'; estadoAP.nivelAbast = 'ref'; estadoAP.filtroAbast = 'todos'; estadoAP.busca.abast = ''; renderizarAnalisePedidos();
     const r = [!!document.querySelector('.ap-nav [data-visao=abastecer]'), !!$('apTab-abast'), tabelasAP.abast.cols.some(c => /OPs abertas/.test(c.t)), tabelasAP.abast.cols.some(c => /Pedidos pendentes \(nº/.test(c.t))];
