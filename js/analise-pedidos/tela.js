@@ -836,7 +836,10 @@ function guardarAtrasoPorOP(mapa, em) { try { localStorage.setItem('atrasoPorOP'
 let _publicacaoAtrasoAP = null;
 function atualizarAtrasoPorOPDaAnalise() {
     if (!estadoAP.resultado) return;
-    const mapa = mapaAtrasoDoResultadoAP(estadoAP.resultado);
+    // todas as posições (0 a 99), independente do filtro DE/ATÉ da tela — a Preparação e a Costura ficam depois do corte
+    const R = (Number(estadoAP.posDe) <= 0 && Number(estadoAP.posAte) >= 99) ? estadoAP.resultado
+        : MotorAnalisePedidos.calcular(estadoAP.pedidosEfetivos || estadoAP.pedidos, estadoAP.ocupacao, { ...estadoAP.cfgCalc, posicaoDe: 0, posicaoAte: 99 }, hojeSerialAP());
+    const mapa = mapaAtrasoDoResultadoAP(R);
     if (!Object.keys(mapa).length) return;
     const antes = obterAtrasoPorOPGuardado(), mudou = JSON.stringify(antes.mapa || {}) !== JSON.stringify(mapa);
     if (!mudou && antes.em) return;

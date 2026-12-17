@@ -80,6 +80,7 @@ Na **SEQUÊNCIA → ENFESTO**, o tempo (coluna TEMPO (MIN), e MIN/PEÇA = tempo 
 DIAS ATRASO é calculada pelo sistema na Análise de Pedidos, igual à aba OPs A PROGRAMAR da planilha: o maior atraso da OP
 (hoje − data do pedido mais antigo que ela atende). O admin publica só o número por OP na tabela `atraso_por_op`
 (`supabase/atraso-por-op.sql`), para o papel sequência também ver. Sem análise, usa a coluna "Dias atraso" da Sincronização.
+A coluna DIAS ATRASO aparece em todos os grupos da Sequência e na Preparação, no lugar do antigo MÊS DESTINO.
 
 ### js/analise-pedidos
 Transposição da **PLANILHA_ANALISE_PEDIDOS.xlsx** (aba ANÁLISE PEDIDOS): itens de pedido com falta de
