@@ -75,6 +75,10 @@ costura e acabamento pelo relatório da Eficiência; enfesto pelas movimentaçõ
 (em peças, sem multiplicador de camadas). Na nuvem (`plano_costura`) os ids são `AAAA-MM-DD`, `acab-AAAA-MM-DD`
 e `enf-AAAA-MM-DD`.
 
+Na **SEQUÊNCIA → ENFESTO**, o tempo (coluna TEMPO (MIN), e MIN/PEÇA = tempo ÷ peças) vem da coluna "Tempo enfesto"
+(hoje AI, [h]:mm, total da OP) da planilha da Sincronização, e a coluna DIAS ATRASO vem de "Dias atraso" (hoje AB).
+As duas são lidas pelo título e vão para a nuvem em `ops.min_enfesto` / `ops.dias_atraso` (`supabase/ops-tempo-enfesto.sql`).
+
 ### js/analise-pedidos
 Transposição da **PLANILHA_ANALISE_PEDIDOS.xlsx** (aba ANÁLISE PEDIDOS): itens de pedido com falta de
 estoque × OPs que atendem, com alocação sem contar a mesma peça duas vezes.

@@ -441,13 +441,23 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
     igual('tirar do plano remove só a OP', await p.evaluate(() => obterPlanosPreparacao()[hojePreparacao()].ops.map(o => o.op)), ['2']);
   }
   {   // sincronização no layout novo (sem T.E./Dublado; colunas deslocadas) — tudo lido pelo título
-    const cab = ['CHAVE','Sequencia','DT.REVIS.','DESCRIÇÃO','Ciclo','Num. Op','Qtde Peças','Liberação pcp','Local','Local atual','Dt corte Programada','Dias local','CODIGO M.P','DESCRIÇÃO M.P','REFERENCIA','PRODUTO','Tipo'];
-    const lin = (op, loc, tp = 'PEDIDO') => ['x','1','','CORTE CALCA NOVA','211', op, '33','2026-01-01','GILBERTO CORTE/ INT', loc,'','4','1005990','TECIDO Y','HSTC031','CALCA', tp].join(';');
+    const cab = ['CHAVE','Sequencia','DT.REVIS.','DESCRIÇÃO','Ciclo','Num. Op','Qtde Peças','Liberação pcp','Local','Local atual','Dt corte Programada','Dias local','CODIGO M.P','DESCRIÇÃO M.P','REFERENCIA','PRODUTO','Tipo','Dias atraso','Metros tecido','Tempo enfesto'];
+    const lin = (op, loc, tp = 'PEDIDO') => ['x','1','','CORTE CALCA NOVA','211', op, '33','2026-01-01','GILBERTO CORTE/ INT', loc,'','4','1005990','TECIDO Y','HSTC031','CALCA', tp, op === '7101' ? '5' : '', '12', op === '7101' ? '2:46' : ''].join(';');
     const f3 = path.join(os.tmpdir(), 'corte-pro-sinc-novo.csv');
     fs.writeFileSync(f3, 'BANDA;;;;;;;;;;\n' + cab.join(';') + '\n' + lin('7101', 'PNP ENFESTO') + '\n' + lin('7102', 'PNP PPCP - PROGRAMACAO') + '\n' + lin('7103', 'PNP AGUARD MATERIA PRIMA', 'REPOSICAO') + '\n');
     await p.setInputFiles('#inputExcel', f3);
     await p.evaluate(() => { processarExcel(); }); await p.waitForTimeout(800);
     igual('sincronização lê o layout novo pelo título (sem T.E./Dublado)', await p.evaluate(() => { const o = bancoDadosOPs.find(x => x.id === '7101'); return o ? [o.ciclo, o.qtd, o.etapa, o.localDestino, o.diasLocal, o.referencia, o.tempoCorte, o.temDublado] : null; }), ['211', 33, 6, 'GILBERTO CORTE/ INT', 4, 'HSTC031', 0, false]);
+    igual('sincronização lê "Tempo enfesto" (h:mm → minutos) e "Dias atraso" pelo título', await p.evaluate(() => { const o = bancoDadosOPs.find(x => x.id === '7101'), o2 = bancoDadosOPs.find(x => x.id === '7102'); return [o.minEnfesto, o.diasAtraso, o2.minEnfesto, o2.diasAtraso, opParaLinhaSupabase(o).min_enfesto, linhaSupabaseParaOP(opParaLinhaSupabase(o)).diasAtraso]; }), [166, 5, null, null, 166, 5]);
+    igual('SEQUÊNCIA → ENFESTO mostra o tempo do enfesto e a coluna DIAS ATRASO (só nesse grupo)', await p.evaluate(() => {
+      const bak = localStorage.getItem('porOPCosturaDetalhado'), bakG = $('seqCostGrupo').value;
+      localStorage.setItem('porOPCosturaDetalhado', JSON.stringify([{ op: '7101', ciclo: '211', local: 'PNP ENFESTO', ref: '', descRef: 'CALCA', cor: '', diasLocal: 1, tipoProduto: '', prioridade: 1, qtd: 33, minutosCostura: null, dataFinalizacao: null }]));
+      abrirAba(null, 'aba-seq-costura'); $('seqCostGrupo').value = 'ENFESTO'; renderizarSequenciamentoCostura();
+      const tr = document.querySelector('#seqCostListaOPs tr[data-seq-chave]'), tds = tr ? [...tr.children].map(td => td.innerText.trim()) : [];
+      const r = [getComputedStyle($('thDiasAtrasoSeq')).display !== 'none', tds[7], tds.includes('166,0'), tds.includes('5,03')];
+      $('seqCostGrupo').value = 'CALCA'; renderizarSequenciamentoCostura(); r.push(getComputedStyle($('thDiasAtrasoSeq')).display === 'none');
+      if (bak) localStorage.setItem('porOPCosturaDetalhado', bak); else localStorage.removeItem('porOPCosturaDetalhado'); $('seqCostGrupo').value = bakG; return r;
+    }), [true, '5', true, true, true]);
     igual('agrupar OPs por referência mostra o tipo (inclui aguardando matéria-prima)', await p.evaluate(() => { cacheGruposPorReferencia = null; abrirAgrupamentoReferencia(); const txt = document.body.innerText; return [/REPOSICAO/.test(txt), /PEDIDO/.test(txt)]; }), [true, true]);
     igual('sincronização guarda o tipo (reposição/pedido) e a Fila Geral continua montando sem a aba Programação', await p.evaluate(() => { const o = bancoDadosOPs.find(x => x.id === '7101'); renderizarTudoImediato(); return [o.tipoOP, filaGeralDadosGlobais.some(f => f.op.id === '7101'), !document.getElementById('aba-programacao')]; }), ['PEDIDO', true, true]);
   }

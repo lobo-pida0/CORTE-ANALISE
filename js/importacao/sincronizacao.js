@@ -54,6 +54,9 @@ function detectarColunasProdutoELaser(rows) {
         desc: col('DESCRICAO'), ciclo: col('CICLO'), op: col('NUM OP', 'OP'), qtd: (i => i !== -1 ? i : cabNz.findIndex(c => c.startsWith('QTDE')))(col('QTDE PECAS')),
         tempoCorte: col('T E MIN'), dataInclusao: col('DATA DE INCLUSAO OP'), localDestino: col('LOCAL'), temDublado: col('DUBLADO'),
         localAtual: col('LOCAL ATUAL'), dataCorte: col('DT CORTE PROGRAMADA'), diasLocal: col('DIAS LOCAL'),
+        // Bloco ENFESTO da planilha: "Tempo enfesto" (hoje coluna AI, [h]:mm, tempo TOTAL da OP) e "Dias atraso" (hoje coluna AB). Só pelo título:
+        // pela letra, se a planilha mudar, leria outra coluna sem aviso.
+        tempoEnfesto: col('TEMPO ENFESTO'), diasAtraso: col('DIAS ATRASO'),
     };
     return {
         idxLinhaCab, idxLaser, idxProduto, idxCodMP, idxDescMP, idxRefSinc, cols,
@@ -61,6 +64,22 @@ function detectarColunasProdutoELaser(rows) {
         letraProduto: idxProduto !== -1 ? letra(idxProduto) : null,
     };
 }
+
+// "Tempo enfesto" → minutos. Vem como [h]:mm: o texto formatado ("2:46") é o mais seguro; senão o valor (fração do dia ou Date do Excel).
+function minutosDoTempoExcel(valor, texto) {
+    const t = String(texto ?? '').trim(), m = t.match(/^(\d+):(\d{1,2})(?::(\d{1,2})(?:[.,]\d+)?)?$/);
+    if (m) {
+        const peloTexto = +m[1] * 60 + +m[2] + (+(m[3] || 0)) / 60;
+        // o texto [h]:mm corta os segundos (0:00:30 vira "0:00"): usa o valor exato quando ele confere com o texto (mesmo minuto)
+        const exato = valor instanceof Date && !isNaN(valor) ? (valor - new Date(1899, 11, 30)) / 60000 : (typeof valor === 'number' && isFinite(valor) ? valor * 1440 : null);
+        const usa = exato !== null && exato >= 0 && Math.abs(exato - peloTexto) < 1 ? exato : peloTexto;
+        return Math.round(usa * 10) / 10;
+    }
+    if (typeof valor === 'number' && isFinite(valor) && valor > 0) return Math.round(valor * 1440 * 10) / 10;
+    if (valor instanceof Date && !isNaN(valor)) { const min = (valor - new Date(1899, 11, 30)) / 60000; return min > 0 ? Math.round(min * 10) / 10 : null; }
+    return null;
+}
+function numeroInteiroOuNulo(v) { if (v === null || v === undefined || String(v).trim() === '') return null; const n = parseInt(v); return isNaN(n) ? null : n; }
 
 // "REPOSIÇÃO" ou "PEDIDO" (coluna Z da Sincronização) — qualquer outro texto é guardado como veio, em maiúsculas.
 function normalizarTipoOP(v) { const t = v === undefined || v === null ? '' : String(v).trim().toUpperCase(); return t === '0' || t === '#N/D' || t === '#N/A' ? '' : t; }
@@ -119,6 +138,7 @@ function processarExcel() {
         }
 
         const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 });
+        const rowsTexto = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false });   // mesmo alinhamento, texto formatado (pro "Tempo enfesto" [h]:mm)
         const colunasSinc = detectarColunasProdutoELaser(rows); // onde estão LASER e PRODUTO (a planilha mudou de layout)
         const lerProduto = r => (colunasSinc.idxProduto !== -1 && r[colunasSinc.idxProduto]) ? String(r[colunasSinc.idxProduto]).trim().toUpperCase() : '';
         let mapA = {}; bancoDadosOPs.forEach(o => mapA[chaveDaOP(o)] = o); bancoDadosOPs = [];   // pela chave ciclo-OP: o mesmo número em 2 ciclos são OPs diferentes
@@ -190,6 +210,8 @@ function processarExcel() {
                         dataFinalizacao: mapaFinalizacao.get(idOP) || null, // aba BASE, coluna P
                         dataCorteSuposta: calcularDataCorteSuposta(mapaFinalizacao.get(idOP)),
                         dataInclusao: extrairDataExcel(dado(r, C.dataInclusao)) || null, // quando a OP foi criada — base do cálculo de lead time por setor
+                        minEnfesto: C.tempoEnfesto === undefined || C.tempoEnfesto === -1 ? null : minutosDoTempoExcel(r[C.tempoEnfesto], rowsTexto[i] && rowsTexto[i][C.tempoEnfesto]), // coluna AI "Tempo enfesto" (total da OP, em minutos)
+                        diasAtraso: C.diasAtraso === undefined || C.diasAtraso === -1 ? null : numeroInteiroOuNulo(r[C.diasAtraso]), // coluna AB "Dias atraso"
                     });
                 }
             }

@@ -188,9 +188,10 @@ function renderizarSequenciamentoCostura() {
     }
 
     renderizarResumoAtrasosPorGrupo();
+    if ($('thDiasAtrasoSeq')) $('thDiasAtrasoSeq').style.display = grupo === 'ENFESTO' ? '' : 'none';   // coluna DIAS ATRASO só no Enfesto
 
     if (!filaComResultado.length) {
-        $('seqCostListaOPs').innerHTML = `<tr><td colspan="14" style="text-align:center; padding:20px; color:var(--texto-secundario);">Nenhuma OP encontrada pra esse grupo.</td></tr>`;
+        $('seqCostListaOPs').innerHTML = `<tr><td colspan="15" style="text-align:center; padding:20px; color:var(--texto-secundario);">Nenhuma OP encontrada pra esse grupo.</td></tr>`;
         return;
     }
 
@@ -240,7 +241,7 @@ function renderizarSequenciamentoCostura() {
         // coluna Situação linha por linha.
         const linhaAnterior = filaComResultado[indice - 1];
         const separador = (indice > 0 && linhaAnterior.situacaoCostura === 'Em andamento' && op.situacaoCostura === 'Aguardando')
-            ? `<tr><td colspan="14" style="padding:0; border-top:3px solid var(--cor-historico);"></td></tr>`
+            ? `<tr><td colspan="15" style="padding:0; border-top:3px solid var(--cor-historico);"></td></tr>`
             : '';
         // Sem previsão (Enfesto/Etiquetação, ou OP sem tempo) → nunca "começa hoje"; ficava apagada. Aqui não apaga.
         const semTempoNoGrupo = grupo === 'ENFESTO' || grupo === 'ETIQUETACAO' || !op.dataInicioProducao;   // sem previsão (OP sem tempo) também não apaga
@@ -252,10 +253,11 @@ function renderizarSequenciamentoCostura() {
             <td>${dataFinalizacaoHtml}</td>
             <td>${obterMesDestinoDaOP(op.op, op.ciclo) || '<span style="color:var(--texto-secundario);">—</span>'}</td>
             <td class="num" style="color:${(op.diasLocal || 0) >= 3 ? 'var(--cor-alerta)' : 'var(--texto-cor)'};">${op.diasLocal ?? '<span style="color:var(--texto-secundario);">—</span>'}</td>
+            <td class="num col-dias-atraso-seq" style="${grupo === 'ENFESTO' ? '' : 'display:none;'} color:${(op.diasAtraso || 0) > 0 ? 'var(--cor-alerta); font-weight:700' : 'var(--texto-cor)'};" title="Dias de atraso (coluna AB 'Dias atraso' da Sincronização)">${op.diasAtraso ?? '<span style="color:var(--texto-secundario);">—</span>'}</td>
             <td>${op.descRef || ''}</td>
             <td style="white-space:nowrap;">${op.cor || '<span style="color:var(--texto-secundario);">—</span>'}</td>
             <td class="num">${(op.qtd || 0).toLocaleString('pt-BR')}</td>
-            <td class="num" style="white-space:nowrap;" title="Tempo de costura por peça (coluna 'Tempo Peca Costura' do POR_OP)">${(op.tempoPecaCostura && grupo !== 'ENFESTO' && grupo !== 'ETIQUETACAO') ? op.tempoPecaCostura.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '<span style="color:var(--texto-secundario);">—</span>'}</td>
+            <td class="num" style="white-space:nowrap;" title="Tempo de costura por peça (coluna 'Tempo Peca Costura' do POR_OP)">${(op.tempoPecaCostura && grupo !== 'ENFESTO' && grupo !== 'ETIQUETACAO') ? op.tempoPecaCostura.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : (grupo === 'ENFESTO' && op.tempoCostura && op.qtd) ? (op.tempoCostura / op.qtd).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '<span style="color:var(--texto-secundario);">—</span>'}</td>
             <td class="col-tempo-total-seq num">${tempoTexto}</td>
             <td style="text-align:center; white-space:nowrap;">${previsaoTexto}</td>
             <td style="text-align:center; white-space:nowrap;">
