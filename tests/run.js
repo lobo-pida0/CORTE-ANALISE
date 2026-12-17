@@ -687,6 +687,45 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
     await p.evaluate(() => { if (window.__bakPOC) localStorage.setItem('porOPCosturaDetalhado', window.__bakPOC); else localStorage.removeItem('porOPCosturaDetalhado'); localStorage.removeItem('planoAcabamento'); $('seqCostGrupo').value = 'CALCA'; });
   }
 
+  // ---------- 10d. Plano do ENFESTO: planejado (Sequência, grupo ENFESTO) x realizado (saída do PNP ENFESTO no KPI) ----------
+  {
+    await p.evaluate(() => {
+      window.__bakPOC = localStorage.getItem('porOPCosturaDetalhado'); window.__bakMov = localStorage.getItem('movimentacoesPorSetorKPI'); localStorage.removeItem('planoEnfesto');
+      const base = { local: 'PNP ENFESTO', ref: '', descRef: 'CALCA TESTE', cor: '', tempoPecaCostura: 1, diasLocal: 1, tipoProduto: '', prioridade: 99, minutosCostura: 0, dataFinalizacao: '2026-10-30T12:00:00.000Z' };
+      localStorage.setItem('porOPCosturaDetalhado', JSON.stringify([{ ...base, op: '901', ciclo: '211', qtd: 100 }, { ...base, op: '902', ciclo: '211', qtd: 60 }, { ...base, op: '903', ciclo: '211', qtd: 30 }]));
+      papelUsuarioAtual = 'admin'; sessaoAdminAtual = sessaoAdminAtual || { user: { email: 'admin@x.com' } };
+      abrirAba(null, 'aba-seq-costura'); $('seqCostGrupo').value = 'ENFESTO'; renderizarSequenciamentoCostura();
+    });
+    const antes = await p.evaluate(() => JSON.stringify([obterPlanosCostura(), obterPlanosCostura('acabamento')]));
+    await p.evaluate(async () => { document.querySelectorAll('.check-imprimir-seq').forEach(c => { c.checked = true; }); await adicionarMarcadasAoPlanoCostura(); });
+    igual('plano do enfesto: OPs marcadas com o grupo ENFESTO vão pro plano do enfesto (sem capacidade) e não pros outros', await p.evaluate(() => { const pl = obterPlanosCostura('enfesto')[hojeISOLocalPlanoCostura()]; return [pl.ops.map(o => o.op).sort(), pl.ops[0].grupo, 'cap' in pl, opEstaNoPlanoCostura('901', '211'), compararPlanoCostura(hojeISOLocalPlanoCostura(), 'enfesto').estado]; }), [['901', '902', '903'], 'Enfesto', false, true, 'aguardando']);
+    igual('planos da costura e do acabamento não foram mexidos', await p.evaluate(() => JSON.stringify([obterPlanosCostura(), obterPlanosCostura('acabamento')])), antes);
+    igual('plano do enfesto: conferido com a saída do PNP ENFESTO do dia no KPI (outro dia e outro setor não contam)', await p.evaluate(() => {
+      const d = hojeISOLocalPlanoCostura(), ontem = '2020-01-01';
+      localStorage.setItem('movimentacoesPorSetorKPI', JSON.stringify({
+        ENFESTO: { a: { op: '901', ciclo: '211', data: d + 'T03:00:00.000Z', qtd: 60 }, b: { op: '901', ciclo: '211', data: d, qtd: 40 }, c: { op: '902', ciclo: '211', data: d, qtd: 20 }, e: { op: '903', ciclo: '211', data: ontem, qtd: 30 }, f: { op: '999', ciclo: '211', data: d, qtd: 12 } },
+        CORTE: { g: { op: '903', ciclo: '211', data: d, qtd: 30 } },
+      }));
+      const r = compararPlanoCostura(d, 'enfesto');
+      return [r.estado, r.itens.map(x => [x.op, x.status, x.saiu]).sort(), r.pct, r.extras.map(x => [x.chave, x.saiu])];
+    }), ['conferido', [['901', 'completa', 100], ['902', 'parcial', 20], ['903', 'nao', 0]], 63, [['211-999', 12]]]);
+    igual('sub-aba ENFESTO mostra o plano e a conferência; id na nuvem enf-AAAA-MM-DD sem misturar', await p.evaluate(async () => {
+      abrirAba(null, 'aba-plano-costura'); abrirSubabaPlano('enfesto');
+      const v = [getComputedStyle($('subaba-plano-enfesto')).display !== 'none', getComputedStyle($('subaba-plano-acabamento')).display === 'none', /901/.test($('planoEnfLista').innerText), /63% cumprido/.test($('planoEnfConferencia').innerText)];
+      const velho = supabaseClient, velhaS = sessaoAdminAtual; const gravado = {};
+      supabaseClient = { from: () => ({ upsert: row => { gravado[row.id] = row.dados; return Promise.resolve({ error: null }); }, select: () => ({ range: () => Promise.resolve({ data: [{ id: 'enf-2026-01-07', dados: { ops: [{ op: '7', ciclo: '211', grupo: 'Enfesto', qtd: 5, desc: 'x' }], salvoEm: '2026-01-07T10:00:00Z' } }], error: null }) }) }) };
+      sessaoAdminAtual = { user: { email: 'a@x.com' } };
+      await publicarPlanoCosturaNuvem(hojeISOLocalPlanoCostura(), 'enfesto'); await carregarPlanosCosturaDaNuvem();
+      v.push(Object.keys(gravado).includes('enf-' + hojeISOLocalPlanoCostura()), !!obterPlanosCostura('enfesto')['2026-01-07'], !!obterPlanosCostura()['2026-01-07'], !!obterPlanosCostura()['enf-2026-01-07']);
+      supabaseClient = velho; sessaoAdminAtual = velhaS; abrirSubabaPlano('costura'); return v;
+    }), [true, true, true, true, true, true, false, false]);
+    await p.evaluate(() => {
+      if (window.__bakPOC) localStorage.setItem('porOPCosturaDetalhado', window.__bakPOC); else localStorage.removeItem('porOPCosturaDetalhado');
+      if (window.__bakMov) localStorage.setItem('movimentacoesPorSetorKPI', window.__bakMov); else localStorage.removeItem('movimentacoesPorSetorKPI');
+      localStorage.removeItem('planoEnfesto'); $('seqCostGrupo').value = 'CALCA';
+    });
+  }
+
   // ---------- 10b. Texto da planilha com aspas/< não quebra o HTML ----------
   igual('escHtml escapa aspas e tags', await p.evaluate(() => escHtml('TECIDO 1,50" <LISO> & \'X\'')), 'TECIDO 1,50&quot; &lt;LISO&gt; &amp; &#39;X&#39;');
   igual('escHtml com vazio/null', await p.evaluate(() => [escHtml(null), escHtml(undefined), escHtml(0)]), ['', '', '0']);

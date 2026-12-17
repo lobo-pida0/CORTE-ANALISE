@@ -871,6 +871,7 @@
         <div style="display:flex; gap:8px; margin-bottom:var(--espaco-md);">
             <button id="btnSubPlanoCostura" class="btn" onclick="abrirSubabaPlano('costura')" style="background:var(--cor-sugestao); color:white;"><i class="fas fa-clipboard-check"></i> COSTURA</button>
             <button id="btnSubPlanoAcabamento" class="btn" onclick="abrirSubabaPlano('acabamento')" style="background:var(--bg-card); color:var(--texto-cor); border:1px solid var(--borda-cor);"><i class="fas fa-box-open"></i> ACABAMENTO</button>
+            <button id="btnSubPlanoEnfesto" class="btn" onclick="abrirSubabaPlano('enfesto')" style="background:var(--bg-card); color:var(--texto-cor); border:1px solid var(--borda-cor);"><i class="fas fa-layer-group"></i> ENFESTO</button>
         </div>
         <div id="subaba-plano-costura">
         <div class="secao" style="margin-bottom:var(--espaco-md);">
@@ -907,6 +908,25 @@
         <div class="secao" style="margin-bottom:var(--espaco-md);">
             <div class="secao-header" style="background:#35505C; display:flex; justify-content:space-between; align-items:center; gap:10px;"><span><i class="fas fa-list-check"></i> CONFERÊNCIA — O QUE SAIU DO QUE FOI PROGRAMADO (ACABAMENTO)</span><button id="btnExportarPlanoAcab" class="btn" onclick="exportarPlanoXRealizadoExcel('acabamento')" style="background:var(--cor-despacho); color:white; margin:0;" title="Baixa um Excel com o planejado x realizado de todos os planos salvos do acabamento"><i class="fas fa-file-excel"></i> EXPORTAR EXCEL</button></div>
             <div id="planoAcabConferencia" style="padding:14px 20px;"></div>
+        </div>
+        </div>
+
+        <div id="subaba-plano-enfesto" style="display:none;">
+        <div class="secao" style="margin-bottom:var(--espaco-md);">
+            <div class="secao-header" style="background:#3D5C35;"><span><i class="fas fa-layer-group"></i> PLANO DO ENFESTO</span></div>
+            <div id="planoEnfConteudo" style="padding:14px 20px;">
+                <div style="display:flex; align-items:flex-end; gap:var(--espaco-md); flex-wrap:wrap; margin-bottom:10px;">
+                    <div class="campo-meta" style="width:170px;"><label>DIA DO PLANO</label><input type="date" id="planoEnfData"></div>
+                    <span id="planoEnfStatusDia"></span>
+                    <span id="planoEnfContador" style="margin-left:auto; font-size:12px;"></span>
+                </div>
+                <div id="planoEnfAviso" style="font-size:12px; color:var(--texto-secundario); margin-bottom:12px; padding:8px 12px; border-radius:8px; background:var(--bg-painel);"></div>
+                <div id="planoEnfLista"></div>
+            </div>
+        </div>
+        <div class="secao" style="margin-bottom:var(--espaco-md);">
+            <div class="secao-header" style="background:#35505C; display:flex; justify-content:space-between; align-items:center; gap:10px;"><span><i class="fas fa-list-check"></i> CONFERÊNCIA — PLANEJADO x REALIZADO DO ENFESTO</span><button id="btnExportarPlanoEnf" class="btn" onclick="exportarPlanoXRealizadoExcel('enfesto')" style="background:var(--cor-despacho); color:white; margin:0;" title="Baixa um Excel com o planejado x realizado de todos os planos salvos do enfesto"><i class="fas fa-file-excel"></i> EXPORTAR EXCEL</button></div>
+            <div id="planoEnfConferencia" style="padding:14px 20px;"></div>
         </div>
         </div>
     </div>
