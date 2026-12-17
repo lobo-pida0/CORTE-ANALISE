@@ -491,3 +491,22 @@ function debounce(fn, delay = 250) {
 }
 
 const nomesEtapas = ["PROGRAMAÇÃO", "ANALISE DE MEDIDAS", "CAD", "PROG CORTE", "ALMOX TECIDOS", "DUBLAGEM", "ENFESTO", "CORTE"];
+
+// ---------- SELO "DADO DE QUANDO" (POR_OP da Sequência/Preparação, KPI) ----------
+// Mostra de quando é o dado e fica LARANJA quando passou do limite — pra não trabalhar com planilha velha sem perceber.
+// iso: data/hora ISO (ou 'AAAA-MM-DD'); limiteDias: quantos dias de calendário ainda contam como "em dia" (0 = só hoje).
+function diasDesdeData(iso) {
+    if (!iso) return null;
+    const s = String(iso), d = /^\d{4}-\d{2}-\d{2}$/.test(s) ? new Date(s + 'T12:00:00') : new Date(s);
+    if (isNaN(d)) return null;
+    const a = new Date(d); a.setHours(0, 0, 0, 0); const h = new Date(); h.setHours(0, 0, 0, 0);
+    return Math.round((h - a) / 86400000);
+}
+function htmlSeloDataDado(rotulo, iso, limiteDias, comHora, por) {
+    const dias = diasDesdeData(iso);
+    if (dias === null) return `<span class="selo-data-dado selo-data-velho" title="Não sei de quando é esse dado: importe de novo para registrar a data"><i class="fas fa-triangle-exclamation"></i> ${rotulo}: sem data de importação</span>`;
+    const d = /^\d{4}-\d{2}-\d{2}$/.test(String(iso)) ? new Date(iso + 'T12:00:00') : new Date(iso);
+    const txt = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + (comHora ? ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '');
+    const velho = dias > limiteDias, quando = dias === 0 ? 'hoje' : dias === 1 ? 'ontem' : `há ${dias} dias`;
+    return `<span class="selo-data-dado${velho ? ' selo-data-velho' : ''}" title="${velho ? 'Dado desatualizado: importe a planilha de novo' : 'Dado em dia'}">${velho ? '<i class="fas fa-triangle-exclamation"></i> ' : '<i class="fas fa-clock"></i> '}${rotulo}: ${txt} (${quando})${por ? ' · ' + String(por).replace(/</g, '&lt;') : ''}</span>`;
+}

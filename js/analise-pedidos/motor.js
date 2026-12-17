@@ -654,13 +654,14 @@ const MotorAnalisePedidos = (() => {
     // O escopo NÃO muda a alocação (estoque e OPs continuam sendo disputados por todos os pedidos); só limita o que aparece.
     function mesDoSerial(v) { const d = v > 0 ? dataDeSerial(v) : null; return d ? d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') : ''; }
     function escopoPedidos(pedidos, filtro) {
-        const cliente = txt(filtro && filtro.cliente), mes = txt(filtro && filtro.mes);
-        if (!cliente && !mes) return null;
+        // filtro.meses = lista de meses 'AAAA-MM' escolhidos: só os pedidos com Nec. Fat. (ou Prev.) nesses meses
+        const cliente = txt(filtro && filtro.cliente), meses = new Set(((filtro && filtro.meses) || []).map(txt).filter(Boolean));
+        if (!cliente && !meses.size) return null;
         const set = new Set(), vistos = new Set();
         for (const l of pedidos || []) {
             const k = up(l.pedido); if (k === '' || vistos.has(k)) continue; vistos.add(k);
             if (cliente && txt(l.coligador) !== cliente) continue;
-            if (mes) { const m = mesDoSerial(dataDoPedido(l)); if (!m || m > mes) continue; }
+            if (meses.size) { const m = mesDoSerial(dataDoPedido(l)); if (!m || !meses.has(m)) continue; }
             set.add(k);
         }
         return set;

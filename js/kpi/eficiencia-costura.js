@@ -1137,6 +1137,23 @@ function renderizarTabelaKPI(setoresParaMostrar, datasOrdenadas, totalPorSetorPo
     }).join('');
 }
 
+// Última movimentação importada por setor: avisa (laranja) quando passou de 3 dias — o KPI e o Plano do Enfesto dependem dela.
+function ultimaMovimentacaoPorSetorKPI() {
+    const todas = obterMovimentacoesPorSetorBruto(), r = {};
+    Object.entries(todas).forEach(([setor, movs]) => Object.values(movs || {}).forEach(m => { const d = m && m.data ? String(m.data).slice(0, 10) : ''; if (d && (!r[setor] || d > r[setor])) r[setor] = d; }));
+    return r;
+}
+function renderizarAvisoDefasagemKPI(setores) {
+    const el = $('avisoDefasagemKPI'); if (!el) return;
+    const ult = ultimaMovimentacaoPorSetorKPI(), datas = setores.map(s => ult[s]).filter(Boolean).sort();
+    if (!datas.length) { el.innerHTML = ''; return; }
+    const maisVelha = datas[0], velho = diasDesdeData(maisVelha) > 3;
+    const atrasados = setores.filter(s => ult[s] && diasDesdeData(ult[s]) > 3);
+    el.innerHTML = htmlSeloDataDado('Última movimentação importada', setores.length === 1 ? maisVelha : datas[datas.length - 1], 3, false)
+        + (velho && setores.length > 1 && atrasados.length ? ` <span style="color:var(--texto-secundario);">Setores parados: ${atrasados.map(s => `${s} (${formatarDataBR(ult[s] + 'T12:00:00')})`).join(', ')}</span>` : '')
+        + (velho ? ` <span style="color:var(--texto-secundario);">— importe os relatórios de movimentação dos dias seguintes (o Plano do Enfesto também depende deles).</span>` : '');
+}
+
 function renderizarGraficoKPI() {
     const canvas = $('graficoKPI');
     if (!canvas) return;
@@ -1146,6 +1163,7 @@ function renderizarGraficoKPI() {
     const mesSelecionado = $('seletorMesKPI') ? $('seletorMesKPI').value : null;
     const setoresParaMostrar = setorSelecionado === 'TODOS' ? SETORES_KPI : [setorSelecionado];
     const todasMovimentacoes = obterMovimentacoesPorSetor();
+    renderizarAvisoDefasagemKPI(setoresParaMostrar);
 
     // Monta total por dia, por setor — só do mês selecionado — e a união
     // de todas as datas que aparecem em qualquer um dos setores mostrados,

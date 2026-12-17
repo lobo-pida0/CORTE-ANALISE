@@ -81,6 +81,8 @@ DIAS ATRASO é calculada pelo sistema na Análise de Pedidos, igual à aba OPs A
 (hoje − data do pedido mais antigo que ela atende). O admin publica só o número por OP na tabela `atraso_por_op`
 (`supabase/atraso-por-op.sql`), para o papel sequência também ver. Sem análise, usa a coluna "Dias atraso" da Sincronização.
 A coluna DIAS ATRASO aparece em todos os grupos da Sequência e na Preparação, no lugar do antigo MÊS DESTINO.
+Sequência e Preparação mostram de quando é o POR_OP ("POR_OP: dd/mm hh:mm"), em laranja se não for de hoje.
+A data é gravada na importação e publicada em `metadados_sistema` (id `porop`) para o papel sequência.
 
 ### js/analise-pedidos
 Transposição da **PLANILHA_ANALISE_PEDIDOS.xlsx** (aba ANÁLISE PEDIDOS): itens de pedido com falta de
@@ -115,6 +117,8 @@ ABASTECIMENTO (botão próprio): o que mais precisa abastecer por causa da deman
 ### js/kpi
 `kpi.js` (movimentação por setor), `kpi-detalhe.js` (detalhe do setor), `eficiencia-costura.js`,
 `eficiencia-acabamento.js`.
+No topo do KPI aparece a data da última movimentação importada, com os setores parados há mais de 3 dias
+(o Plano do Enfesto depende do setor ENFESTO estar em dia).
 
 ## Regras importantes ao mexer no código
 
@@ -138,6 +142,10 @@ tabela `papeis_usuario` (pelo e-mail):
 | `usuario` | Prioridades, KPI, Sequência da costura, Urgências, Produção por grupo, Preparação (importa planilhas) |
 | `sequencia` | Sequência da costura, KPI, Plano da costura, Produção por grupo |
 | `tv` — e qualquer conta **sem papel** | só o **modo TV** (Fila Geral em tela cheia, atualiza a cada 3 min) |
+
+Na nuvem, o papel `sequencia` só grava o que usa (plano, eficiência, movimentações do KPI, ordem do enfesto,
+OPs removidas, destino, metadados); OPs, pedidos, grade, prioridades e POR_OP só admin e usuário gravam
+(`supabase/sequencia-so-grava-o-que-usa.sql`).
 
 Para dar acesso a alguém: crie a conta em Supabase → Authentication → Users e cadastre o e-mail em `papeis_usuario`.
 - **`vercel.json` define os cabeçalhos de segurança** (CSP e outros). Se acrescentar uma biblioteca ou serviço
