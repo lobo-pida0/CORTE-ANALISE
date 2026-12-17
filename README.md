@@ -146,6 +146,8 @@ tabela `papeis_usuario` (pelo e-mail):
 Na nuvem, o papel `sequencia` só grava o que usa (plano, eficiência, movimentações do KPI, ordem do enfesto,
 OPs removidas, destino, metadados); OPs, pedidos, grade, prioridades e POR_OP só admin e usuário gravam
 (`supabase/sequencia-so-grava-o-que-usa.sql`).
+As regras de gravação ficam separadas em inclui/altera/apaga (não "FOR ALL"), para cada leitura checar uma regra só
+(`supabase/rls-desempenho.sql`). Ao criar tabela nova, siga o mesmo modelo e use `(select papel_atual())`.
 
 Para dar acesso a alguém: crie a conta em Supabase → Authentication → Users e cadastre o e-mail em `papeis_usuario`.
 - **`vercel.json` define os cabeçalhos de segurança** (CSP e outros). Se acrescentar uma biblioteca ou serviço
