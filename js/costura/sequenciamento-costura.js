@@ -137,22 +137,6 @@ async function carregarPorOPCosturaDaNuvemParaVisitante() {
 // reaproveitado em ciclos diferentes (avental num ciclo, calçado noutro).
 function chaveOPCostura(op, ciclo) { return `${op}|${ciclo || ''}`; }
 
-// Cruza uma OP do Sequenciamento da Produção com o dado de Prioridades
-// (fonte totalmente separada — vem de uma importação diferente) só pra
-// puxar o Mês Destino, quando existir. Confere as 3 fontes que Prioridades
-// já usa, na mesma ordem de prioridade que a tela de lá usa.
-function obterMesDestinoDaOP(opId, ciclo) {
-    const chave = montarChaveOP(ciclo, opId);
-    const doSincronizado = acharOPNaSincronizacao(opId, ciclo);
-    if (doSincronizado && doSincronizado.mesDestino) return doSincronizado.mesDestino;
-    const daManual = obterOpsManuaisPrioridade().find(o => String(o.id) === String(opId) && (!normalizarParteChaveOP(ciclo) || !normalizarParteChaveOP(o.ciclo) || normalizarParteChaveOP(o.ciclo) === normalizarParteChaveOP(ciclo)));
-    if (daManual && daManual.mesDestino) return daManual.mesDestino;
-    const automaticas = obterOpsDestinoAutomaticas();
-    const auto = automaticas[chave] || automaticas[String(opId)];   // as antigas (de antes do ciclo ser guardado) ficam só pelo número
-    if (auto && auto.mesDestino) return auto.mesDestino;
-    return null;
-}
-
 // Lista de exclusão permanente: uma vez removida, a OP não volta a
 // aparecer nem numa importação nova (o filtro roda na hora de importar).
 function obterOpsRemovidasSeqCostura() {
@@ -752,15 +736,24 @@ async function carregarOrdemManualEnfestoDaNuvem() {
     }
 }
 
-// Enfesto: o tempo ("Tempo enfesto", coluna AI) e os dias de atraso (coluna AB) vêm da planilha da Sincronização, pela chave ciclo-OP.
-// Dias de atraso: calculado pelo sistema na Análise de Pedidos (obterAtrasoPorOP, igual à aba OPs A PROGRAMAR da planilha).
-// Só quando a Análise ainda não gerou nada neste navegador/nuvem é que usa a coluna "Dias atraso" da Sincronização.
+// DIAS ATRASO da OP (Sequência de todos os grupos e Preparação; tomou o lugar do MÊS DESTINO): calculado pelo sistema na Análise de
+// Pedidos (obterAtrasoPorOP, igual à aba OPs A PROGRAMAR da planilha). Só quando a Análise ainda não gerou nada neste navegador/nuvem
+// é que usa a coluna "Dias atraso" da Sincronização (que só tem as OPs antes da costura). null = OP não atende pedido em falta.
+function diasAtrasoDaOP(opId, ciclo) {
+    const mapaAtraso = typeof obterAtrasoPorOP === 'function' ? obterAtrasoPorOP() : {};
+    if (Object.keys(mapaAtraso).length) { const k = montarChaveOP(ciclo, opId); return k in mapaAtraso ? mapaAtraso[k] : null; }
+    const s = typeof acharOPNaSincronizacao === 'function' ? acharOPNaSincronizacao(opId, ciclo) : null;
+    return s ? (s.diasAtraso ?? null) : null;
+}
+// Vermelho quando já está atrasada; negativo (ainda no prazo) em cinza; "—" quando não atende pedido em falta.
+function htmlDiasAtrasoOP(v) {
+    if (v === null || v === undefined || v === '') return '<span style="color:var(--texto-secundario);">—</span>';
+    return v > 0 ? `<strong style="color:var(--cor-alerta);">${v}</strong>` : `<span style="color:var(--texto-secundario);">${v}</span>`;
+}
+function completarOPComAtraso(op) { return { ...op, diasAtraso: diasAtrasoDaOP(op.op, op.ciclo) }; }
+// Enfesto: o tempo ("Tempo enfesto", coluna AI) vem da planilha da Sincronização, pela chave ciclo-OP.
 function completarEnfestoComSincronizacao(op) {
     const s = typeof acharOPNaSincronizacao === 'function' ? acharOPNaSincronizacao(op.op, op.ciclo) : null;
-    const mapaAtraso = typeof obterAtrasoPorOP === 'function' ? obterAtrasoPorOP() : {};
-    const k = montarChaveOP(op.ciclo, op.op);
-    const diasAtraso = Object.keys(mapaAtraso).length ? (k in mapaAtraso ? mapaAtraso[k] : null) : (s ? (s.diasAtraso ?? null) : null);
-    op = { ...op, diasAtraso };
     if (!s) return op;
     return { ...op, minutosEnfesto: (op.minutosEnfesto ?? null) !== null ? op.minutosEnfesto : (s.minEnfesto ?? null) };
 }
@@ -779,7 +772,7 @@ function montarFilaSequenciamentoCostura(chaveGrupo) {
             .map(op => ({ ...op, situacaoCostura: 'Aguardando', campoTempo: grupo.campoTempo }))
             .sort(compararPrioridadeCostura)
         : [];
-    let filaCompleta = [...emAndamento, ...aguardando];
+    let filaCompleta = [...emAndamento, ...aguardando].map(completarOPComAtraso);
     if (chaveGrupo === 'ENFESTO') filaCompleta = filaCompleta.map(completarEnfestoComSincronizacao);
     return chaveGrupo === 'ENFESTO' ? aplicarOrdemManualEnfesto(filaCompleta) : filaCompleta;
 }

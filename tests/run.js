@@ -351,7 +351,12 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
     igual('plano da preparação salva as marcadas', await p.evaluate(() => obterPlanosPreparacao()[hojePreparacao()].ops.map(o => o.op).sort()), ['2', '3']);
     await p.evaluate(() => abrirSubabaPreparacao('LOGO'));
     igual('sub-aba mostra só o grupo escolhido', await p.evaluate(() => [/Silk/.test(document.getElementById('preparacaoConteudo').innerText), document.querySelectorAll('.check-prep').length]), [true, 1]);
-    igual('coluna mês destino mostra o mês da OP', await p.evaluate(() => { localStorage.setItem('opsMesDestino', JSON.stringify({ '211-4': '2026-11' })); renderizarPreparacao(); return /NOV\/2026/.test(document.getElementById('preparacaoConteudo').innerText); }), true);
+    igual('preparação: coluna Dias atraso (Análise de Pedidos) no lugar do Mês destino', await p.evaluate(() => {
+      const bakA = localStorage.getItem('atrasoPorOP'); localStorage.setItem('opsMesDestino', JSON.stringify({ '211-4': '2026-11' }));
+      guardarAtrasoPorOP({ '211-4': 17 }, new Date().toISOString()); renderizarPreparacao();
+      const t = document.getElementById('preparacaoConteudo').innerText, r = [/Dias atraso/i.test(t), /\b17\b/.test(t), /NOV\/2026|M[êe]s destino/i.test(t)];
+      if (bakA) localStorage.setItem('atrasoPorOP', bakA); else localStorage.removeItem('atrasoPorOP'); renderizarPreparacao(); return r;
+    }), [true, true, false]);
     igual('tempos da preparação: lê a planilha (ciclo desce nas linhas, linha só de local é ignorada)', await p.evaluate(() => {
       const m = extrairTemposPreparacaoDasLinhas([['Tipo de Operacao', null, null, 'PREP PARTES SUPERIOR', 'PREP SEPARACAO'], ['Empresa', 'Ciclo', 'OP', 'Tempo Peca OP Local', 'Tempo Peca OP Local'], ['1', '211', '1', 6, 0.5], [null, null, null, 6, 0.5], [null, null, '7', 2.5, null]]);
       return [m['211-1']['PREP PARTES SUPERIOR'], m['211-7']['PREP PARTES SUPERIOR'], '211-7' in m && !('PREP SEPARACAO' in m['211-7']), Object.keys(m).length];
@@ -449,13 +454,13 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
     await p.evaluate(() => { processarExcel(); }); await p.waitForTimeout(800);
     igual('sincronização lê o layout novo pelo título (sem T.E./Dublado)', await p.evaluate(() => { const o = bancoDadosOPs.find(x => x.id === '7101'); return o ? [o.ciclo, o.qtd, o.etapa, o.localDestino, o.diasLocal, o.referencia, o.tempoCorte, o.temDublado] : null; }), ['211', 33, 6, 'GILBERTO CORTE/ INT', 4, 'HSTC031', 0, false]);
     igual('sincronização lê "Tempo enfesto" (h:mm → minutos) e "Dias atraso" pelo título', await p.evaluate(() => { const o = bancoDadosOPs.find(x => x.id === '7101'), o2 = bancoDadosOPs.find(x => x.id === '7102'); return [o.minEnfesto, o.diasAtraso, o2.minEnfesto, o2.diasAtraso, opParaLinhaSupabase(o).min_enfesto, linhaSupabaseParaOP(opParaLinhaSupabase(o)).diasAtraso]; }), [166, 5, null, null, 166, 5]);
-    igual('SEQUÊNCIA → ENFESTO mostra o tempo do enfesto e a coluna DIAS ATRASO (só nesse grupo)', await p.evaluate(() => {
+    igual('SEQUÊNCIA → ENFESTO mostra o tempo do enfesto e a coluna DIAS ATRASO (no lugar do MÊS DESTINO, em todos os grupos)', await p.evaluate(() => {
       const bak = localStorage.getItem('porOPCosturaDetalhado'), bakG = $('seqCostGrupo').value;
       localStorage.setItem('porOPCosturaDetalhado', JSON.stringify([{ op: '7101', ciclo: '211', local: 'PNP ENFESTO', ref: '', descRef: 'CALCA', cor: '', diasLocal: 1, tipoProduto: '', prioridade: 1, qtd: 33, minutosCostura: null, dataFinalizacao: null }]));
       abrirAba(null, 'aba-seq-costura'); $('seqCostGrupo').value = 'ENFESTO'; renderizarSequenciamentoCostura();
       const tr = document.querySelector('#seqCostListaOPs tr[data-seq-chave]'), tds = tr ? [...tr.children].map(td => td.innerText.trim()) : [];
-      const r = [getComputedStyle($('thDiasAtrasoSeq')).display !== 'none', tds[7], tds.includes('166,0'), tds.includes('5,03')];
-      $('seqCostGrupo').value = 'CALCA'; renderizarSequenciamentoCostura(); r.push(getComputedStyle($('thDiasAtrasoSeq')).display === 'none');
+      const r = [getComputedStyle($('thDiasAtrasoSeq')).display !== 'none', tds[5], tds.includes('166,0'), tds.includes('5,03')];
+      $('seqCostGrupo').value = 'CALCA'; renderizarSequenciamentoCostura(); r.push(getComputedStyle($('thDiasAtrasoSeq')).display !== 'none' && !/M[ÊE]S DESTINO/.test(document.querySelector('#seqCostListaOPs').closest('table').querySelector('thead').innerText));
       if (bak) localStorage.setItem('porOPCosturaDetalhado', bak); else localStorage.removeItem('porOPCosturaDetalhado'); $('seqCostGrupo').value = bakG; return r;
     }), [true, '5', true, true, true]);
     igual('dias atraso da Sequência do ENFESTO: calculado pela Análise de Pedidos (maior atraso da OP em OPs a programar); sem análise, usa a Sincronização', await p.evaluate(() => {
