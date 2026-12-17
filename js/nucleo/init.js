@@ -111,7 +111,7 @@ function inicializarEventosUI() {
         wireEvento('inputSaldoReposicao', 'change', importarSaldoReposicao);
         executarSeguro('ligar eventos da análise de pedidos', ligarEventosAnalisePedidos);
         wireEvento('abrirAba-aba-kpi', 'click', (event) => { abrirAba(event, 'aba-kpi'); renderizarGraficoKPI(); carregarEfCosturaDaNuvem(); carregarEfAcabDaNuvem(); });
-        wireEvento('abrirAba-aba-seq-costura', 'click', (event) => { abrirAba(event, 'aba-seq-costura'); renderizarSequenciamentoCostura(); carregarEfCosturaDaNuvem().then(() => atualizarEficienciaSeqCostura()); carregarCalendarioProducaoDaNuvem(); renderizarOpsRemovidasSeqCostura(); renderizarOpsOcultasSeqCostura(); carregarOpsRemovidasSeqCosturaDaNuvem(); carregarOrdemManualEnfestoDaNuvem(); });
+        wireEvento('abrirAba-aba-seq-costura', 'click', (event) => { abrirAba(event, 'aba-seq-costura'); renderizarSequenciamentoCostura(); carregarEfCosturaDaNuvem().then(() => atualizarEficienciaSeqCostura()); carregarCalendarioProducaoDaNuvem(); renderizarOpsRemovidasSeqCostura(); renderizarOpsOcultasSeqCostura(); carregarOpsRemovidasSeqCosturaDaNuvem(); carregarOrdemManualEnfestoDaNuvem(); if (typeof carregarAtrasoPorOPDaNuvem === 'function') carregarAtrasoPorOPDaNuvem(); });
         wireEvento('abrirAba-aba-preparacao', 'click', (event) => { abrirAba(event, 'aba-preparacao'); renderizarPreparacao(); carregarUrgentesPreparacaoDaNuvem(); });
         wireEvento('inputPorOPPreparacao', 'change', () => { processarPorOPPreparacao(); });
         wireEvento('inputTemposPreparacao', 'change', () => { importarTemposPreparacao(); });

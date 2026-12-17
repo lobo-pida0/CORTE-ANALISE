@@ -311,13 +311,15 @@ async function publicarTudoNoSupabase() {
 // de usar o que está (ou não está) no localStorage desse navegador.
 async function carregarOPsDaNuvemParaVisitante() {
     if (!supabaseClient) { registrarLogDebug('log', ['[NUVEM] Não busquei OPs da nuvem: cliente Supabase não foi montado (veja a linha [NUVEM v2] acima).']); return; }
-    if (sessaoAdminAtual) { registrarLogDebug('log', ['[NUVEM] Não busquei da nuvem: você está logado como admin, usando o fluxo local normal.']); return; }
+    // o papel "sequencia" (só consulta) também precisa das OPs publicadas: o tempo do enfesto da Sequência vem delas
+    if (sessaoAdminAtual && papelUsuarioAtual !== 'sequencia') { registrarLogDebug('log', ['[NUVEM] Não busquei da nuvem: você está logado como admin, usando o fluxo local normal.']); return; }
     try {
         const data = await buscarTodasLinhasSupabase('ops');
         registrarLogDebug('log', [`[NUVEM] Busca concluída: ${data ? data.length : 0} OPs encontradas na tabela.`]);
         if (data && data.length) {
             bancoDadosOPs = data.map(linhaSupabaseParaOP);
             cacheGruposPorReferencia = null;
+            if (typeof renderizarSequenciamentoCostura === 'function') setTimeout(() => executarSeguro('redesenhar Sequência', renderizarSequenciamentoCostura), 0);   // tempo do enfesto vem dessas OPs
             // Os filtros da aba Prioridades foram montados na abertura da página,
             // quando ainda não existia OP nenhuma (a nuvem responde depois).
             reconstruirFiltrosPrioridades();
@@ -537,6 +539,7 @@ async function carregarTudoDaNuvemAgora() {
         carregarDestinoDaNuvem(),               // estes três conferem a data de atualização antes de baixar
         carregarUrgentesPreparacaoDaNuvem(),
         carregarCalendarioProducaoDaNuvem(),
+        ...(typeof carregarAtrasoPorOPDaNuvem === 'function' ? [carregarAtrasoPorOPDaNuvem()] : []),   // dias de atraso por OP (Sequência do ENFESTO)
     ]);
     if (v) { versaoNuvemBaixada.global = v.global; versaoNuvemBaixada.kpi = v.kpi; }
     if (mudouGeral || mudouKPI) registrarLogDebug('log', [`[NUVEM] Dados baixados (${mudouGeral ? 'publicação geral' : 'só o KPI'}).`]);

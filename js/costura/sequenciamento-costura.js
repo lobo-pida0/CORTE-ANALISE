@@ -753,10 +753,16 @@ async function carregarOrdemManualEnfestoDaNuvem() {
 }
 
 // Enfesto: o tempo ("Tempo enfesto", coluna AI) e os dias de atraso (coluna AB) vêm da planilha da Sincronização, pela chave ciclo-OP.
+// Dias de atraso: calculado pelo sistema na Análise de Pedidos (obterAtrasoPorOP, igual à aba OPs A PROGRAMAR da planilha).
+// Só quando a Análise ainda não gerou nada neste navegador/nuvem é que usa a coluna "Dias atraso" da Sincronização.
 function completarEnfestoComSincronizacao(op) {
     const s = typeof acharOPNaSincronizacao === 'function' ? acharOPNaSincronizacao(op.op, op.ciclo) : null;
+    const mapaAtraso = typeof obterAtrasoPorOP === 'function' ? obterAtrasoPorOP() : {};
+    const k = montarChaveOP(op.ciclo, op.op);
+    const diasAtraso = Object.keys(mapaAtraso).length ? (k in mapaAtraso ? mapaAtraso[k] : null) : (s ? (s.diasAtraso ?? null) : null);
+    op = { ...op, diasAtraso };
     if (!s) return op;
-    return { ...op, minutosEnfesto: (op.minutosEnfesto ?? null) !== null ? op.minutosEnfesto : (s.minEnfesto ?? null), diasAtraso: s.diasAtraso ?? null };
+    return { ...op, minutosEnfesto: (op.minutosEnfesto ?? null) !== null ? op.minutosEnfesto : (s.minEnfesto ?? null) };
 }
 
 function montarFilaSequenciamentoCostura(chaveGrupo) {
