@@ -1394,3 +1394,11 @@ body.modo-analise #toggleSidebarPrioridades-2, body.modo-analise #btnMenuMaisOpc
 .ap-filtro-global .ap-filtro-info { font-weight: 400; text-transform: none; }
 .ap-filtro-global .ap-filtro-info strong { color: var(--texto-cor, inherit); }
 @media (max-width: 640px) { .ap-filtro-global select { max-width: 100%; } .ap-filtro-global label { width: 100%; justify-content: space-between; } }
+
+/* selo "dado de quando" (POR_OP, KPI): laranja quando desatualizado */
+.selo-data-dado { display:inline-flex; align-items:center; gap:5px; font-size:11px; font-weight:600; padding:2px 9px; border-radius:999px; background:rgba(255,255,255,.16); white-space:nowrap; }
+.selo-data-dado.selo-data-velho { background:#E07B39; color:#fff; }
+#avisoDefasagemKPI .selo-data-dado { background:var(--bg-painel); color:var(--texto-cor); border:1px solid var(--borda-cor); }
+#avisoDefasagemKPI .selo-data-dado.selo-data-velho { background:#E07B39; color:#fff; border-color:#E07B39; }
+.prep-selo-data .selo-data-dado { background:var(--bg-painel); color:var(--texto-cor); border:1px solid var(--borda-cor); }
+.prep-selo-data .selo-data-dado.selo-data-velho { background:#E07B39; color:#fff; border-color:#E07B39; }

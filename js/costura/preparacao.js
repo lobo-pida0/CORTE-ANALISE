@@ -382,6 +382,7 @@ function renderizarPreparacao() {
     const plano = planos[hoje] ? planos[hoje].ops : [], noPlano = new Set(plano.map(chaveOPPrep));
     const em = localStorage.getItem('porOPPreparacaoEm');
     const info = $('preparacaoInfo'); if (info) info.innerText = em ? `Planilha importada em ${new Date(em).toLocaleString('pt-BR')} · ${ops.length} OPs` : 'Nenhuma planilha importada ainda.';
+    const selo = $('preparacaoDataPorOP'); if (selo) selo.innerHTML = ops.length ? htmlSeloDataDado('POR_OP', em, 0, true) : '';
     const infoT = $('preparacaoTemposInfo'); if (infoT) { const eT = (() => { try { return localStorage.getItem('temposPreparacaoEm'); } catch (e) { return null; } })(); infoT.innerText = Object.keys(temposPreparacaoCache).length ? (eT ? `Tempos importados em ${new Date(eT).toLocaleString('pt-BR')}` : 'Tempos importados') : 'Tempos: não importados' }
     if (!ops.length) { alvo.innerHTML = '<div style="padding:30px; text-align:center; color:var(--texto-secundario);">Importe a planilha POR_OP para ver as OPs da preparação.</div>'; return; }
 

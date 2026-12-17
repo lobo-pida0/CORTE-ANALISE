@@ -170,6 +170,7 @@ function renderizarSequenciamentoCostura() {
 
     if ($('seqCostDisponivel')) $('seqCostDisponivel').textContent = Math.round(minutosDisponiveis).toLocaleString('pt-BR');
     if ($('seqCostContOPs')) $('seqCostContOPs').textContent = `${filaComResultado.length} OP(s)`;
+    if ($('seqCostDataPorOP')) { const c = obterPorOPCosturaEm(); $('seqCostDataPorOP').innerHTML = obterPorOPCosturaDetalhado().length ? htmlSeloDataDado('POR_OP', c.em, 0, true, c.por) : ''; }
 
     // Resumo de atrasos — pra não precisar rolar a tabela toda só pra
     // saber se hoje é um dia de se preocupar ou não.

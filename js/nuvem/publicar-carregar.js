@@ -283,6 +283,8 @@ async function publicarTudoNoSupabase() {
                 registrarLogDebug('error', ['[NUVEM] Falta rodar o SQL 26/28 (colunas "cor", "tempo_peca_costura", "dias_local"): Sequência publicada SEM elas.']);
             }
             resumo.push(`${r.publicados} linhas do Sequenciamento da Produção`);
+            const cPorOP = obterPorOPCosturaEm();   // de quando é esse POR_OP (vazio = importado antes do carimbo existir: quem vê recebe "sem data")
+            await supabaseClient.from('metadados_sistema').upsert({ id: 'porop', ultima_publicacao: cPorOP.em || null });
         }
         const linhasMovimentacoesKPI = movimentacoesParaLinhasSupabase();
         registrarLogDebug('log', [`[NUVEM] Preparando publicação de movimentacoes_kpi: ${linhasMovimentacoesKPI.length} linha(s) encontrada(s) localmente.`]);

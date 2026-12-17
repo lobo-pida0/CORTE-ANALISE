@@ -126,6 +126,10 @@ async function carregarPorOPCosturaDaNuvemParaVisitante() {
     try {
         const data = await buscarTodasLinhasSupabase('por_op_costura_detalhado');
         localStorage.setItem('porOPCosturaDetalhado', JSON.stringify((data || []).map(linhaSupabaseParaPorOPCostura)));
+        try {   // de quando é o POR_OP que o admin publicou (carimbo 'porop' em metadados_sistema)
+            const { data: m } = await supabaseClient.from('metadados_sistema').select('ultima_publicacao').eq('id', 'porop').maybeSingle();
+            localStorage.setItem('porOPCosturaEm', JSON.stringify({ em: (m && m.ultima_publicacao) || '', por: '' }));
+        } catch (e2) { /* sem carimbo: o selo avisa "sem data" */ }
         if (typeof renderizarSequenciamentoCostura === 'function') renderizarSequenciamentoCostura();
     } catch (e) {
         registrarLogDebug('error', ['Falha ao carregar o Sequenciamento da Produção da nuvem: ' + e.message]);
@@ -501,6 +505,7 @@ function processarPorOPCostura() {
             try { snapshotAntes = JSON.parse(localStorage.getItem('snapshotBalancoCostura') || '[]'); } catch (e2) { /* sem foto anterior */ }
             try { localStorage.setItem('snapshotBalancoCostura', JSON.stringify(snapshotBalanco)); } catch (e2) { /* ignora */ }
             localStorage.setItem('porOPCosturaDetalhado', JSON.stringify(porOPCosturaDetalhado));
+            try { localStorage.setItem('porOPCosturaEm', JSON.stringify({ em: new Date().toISOString(), por: String((sessaoAdminAtual && sessaoAdminAtual.user && sessaoAdminAtual.user.email) || '').split('@')[0].toUpperCase() })); } catch (e2) { /* ignora */ }
             if (ehSequencia) localStorage.setItem('porOPCosturaImportadaLocal', '1');   // a importação dele vale até o próximo login (a nuvem não sobrescreve)
             input.value = '';
             renderizarSequenciamentoCostura();
@@ -777,3 +782,6 @@ function montarFilaSequenciamentoCostura(chaveGrupo) {
     return chaveGrupo === 'ENFESTO' ? aplicarOrdemManualEnfesto(filaCompleta) : filaCompleta;
 }
 
+
+// De quando é o POR_OP da Sequência (importado aqui ou publicado pelo admin) — vira o selo no topo da lista.
+function obterPorOPCosturaEm() { try { return JSON.parse(localStorage.getItem('porOPCosturaEm') || 'null') || {}; } catch (e) { return {}; } }

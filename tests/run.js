@@ -723,6 +723,30 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
     await p.evaluate(() => { if (window.__bakPOC) localStorage.setItem('porOPCosturaDetalhado', window.__bakPOC); else localStorage.removeItem('porOPCosturaDetalhado'); localStorage.removeItem('planoAcabamento'); $('seqCostGrupo').value = 'CALCA'; });
   }
 
+  // ---------- 10e. Selos de "dado de quando" (POR_OP e KPI) ----------
+  igual('selo de data: hoje fica normal, antigo fica laranja, sem data avisa', await p.evaluate(() => {
+    const hoje = new Date().toISOString(), velho = new Date(Date.now() - 5 * 86400000).toISOString();
+    const h = htmlSeloDataDado('POR_OP', hoje, 0, true, 'LUIS'), v = htmlSeloDataDado('POR_OP', velho, 0, true), sem = htmlSeloDataDado('POR_OP', '', 0, true);
+    return [/selo-data-velho/.test(h), /hoje/.test(h), /LUIS/.test(h), /selo-data-velho/.test(v), /há 5 dias/.test(v), /sem data/.test(sem)];
+  }), [false, true, true, true, true, true]);
+  igual('Sequência mostra de quando é o POR_OP (carimbo gravado na importação)', await p.evaluate(() => {
+    const bakE = localStorage.getItem('porOPCosturaEm');
+    localStorage.setItem('porOPCosturaEm', JSON.stringify({ em: new Date(Date.now() - 3 * 86400000).toISOString(), por: 'ADMIN' }));
+    const orig = window.obterPorOPCosturaDetalhado; window.obterPorOPCosturaDetalhado = () => [{ op: '1', ciclo: '211' }];
+    abrirAba(null, 'aba-seq-costura'); try { renderizarSequenciamentoCostura(); } catch (e) {}
+    window.obterPorOPCosturaDetalhado = orig;
+    const t = $('seqCostDataPorOP').innerHTML, r = [/POR_OP/.test(t), /selo-data-velho/.test(t), /há 3 dias/.test(t)];
+    if (bakE) localStorage.setItem('porOPCosturaEm', bakE); else localStorage.removeItem('porOPCosturaEm'); return r;
+  }), [true, true, true]);
+  igual('KPI avisa quando a última movimentação importada é antiga (lista os setores parados)', await p.evaluate(() => {
+    const bak = localStorage.getItem('movimentacoesPorSetorKPI'), hoje = new Date().toISOString().slice(0, 10);
+    localStorage.setItem('movimentacoesPorSetorKPI', JSON.stringify({ ENFESTO: { a: { op: '1', ciclo: '211', data: '2026-11-30', qtd: 5 } }, CORTE: { b: { op: '2', ciclo: '211', data: hoje, qtd: 5 } } }));
+    renderizarAvisoDefasagemKPI(['ENFESTO', 'CORTE']); const todos = $('avisoDefasagemKPI').innerText;
+    renderizarAvisoDefasagemKPI(['CORTE']); const soCorte = $('avisoDefasagemKPI').innerHTML;
+    if (bak) localStorage.setItem('movimentacoesPorSetorKPI', bak); else localStorage.removeItem('movimentacoesPorSetorKPI');
+    return [/Setores parados: ENFESTO \(30\/11\/2026\)/.test(todos), /selo-data-velho/.test(soCorte)];
+  }), [true, false]);
+
   // ---------- 10d. Plano do ENFESTO: planejado (Sequência, grupo ENFESTO) x realizado (saída do PNP ENFESTO no KPI) ----------
   {
     await p.evaluate(() => {
