@@ -69,6 +69,19 @@ button:disabled{opacity:.4;cursor:default}
 #banner{position:fixed;left:0;right:0;top:22%;text-align:center;font:700 clamp(30px,6vw,54px) "Pixelify Sans",Rubik;color:var(--ink);text-shadow:0 0 20px #000,0 3px 0 #000;opacity:0;transition:opacity .4s;pointer-events:none}
 #banner.on{opacity:1}
 #banner small{display:block;font-size:.4em;color:var(--acc)}
+.coins{display:inline-flex;align-items:center;gap:6px;font:700 22px "Pixelify Sans",Rubik;color:var(--acc)}
+.coins svg{width:20px;height:20px}
+#shopg{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:18px;text-align:left}
+.it{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px;display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 12px;align-items:start}
+.it .ic{width:44px;height:44px;border-radius:10px;display:grid;place-items:center;background:#0a1912;color:var(--c);border:2px solid var(--c);grid-row:span 2}
+.it .ic svg{width:26px;height:26px}
+.it h3{margin:0;font:700 17px "Pixelify Sans",Rubik}
+.it p{margin:0;font-size:14px;color:var(--dim)}
+.it .lv{grid-column:1/-1;display:flex;gap:4px;align-items:center;margin-top:8px}
+.it button{grid-column:1/-1;margin-top:8px;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px}
+.it button svg{width:16px;height:16px}
+.it.max{border-color:var(--acc)}
+#earn{font:700 20px "Pixelify Sans",Rubik;color:var(--acc);margin:4px 0}
 @media(prefers-reduced-motion:reduce){.card,#banner,#hp i{transition:none}}
 </style>
 </head>
@@ -92,7 +105,8 @@ button:disabled{opacity:.4;cursor:default}
     <h1>Lanterna da Mata</h1>
     <p>A noite não acaba e a mata está cheia de criaturas. Sobreviva às ondas, junte os cristais de luz e, a cada nível, escolha uma entre três bênçãos: <b style="color:var(--acc)">permanentes</b> fortalecem você até o fim; <b style="color:var(--tmp)">temporárias</b> são muito mais fortes, mas duram poucos segundos.</p>
     <div class="keys"><span>WASD ou setas: andar</span><span>Toque e arraste: andar no celular</span><span>As armas atacam sozinhas</span><span>1 2 3: escolher</span><span>Esc: pausar</span><span>M: som</span></div>
-    <div class="btns"><button id="go">Começar</button><button class="ghost" id="snd2"></button></div>
+    <div class="btns"><button id="go">Começar</button><button class="ghost" id="shop1">Loja</button><button class="ghost" id="snd2"></button></div>
+    <p><span class="coins" id="coins1"></span></p>
     <p id="best"></p>
   </div>
 </div>
@@ -114,12 +128,23 @@ button:disabled{opacity:.4;cursor:default}
   </div>
 </div>
 
+<div class="ov" id="shop" hidden>
+  <div class="box">
+    <h2>Loja da clareira</h2>
+    <p>Melhorias permanentes que valem para todas as partidas. Você ganha sementes de luz a cada partida: por abates, ondas, tempo e chefes.</p>
+    <span class="coins" id="coins2"></span>
+    <div id="shopg"></div>
+    <div class="btns"><button id="shopback">Voltar</button><button class="ghost" id="refund">Reembolsar tudo</button></div>
+  </div>
+</div>
+
 <div class="ov" id="over" hidden>
   <div class="box">
     <h2 style="color:var(--hot)">A lanterna se apagou</h2>
     <div class="stats" id="ost"></div>
+    <p id="earn"></p>
     <p id="obest"></p>
-    <div class="btns"><button id="again">Jogar de novo</button></div>
+    <div class="btns"><button id="again">Jogar de novo</button><button class="ghost" id="shop2">Loja</button></div>
   </div>
 </div>
 
@@ -160,7 +185,10 @@ const IC={
  vampiro:P('M12 2s7 8 7 13a7 7 0 0 1-14 0c0-5 7-13 7-13z'),
  enxame:'<circle cx="6" cy="7" r="3"/><circle cx="17" cy="6" r="3"/><circle cx="12" cy="14" r="3"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="18" r="2"/>',
  mare:P('M2 13c3-4 6-4 10 0s7 4 10 0v4c-3 4-6 4-10 0s-7-4-10 0zM12 2l3 6H9z'),
- fonte:P('M10 3h4v5h5v4h-5v9h-4v-9H5V8h5z')
+ fonte:P('M10 3h4v5h5v4h-5v9h-4v-9H5V8h5z'),
+ troca:'<path d="M4 9a8 8 0 0 1 14-4l2-2v6h-6l2.2-2.2A5 5 0 0 0 7 9zM20 15a8 8 0 0 1-14 4l-2 2v-6h6l-2.2 2.2A5 5 0 0 0 17 15z"/>',
+ lanterna:P('M9 2h6v2h2v2H7V4h2zM7 7h10l-1 12H8zm3 3v6h4v-6zM6 20h12v2H6z'),
+ semente:P('M12 2c4 4 6 8 6 12a6 6 0 0 1-12 0c0-4 2-8 6-12zm-1 9c-1.5 1.5-2 3-2 4.5h2z')
 };
 const svg=k=>`<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${IC[k]}</svg>`;
 
@@ -260,6 +288,10 @@ const SFX=(()=>{
   horde(){if(ok('horde',.5)){noise(.8,{vol:.14,f:300,slide:.5,att:.15});notes([196,185],.25,{type:'sawtooth',vol:.08,dur:.3})}},
   bossIn(){if(ok('bossIn',.5))notes([147,139,131,98],.28,{type:'sawtooth',vol:.13,dur:.4})},
   bossDie(){if(ok('bossDie',.5)){noise(.8,{vol:.25,f:1200,slide:.1});notes([523,659,784,1047,1319],.09,{type:'square',vol:.08,dur:.25})}},
+  buy(){if(ok('buy',.05))notes([660,880,1320],.05,{type:'square',vol:.08,dur:.14})},
+  deny(){if(ok('deny',.1))tone(140,.18,{type:'sawtooth',vol:.1})},
+  coin(){if(ok('coin',.5))notes([988,1319,988,1319,1568],.07,{type:'square',vol:.06,dur:.12})},
+  revive(){if(ok('revive',.5)){noise(.6,{vol:.15,f:400,slide:6});notes([262,392,523,784],.08,{type:'triangle',vol:.14,dur:.35})}},
   over(){if(ok('over',1)){notes([440,370,311,262],.22,{type:'triangle',vol:.14,dur:.4});tone(110,1.2,{type:'sawtooth',vol:.08,slide:.5,delay:.2})}}
  };
 })();
@@ -270,31 +302,50 @@ $('snd').onclick=$('snd2').onclick=()=>{SFX.toggle();sndUI()};
 sndUI();
 addEventListener('pointerdown',()=>SFX.init(),true);
 
+/* ---------- loja (melhorias entre partidas) ---------- */
+const SHOP={
+ vigor:{n:'Raízes fundas',ic:'vida',c:'#ff5c8a',m:5,b:30,d:'+10 de vida máxima.'},
+ forca:{n:'Seiva antiga',ic:'forca',c:'#ff7a45',m:5,b:40,d:'+5% de dano.'},
+ agil:{n:'Passos leves',ic:'bota',c:'#9fe3c0',m:5,b:30,d:'+4% de velocidade.'},
+ recarga:{n:'Coração ligeiro',ic:'ritmo',c:'#8fd8ff',m:5,b:45,d:'-3% no tempo de recarga.'},
+ casca:{n:'Casca de cedro',ic:'armadura',c:'#c9b48a',m:3,b:40,d:'Recebe 1 a menos de dano por golpe.'},
+ ima:{n:'Lanterna atraente',ic:'ima',c:'#d6f04a',m:3,b:25,d:'+15% de alcance para coletar.'},
+ sabedoria:{n:'Memória da coruja',ic:'sabedoria',c:'#ffe066',m:5,b:35,d:'+5% de experiência.'},
+ trocas:{n:'Sorte do caminho',ic:'troca',c:'#c79bff',m:3,b:60,d:'+1 troca de opções por partida.'},
+ ganancia:{n:'Colheita farta',ic:'semente',c:'#7ee08a',m:5,b:50,d:'+10% de sementes ganhas.'},
+ renascer:{n:'Chama eterna',ic:'lanterna',c:'#ffa43a',m:1,b:300,d:'Uma vez por partida, volta com metade da vida quando a lanterna apagar.'}
+};
+const cost=(k,l)=>Math.round(SHOP[k].b*Math.pow(1.6,l));
+let meta={coins:0,up:{}};
+try{const m=JSON.parse(localStorage.getItem('lanterna.meta')||'null');if(m&&typeof m.coins==='number')meta={coins:m.coins,up:m.up||{}}}catch(e){}
+const saveMeta=()=>{try{localStorage.setItem('lanterna.meta',JSON.stringify(meta))}catch(e){}};
+const mu=k=>meta.up[k]||0;
+
 const need=l=>Math.floor(5+(l-1)*4+Math.pow(l-1,1.6));
 let st,S,best={};
 try{best=JSON.parse(localStorage.getItem('lanterna.best')||'{}')}catch(e){}
 
 function newRun(){
- st={mode:'play',t:0,wave:1,waveT:0,lvl:1,xp:0,need:need(1),kills:0,rerolls:2,pending:0,
+ st={mode:'play',t:0,wave:1,waveT:0,lvl:1,xp:0,need:need(1),kills:0,rerolls:2+mu('trocas'),pending:0,revives:mu('renascer'),bosses:0,
   pl:{x:0,y:0,hp:100,r:14,iframe:0,fx:1,fy:0,face:1,walk:0},
   weapons:{bolt:1},passives:{},buffs:[],wt:{},
   en:[],shots:[],eshots:[],gems:[],parts:[],nums:[],bolts:[],booms:[],orbs:[],
   spawnAcc:0,horde:false,orbA:0,stealB:15,shake:0,auraR:0,choices:[]};
- S=stats();
+ S=stats();st.pl.hp=S.maxHp;
 }
 
 function stats(){
  const p=st.passives,b=id=>st.buffs.some(x=>x.id===id);
  return{
-  maxHp:100+20*(p.vida||0),
-  speed:155*(1+.1*(p.bota||0))*(b('pressa')?1.5:1),
-  dmg:(1+.12*(p.forca||0))*(b('furia')?2:1),
-  cd:(1-.08*(p.ritmo||0))*(b('pressa')?.6:1),
+  maxHp:100+20*(p.vida||0)+10*mu('vigor'),
+  speed:155*(1+.1*(p.bota||0)+.04*mu('agil'))*(b('pressa')?1.5:1),
+  dmg:(1+.12*(p.forca||0)+.05*mu('forca'))*(b('furia')?2:1),
+  cd:(1-.08*(p.ritmo||0)-.03*mu('recarga'))*(b('pressa')?.6:1),
   area:1+.12*(p.area||0),
-  magnet:75*(1+.35*(p.ima||0))*(b('mare')?4:1),
+  magnet:75*(1+.35*(p.ima||0)+.15*mu('ima'))*(b('mare')?4:1),
   regen:.5*(p.regen||0),
-  armor:1.5*(p.armadura||0),
-  xp:1+.12*(p.sabedoria||0),
+  armor:1.5*(p.armadura||0)+mu('casca'),
+  xp:1+.12*(p.sabedoria||0)+.05*mu('sabedoria'),
   proj:(p.multi||0)+(b('enxame')?2:0),
   steal:b('vampiro')?.08:0,
   inv:b('escudo')
@@ -329,7 +380,7 @@ function kill(e){
  burst(e.x,e.y,col,e.type==='boss'?60:8,e.type==='boss'?260:120);
  if(e.type==='boss'){
   for(let i=0;i<14;i++)gem(e.x+R(-40,40),e.y+R(-40,40),Math.ceil(e.xp/14));
-  st.gems.push({x:e.x,y:e.y,val:0,heart:1,v:0});st.rerolls++;st.shake=14;
+  st.gems.push({x:e.x,y:e.y,val:0,heart:1,v:0});st.rerolls++;st.bosses++;st.shake=14;
   banner('Chefe derrotado!','+1 troca de opções');
  }else{
   gem(e.x,e.y,e.xp);
@@ -341,7 +392,10 @@ function hitPlayer(d){
  const pl=st.pl;if(S.inv||pl.iframe>0)return;
  d=Math.max(1,d-S.armor);pl.hp-=d;SFX.hurt();pl.iframe=.5;st.shake=Math.max(st.shake,7);
  num(pl.x,pl.y-20,d,'#ff5c8a');
- if(pl.hp<=0){pl.hp=0;gameOver()}
+ if(pl.hp<=0){
+  if(st.revives>0){st.revives--;pl.hp=S.maxHp*.5;pl.iframe=2.5;st.shake=12;SFX.revive();banner('Chama eterna!','Você voltou à luz');
+   burst(pl.x,pl.y,'#ffa43a',50,320,4);near(pl.x,pl.y,220,e=>{knock(e,pl.x,pl.y,700);hurt(e,60)});st.eshots.length=0}
+  else{pl.hp=0;gameOver()}}
 }
 
 /* ---------- spawn ---------- */
@@ -663,12 +717,35 @@ $('cards').addEventListener('click',e=>{const b=e.target.closest('.card');if(b)c
 $('reroll').addEventListener('click',()=>{if(st.rerolls>0){SFX.reroll();st.rerolls--;rollChoices();renderLevel()}});
 
 /* ---------- estados ---------- */
-function show(id){for(const o of['start','lvl','paused','over'])$(o).hidden=o!==id}
+function show(id){for(const o of['start','lvl','paused','over','shop'])$(o).hidden=o!==id}
+function coinSvg(){const t=document.createElement('span');t.innerHTML=`<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="width:18px;height:18px;vertical-align:-3px">${IC.semente}</svg>`;return t.firstChild}
+let shopFrom='start';
+function coinsUI(){for(const id of['coins1','coins2']){const el=$(id);el.innerHTML='';el.append(coinSvg(),` ${meta.coins} sementes de luz`)}}
+function renderShop(){
+ coinsUI();
+ $('shopg').innerHTML=Object.entries(SHOP).map(([k,it])=>{const l=mu(k),max=l>=it.m,c=cost(k,l);
+  return`<div class="it${max?' max':''}" style="--c:${it.c}"><span class="ic">${svg(it.ic)}</span><h3>${it.n}</h3><p>${it.d}</p>
+  <div class="lv">${Array.from({length:it.m},(_,i)=>`<i class="${i<l?'on':''}"></i>`).join('')}</div>
+  <button data-k="${k}" ${max?'disabled':''} class="${!max&&meta.coins<c?'ghost':''}">${max?'Completo':`${svg('semente')} ${c}`}</button></div>`}).join('');
+ $('refund').disabled=!Object.values(meta.up).some(v=>v>0);
+}
+function openShop(from){shopFrom=from;SFX.init();SFX.ui();renderShop();show('shop')}
+$('shopg').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;const k=b.dataset.k,l=mu(k);
+ if(l>=SHOP[k].m)return;const c=cost(k,l);if(meta.coins<c){SFX.deny();return}
+ meta.coins-=c;meta.up[k]=l+1;saveMeta();SFX.buy();renderShop();$('shopg').querySelector(`[data-k="${k}"]`)?.focus()});
+$('refund').onclick=()=>{let back=0;for(const k in meta.up){for(let i=0;i<meta.up[k];i++)back+=cost(k,i)}meta.coins+=back;meta.up={};saveMeta();SFX.coin();renderShop()};
+$('shop1').onclick=()=>openShop('start');$('shop2').onclick=()=>openShop('over');
+$('shopback').onclick=()=>{SFX.ui();coinsUI();show(shopFrom)};
+coinsUI();
 function start(){SFX.init();newRun();show(null);$('hud').hidden=false;gearKey='';hud();last=performance.now();banner('Onda 1','Sobreviva!');setTimeout(()=>SFX.wave(),60)}
 function pause(){if(st.mode!=='play')return;SFX.ui();st.mode='pause';$('build').innerHTML=slots();show('paused')}
 function resume(){if(st.mode!=='pause')return;SFX.init();SFX.ui();show(null);st.mode=st.pending?'lvl':'play';if(st.pending)openLevel();last=performance.now()}
 function gameOver(){
  st.mode='over';SFX.over();$('hud').hidden=true;$('gear').innerHTML='';
+ const earned=Math.floor((st.kills*.2+(st.wave-1)*6+st.bosses*25+st.t/60*4)*(1+.1*mu('ganancia')));
+ meta.coins+=earned;saveMeta();
+ $('earn').innerHTML='';$('earn').append(coinSvg(),` +${earned} sementes de luz (total ${meta.coins})`);
+ if(earned)setTimeout(()=>SFX.coin(),900);
  const r={wave:st.wave,t:st.t,lvl:st.lvl,kills:st.kills};
  let rec=false;if(!best.t||r.t>best.t){best=r;rec=true;try{localStorage.setItem('lanterna.best',JSON.stringify(best))}catch(e){}}
  $('ost').innerHTML=[['Onda',r.wave],['Tempo',fmt(r.t)],['Nível',r.lvl],['Abates',r.kills]].map(([a,b])=>`<div><b>${b}</b><span>${a}</span></div>`).join('');
@@ -697,10 +774,10 @@ const jEnd=()=>{joy={on:false,x:0,y:0}};cv.addEventListener('pointerup',jEnd);cv
 
 /* ---------- guardar a partida se a página recarregar ---------- */
 const hot=window.claude?.hot;
-hot?.snapshot?.(()=>st&&['play','pause','lvl'].includes(st.mode)?{run:{t:st.t,wave:st.wave,waveT:st.waveT,lvl:st.lvl,xp:st.xp,kills:st.kills,rerolls:st.rerolls,pending:st.pending,hp:st.pl.hp,weapons:st.weapons,passives:st.passives,buffs:st.buffs}}:{});
+hot?.snapshot?.(()=>st&&['play','pause','lvl'].includes(st.mode)?{run:{t:st.t,wave:st.wave,waveT:st.waveT,lvl:st.lvl,xp:st.xp,kills:st.kills,rerolls:st.rerolls,pending:st.pending,hp:st.pl.hp,revives:st.revives,bosses:st.bosses,weapons:st.weapons,passives:st.passives,buffs:st.buffs}}:{});
 function boot(d){
  newRun();st.mode='start';
- if(d&&d.run){const r=d.run;Object.assign(st,{t:r.t,wave:r.wave,waveT:r.waveT,lvl:r.lvl,xp:r.xp,kills:r.kills,rerolls:r.rerolls,pending:r.pending,weapons:r.weapons,passives:r.passives,buffs:r.buffs||[]});
+ if(d&&d.run){const r=d.run;Object.assign(st,{t:r.t,wave:r.wave,waveT:r.waveT,lvl:r.lvl,xp:r.xp,kills:r.kills,rerolls:r.rerolls,pending:r.pending,weapons:r.weapons,passives:r.passives,buffs:r.buffs||[],revives:r.revives||0,bosses:r.bosses||0});
   st.need=need(st.lvl);st.pl.hp=r.hp;S=stats();st.mode='pause';$('hud').hidden=false;hud();$('build').innerHTML=slots();show('paused')}
  requestAnimationFrame(frame);
 }
