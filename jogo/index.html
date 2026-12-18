@@ -95,6 +95,16 @@ button:disabled{opacity:.4;cursor:default}
 .ch .tr .up{color:#9fe3a0}.ch .tr .dn{color:#ff8fa8}
 .ch button{grid-column:1/-1;margin-top:10px;display:flex;align-items:center;justify-content:center;gap:6px}
 .ch button svg{width:16px;height:16px}
+.inv{display:inline-flex;gap:14px;flex-wrap:wrap;justify-content:center;align-items:center;font:700 18px "Pixelify Sans",Rubik}
+.inv span{display:inline-flex;align-items:center;gap:6px}.inv svg{width:20px;height:20px}
+.inv .sh{color:#bfe3ff}.inv .lf{color:#ff8fb0}
+.lifebox{display:flex;flex-direction:column;align-items:center;gap:10px;background:#101a2a;border:2px solid #3a5a80;border-radius:14px;padding:14px;margin:14px auto;max-width:520px}
+.lifebox p{margin:0;font-size:14px;color:var(--dim)}
+.lifebox button{display:inline-flex;align-items:center;gap:6px;background:#bfe3ff;color:#0a1a2a}
+.lifebox button svg{width:16px;height:16px}
+#dead .btns{flex-direction:column;align-items:center}
+#dead .btns button{min-width:min(340px,100%)}
+#dead .btns button{display:inline-flex;align-items:center;justify-content:center;gap:8px}#dead .btns svg{width:18px;height:18px}
 #earn{font:700 20px "Pixelify Sans",Rubik;color:var(--acc);margin:4px 0}
 #dashb{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(26px,env(safe-area-inset-bottom));width:78px;height:78px;border-radius:50%;padding:4px;pointer-events:auto;display:none;
  background:conic-gradient(var(--acc) calc(var(--p,1)*360deg),#0a1912cc 0);border:0;touch-action:none}
@@ -112,7 +122,7 @@ button:disabled{opacity:.4;cursor:default}
   <div id="xp"><i></i><b id="xpt">Nível 1</b></div>
   <div id="row">
     <div id="hp"><i></i><b id="hpt">100/100</b></div>
-    <div id="info"><span><em>Onda</em><b id="wv">1</b></span><span><em>Tempo</em><b id="tm">0:00</b></span><span><em>Abates</em><b id="kl">0</b></span><span id="missw" hidden><em>Erro</em><b id="ms"></b></span></div>
+    <div id="info"><span><em>Onda</em><b id="wv">1</b></span><span><em>Tempo</em><b id="tm">0:00</b></span><span><em>Abates</em><b id="kl">0</b></span><span id="missw" hidden><em>Erro</em><b id="ms"></b></span><span><em>Vidas</em><b id="lvs">0</b></span></div>
     <button id="snd" aria-label="Som"></button><button id="pause" aria-label="Pausar">II</button>
   </div>
   <div id="buffs"></div>
@@ -128,6 +138,7 @@ button:disabled{opacity:.4;cursor:default}
     <div class="keys"><span>WASD ou setas: andar</span><span>Espaço ou Shift: esquiva</span><span>Celular: arraste para andar, botão no canto para esquivar</span><span>As armas atacam sozinhas</span><span>1 2 3: escolher</span><span>Esc: pausar</span><span>M: som</span><span>N: música</span></div>
     <div class="btns"><button id="go">Começar</button><button class="ghost" id="shop1">Loja</button><button class="ghost" id="snd2"></button><button class="ghost" id="mus1"></button></div>
     <p><span class="coins" id="coins1"></span></p>
+    <p class="inv" id="inv1"></p>
     <p id="best"></p>
   </div>
 </div>
@@ -141,11 +152,21 @@ button:disabled{opacity:.4;cursor:default}
   </div>
 </div>
 
+<div class="ov" id="dead" hidden>
+  <div class="box">
+    <h2 style="color:var(--hot)">Sua lanterna apagou</h2>
+    <p class="inv" id="inv3"></p>
+    <p id="deadmsg"></p>
+    <div class="btns" id="deadbtns"></div>
+  </div>
+</div>
+
 <div class="ov" id="paused" hidden>
   <div class="box">
     <h2>Pausado</h2>
     <div id="build"></div>
     <p id="pstats"></p>
+    <div class="lifebox" id="life1"></div>
     <div class="btns"><button id="resume">Continuar</button><button class="ghost" id="restart">Recomeçar</button><button class="ghost" id="mus2"></button></div>
   </div>
 </div>
@@ -165,6 +186,7 @@ button:disabled{opacity:.4;cursor:default}
     <h2>Loja da clareira</h2>
     <p>Melhorias permanentes que valem para todas as partidas. Você ganha sementes de luz a cada partida: por abates, ondas, tempo e chefes.</p>
     <span class="coins" id="coins2"></span>
+    <div class="lifebox" id="life2"></div>
     <div id="shopg"></div>
     <div class="btns"><button id="shopback">Voltar</button><button class="ghost" id="refund">Reembolsar melhorias</button></div>
   </div>
@@ -222,6 +244,7 @@ const IC={
  critico:P('M12 1l2.5 7.5L22 6l-4.5 6.5L22 19l-7.5-2.5L12 23l-2.5-6.5L2 19l4.5-6.5L2 6l7.5 2.5z'),
  letal:P('M3 21 14 10l-1-3 4-5 1 4 4 1-5 4-3-1L5 23zM15 15l6 6-2 2-6-6z'),
  foco:'<path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="12" r="4"/>',
+ estilhaco:P('M15 2a10 10 0 1 0 7 17A8 8 0 0 1 15 2zM18 4l1 2 2 1-2 1-1 2-1-2-2-1 2-1z'),
  troca:'<path d="M4 9a8 8 0 0 1 14-4l2-2v6h-6l2.2-2.2A5 5 0 0 0 7 9zM20 15a8 8 0 0 1-14 4l-2 2v-6h6l-2.2 2.2A5 5 0 0 0 17 15z"/>',
  lanterna:P('M9 2h6v2h2v2H7V4h2zM7 7h10l-1 12H8zm3 3v6h4v-6zM6 20h12v2H6z'),
  semente:P('M12 2c4 4 6 8 6 12a6 6 0 0 1-12 0c0-4 2-8 6-12zm-1 9c-1.5 1.5-2 3-2 4.5h2z')
@@ -432,8 +455,9 @@ const CH={
 };
 const TRL={hp:['vida',0],speed:['velocidade',1],dmg:['dano',1],cd:['recarga',1],area:['área',1],magnet:['coleta',1],armor:['armadura',0],xp:['experiência',1]};
 const cost=(k,l)=>Math.round(SHOP[k].b*Math.pow(1.6,l));
-let meta={coins:0,up:{},chars:['guardia'],char:'guardia'};
-try{const m=JSON.parse(localStorage.getItem('lanterna.meta')||'null');if(m&&typeof m.coins==='number')meta={coins:m.coins,up:m.up||{},chars:Array.isArray(m.chars)?m.chars.filter(c=>CH[c]):['guardia'],char:CH[m.char]?m.char:'guardia'};if(!meta.chars.includes('guardia'))meta.chars.unshift('guardia')}catch(e){}
+let meta={coins:0,up:{},chars:['guardia'],char:'guardia',shards:0,lives:0};
+const LIFE_COST=3,LIFE_MAX=9,LIFE_PER_RUN=3;
+try{const m=JSON.parse(localStorage.getItem('lanterna.meta')||'null');if(m&&typeof m.coins==='number')meta={coins:m.coins,up:m.up||{},chars:Array.isArray(m.chars)?m.chars.filter(c=>CH[c]):['guardia'],char:CH[m.char]?m.char:'guardia',shards:Math.max(0,m.shards|0),lives:Math.min(LIFE_MAX,Math.max(0,m.lives|0))};if(!meta.chars.includes('guardia'))meta.chars.unshift('guardia')}catch(e){}
 const saveMeta=()=>{try{localStorage.setItem('lanterna.meta',JSON.stringify(meta))}catch(e){}};
 const mu=k=>meta.up[k]||0;
 
@@ -446,7 +470,7 @@ function newRun(ch='guardia'){
  st={mode:'play',t:0,wave:1,waveT:0,lvl:1,xp:0,need:need(1),kills:0,rerolls:2+mu('trocas'),pending:0,revives:mu('renascer'),bosses:0,
   pl:{x:0,y:0,hp:100,r:14,iframe:0,fx:1,fy:0,face:1,walk:0,vx:0,vy:0,dash:0,dashCd:-1,dashI:0,dashX:1,dashY:0,ghostT:0,dustT:0,tilt:0,back:false},
   char:ch,weapons:{[CH[ch].w]:1},passives:{},buffs:[],wt:{},
-  en:[],shots:[],eshots:[],gems:[],parts:[],nums:[],bolts:[],booms:[],orbs:[],rings:[],ghosts:[],lasers:[],arena:null,eclipses:0,missLvl:null,missShown:0,cam:{x:0,y:0},
+  en:[],shots:[],eshots:[],gems:[],parts:[],nums:[],bolts:[],booms:[],orbs:[],rings:[],ghosts:[],lasers:[],arena:null,eclipses:0,missLvl:null,missShown:0,livesUsed:0,shardsGot:0,cam:{x:0,y:0},
   spawnAcc:0,horde:false,orbA:0,stealB:15,shake:0,auraR:0,choices:[]};
  S=stats();st.pl.hp=S.maxHp;
 }
@@ -504,11 +528,13 @@ function kill(e){
  if(e.type==='eclipse'){
   for(let i=0;i<24;i++)gem(e.x+R(-70,70),e.y+R(-70,70),Math.ceil(e.xp/24));
   for(let i=0;i<3;i++)st.gems.push({x:e.x+R(-30,30),y:e.y+R(-30,30),val:0,heart:1,v:0});
+  for(let i=0;i<2;i++)st.gems.push({x:e.x+R(-20,20),y:e.y+R(-20,20),val:0,shard:1,v:0,pull:true});
   st.rerolls+=2;st.bosses++;st.eclipses++;st.shake=18;banner('O Eclipse se fechou!','+2 trocas e +100 sementes no fim da partida');
  }else if(BOSS.has(e.type)){
   for(let i=0;i<14;i++)gem(e.x+R(-40,40),e.y+R(-40,40),Math.ceil(e.xp/14));
   st.gems.push({x:e.x,y:e.y,val:0,heart:1,v:0});st.rerolls++;st.bosses++;st.shake=14;
-  banner('Chefe derrotado!','+1 troca de opções');
+  const sh=e.type==='tree'&&Math.random()<.3;if(sh)st.gems.push({x:e.x,y:e.y-20,val:0,shard:1,v:0,pull:true});
+  banner('Chefe derrotado!',sh?'+1 troca e um Estilhaço de lua!':'+1 troca de opções');
  }else{
   gem(e.x,e.y,e.xp);
   if(Math.random()<(e.elite?.35:1/160))st.gems.push({x:e.x+8,y:e.y,val:0,heart:1,v:0});
@@ -523,7 +549,7 @@ function hitPlayer(d,raw){
  if(pl.hp<=0){
   if(st.revives>0){st.revives--;pl.hp=S.maxHp*.5;pl.iframe=2.5;st.shake=12;SFX.revive();banner('Chama eterna!','Você voltou à luz');
    burst(pl.x,pl.y,'#ffa43a',50,320,4);near(pl.x,pl.y,220,e=>{knock(e,pl.x,pl.y,700);hurt(e,60,true)});st.eshots.length=0}
-  else{pl.hp=0;gameOver()}}
+  else{pl.hp=0;deathPrompt()}}
 }
 
 /* ---------- spawn ---------- */
@@ -712,7 +738,8 @@ function updGems(dt){
   const dx=pl.x-m.x,dy=pl.y-m.y,d=Math.hypot(dx,dy)||1;
   if(m.pull||d<S.magnet){m.pull=true;m.v+=1100*dt;const v=Math.min(d,m.v*dt);m.x+=dx/d*v;m.y+=dy/d*v}
   if(d<pl.r+8){m.dead=true;
-   if(m.heart){SFX.heart();const h=S.maxHp*.3;pl.hp=Math.min(S.maxHp,pl.hp+h);num(pl.x,pl.y-24,h,'#7ee08a')}
+   if(m.shard){meta.shards++;st.shardsGot++;saveMeta();SFX.coin();num(pl.x,pl.y-30,'+1 Estilhaço','#bfe3ff',true)}
+   else if(m.heart){SFX.heart();const h=S.maxHp*.3;pl.hp=Math.min(S.maxHp,pl.hp+h);num(pl.x,pl.y-24,h,'#7ee08a')}
    else{st.xp+=m.val*S.xp;SFX.gem()}}
  }
  st.gems=st.gems.filter(m=>!m.dead);
@@ -768,7 +795,7 @@ function update(dt){
 
 let last=performance.now(),hudAcc=0,moodAcc=0;
 function mood(){
- const playing=['play','pause','lvl'].includes(st.mode),w=st.wave;
+ const playing=['play','pause','lvl','dead'].includes(st.mode),w=st.wave;
  SFX.setMood({int:!playing?0:w<=2?1:w<=5?2:w<=9?3:4,boss:playing&&st.en.some(e=>BOSS.has(e.type)&&!e.dead),duck:st.mode!=='play'&&playing});
 }
 function frame(now){
@@ -806,6 +833,8 @@ function draw(){
  // cristais
  for(const m of st.gems){
   if(m.heart){g.fillStyle='#ff5c8a';heart(m.x,m.y,9);continue}
+  if(m.shard){const p=.6+.4*Math.sin(st.t*6);g.fillStyle=`rgba(191,227,255,${.25*p})`;g.beginPath();g.arc(m.x,m.y,18,0,TAU);g.fill();
+   g.fillStyle='#e6f4ff';g.beginPath();g.arc(m.x,m.y,9,0,TAU);g.fill();g.fillStyle='#0f2419';g.beginPath();g.arc(m.x+4,m.y-3,8,0,TAU);g.fill();continue}
   const s=m.val>=10?7:m.val>=3?5.5:4.2;g.fillStyle=m.val>=10?'#ff8fd0':m.val>=3?'#8fd8ff':'#d6f04a';
   g.beginPath();g.moveTo(m.x,m.y-s*1.4);g.lineTo(m.x+s,m.y);g.lineTo(m.x,m.y+s*1.4);g.lineTo(m.x-s,m.y);g.fill();
   g.fillStyle='rgba(255,255,255,.6)';g.fillRect(m.x-1,m.y-s*.8,2,s*.6);
@@ -974,6 +1003,7 @@ function hud(){
  const dp=Math.max(0,Math.min(1,1-pl.dashCd/DASH_CD));$('dashb').style.setProperty('--p',dp);$('dashb').classList.toggle('ready',dp>=1);
  const mb=missBase();if(mb>st.missShown){const first=!st.missShown;st.missShown=mb;setTimeout(()=>banner(first?'A névoa chegou':'A névoa engrossou',`Seus ataques têm ${String(mb).replace('.',',')}% de chance de errar`+(first?'':' (a cada 10 níveis, +0,5%)')),first?2600:200)}
  $('missw').hidden=!S.miss;$('ms').textContent=pct(S.miss);
+ $('lvs').textContent=meta.lives;
  $('wv').textContent=st.wave;$('tm').textContent=fmt(st.t);$('kl').textContent=st.kills;
  $('buffs').innerHTML=st.buffs.map(b=>`<span class="chip">${svg(b.id)}${BF[b.id].n} ${Math.ceil(b.t)}s</span>`).join('');
  const k=JSON.stringify([st.weapons,st.passives]);
@@ -1031,7 +1061,7 @@ $('reroll').addEventListener('click',()=>{if(st.rerolls>0){SFX.reroll();st.rerol
 
 /* ---------- estados ---------- */
 function pstats(){$('pstats').textContent=`Crítico ${pct(S.crit)} (dano ×${String(S.critMul).replace('.',',')}) · Chance de errar ${pct(S.miss)}`}
-function show(id){for(const o of['start','lvl','paused','over','shop','chars'])$(o).hidden=o!==id}
+function show(id){for(const o of['start','lvl','paused','over','shop','chars','dead'])$(o).hidden=o!==id}
 function coinSvg(){const t=document.createElement('span');t.innerHTML=`<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="width:18px;height:18px;vertical-align:-3px">${IC.semente}</svg>`;return t.firstChild}
 let shopFrom='start',charFrom='start';
 function traits(id){const ch=CH[id];return`<span class="w">${svg(ch.w)}${WP[ch.w].n}</span>`+Object.entries(ch.m).map(([k,v])=>{const [lb,pc]=TRL[k],good=k==='cd'?v<0:v>0;
@@ -1054,7 +1084,7 @@ $('charg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
  meta.coins-=c;meta.chars.push(id);meta.char=id;saveMeta();SFX.buy();renderChars();$('charg').querySelector(`[data-play="${id}"]`)?.focus()});
 $('charback').onclick=()=>{SFX.ui();coinsUI();show(charFrom)};
 $('chars2').onclick=()=>openChars('over');
-function coinsUI(){for(const id of['coins1','coins2','coins3']){const el=$(id);el.innerHTML='';el.append(coinSvg(),` ${meta.coins} sementes de luz`)}}
+function coinsUI(){lifeUI();for(const id of['coins1','coins2','coins3']){const el=$(id);el.innerHTML='';el.append(coinSvg(),` ${meta.coins} sementes de luz`)}}
 function renderShop(){
  coinsUI();
  $('shopg').innerHTML=Object.entries(SHOP).map(([k,it])=>{const l=mu(k),max=l>=it.m,c=cost(k,l);
@@ -1072,13 +1102,43 @@ $('shop1').onclick=()=>openShop('start');$('shop2').onclick=()=>openShop('over')
 $('shopback').onclick=()=>{SFX.ui();coinsUI();show(shopFrom)};
 coinsUI();
 function start(ch){SFX.init();document.activeElement?.blur?.();newRun(ch||meta.char);show(null);$('hud').hidden=false;gearKey='';hud();last=performance.now();banner('Onda 1','Sobreviva!');setTimeout(()=>SFX.wave(),60)}
-function pause(){if(st.mode!=='play')return;SFX.ui();st.mode='pause';$('build').innerHTML=slots();pstats();show('paused')}
+function pause(){if(st.mode!=='play')return;SFX.ui();st.mode='pause';$('build').innerHTML=slots();pstats();lifeUI();show('paused')}
 function resume(){if(st.mode!=='pause')return;SFX.init();SFX.ui();show(null);st.mode=st.pending?'lvl':'play';if(st.pending)openLevel();last=performance.now()}
+function invHTML(){return`<span class="sh">${svg('estilhaco')} ${meta.shards} ${meta.shards===1?'estilhaço':'estilhaços'} de lua</span><span class="lf">${svg('vida')} ${meta.lives} ${meta.lives===1?'vida guardada':'vidas guardadas'}</span>`}
+function lifeUI(){
+ for(const id of['inv1','inv3'])$(id).innerHTML=invHTML();
+ for(const id of['life1','life2']){const el=$(id),full=meta.lives>=LIFE_MAX;
+  el.innerHTML=`<div class="inv">${invHTML()}</div><p>${full?`Você já tem o máximo de ${LIFE_MAX} vidas guardadas.`:`Troque ${LIFE_COST} estilhaços por uma vida. Estilhaços caem do Olho do Eclipse e às vezes da Árvore Anciã.`}</p>
+  <button data-buylife ${meta.shards<LIFE_COST||full?'disabled':''}>${svg('vida')} Comprar vida (${LIFE_COST} ${svg('estilhaco')})</button>`}
+}
+function buyLife(){if(meta.shards<LIFE_COST||meta.lives>=LIFE_MAX){SFX.deny();return false}meta.shards-=LIFE_COST;meta.lives++;saveMeta();SFX.buy();lifeUI();if(st.mode==='play'||st.mode==='pause')hud();return true}
+for(const id of['life1','life2'])$(id).addEventListener('click',e=>{if(e.target.closest('[data-buylife]'))buyLife()});
+function deathPrompt(){
+ const canUse=st.livesUsed<LIFE_PER_RUN,has=meta.lives>0,canBuy=meta.shards>=LIFE_COST;
+ if(!canUse||(!has&&!canBuy)){gameOver();return}
+ st.mode='dead';SFX.over();lifeUI();
+ $('deadmsg').textContent=`Vidas usadas nesta partida: ${st.livesUsed} de ${LIFE_PER_RUN}. Uma vida que você não usar agora fica guardada para outra partida.`;
+ $('deadbtns').innerHTML=(has?`<button data-d="use">${svg('vida')} Usar uma vida e voltar</button>`:`<button data-d="buyuse">Comprar e usar uma vida (${LIFE_COST} estilhaços)</button>`)+
+  `<button class="ghost" data-d="end">Guardar e encerrar a partida</button>`;
+ show('dead');setTimeout(()=>$('deadbtns').querySelector('button')?.focus(),30);
+}
+function useLife(){
+ if(st.mode!=='dead')return;
+ if(meta.lives>0)meta.lives--;else if(meta.shards>=LIFE_COST)meta.shards-=LIFE_COST;else return;
+ saveMeta();st.livesUsed++;
+ const pl=st.pl;S=stats();pl.hp=S.maxHp;pl.iframe=3;st.shake=14;st.eshots.length=0;st.lasers.length=0;
+ burst(pl.x,pl.y,'#ff8fb0',60,340,4);near(pl.x,pl.y,260,e=>{knock(e,pl.x,pl.y,800);hurt(e,80,true)});
+ show(null);st.mode='play';last=performance.now();SFX.revive();hud();
+ banner('Você voltou!',`${meta.lives} ${meta.lives===1?'vida guardada':'vidas guardadas'} · ${LIFE_PER_RUN-st.livesUsed} restantes nesta partida`);
+}
+$('deadbtns').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;const d=b.dataset.d;
+ if(d==='end'){SFX.ui();gameOver()}else useLife()});
 function gameOver(){
  st.mode='over';SFX.over();$('hud').hidden=true;$('gear').innerHTML='';
  const earned=Math.floor((st.kills*.2+(st.wave-1)*6+st.bosses*25+st.eclipses*100+st.t/60*4)*(1+.1*mu('ganancia')));
  meta.coins+=earned;saveMeta();
  $('earn').innerHTML='';$('earn').append(coinSvg(),` +${earned} sementes de luz (total ${meta.coins})`);
+ if(st.shardsGot){const sp=document.createElement('div');sp.style.color='#bfe3ff';sp.textContent=`+${st.shardsGot} ${st.shardsGot===1?'estilhaço':'estilhaços'} de lua nesta partida`;$('earn').append(sp)}
  if(earned)setTimeout(()=>SFX.coin(),900);
  const r={wave:st.wave,t:st.t,lvl:st.lvl,kills:st.kills};
  let rec=false;if(!best.t||r.t>best.t){best=r;rec=true;try{localStorage.setItem('lanterna.best',JSON.stringify(best))}catch(e){}}
@@ -1123,10 +1183,10 @@ const jEnd=e=>{if(e.pointerId===joy.id)joy={on:false,x:0,y:0}};cv.addEventListen
 
 /* ---------- guardar a partida se a página recarregar ---------- */
 const hot=window.claude?.hot;
-hot?.snapshot?.(()=>st&&['play','pause','lvl'].includes(st.mode)?{run:{t:st.t,wave:st.wave,waveT:st.waveT,lvl:st.lvl,xp:st.xp,kills:st.kills,rerolls:st.rerolls,pending:st.pending,hp:st.pl.hp,char:st.char,revives:st.revives,bosses:st.bosses,eclipses:st.eclipses,missLvl:st.missLvl,missShown:st.missShown,weapons:st.weapons,passives:st.passives,buffs:st.buffs}}:{});
+hot?.snapshot?.(()=>st&&['play','pause','lvl'].includes(st.mode)?{run:{t:st.t,wave:st.wave,waveT:st.waveT,lvl:st.lvl,xp:st.xp,kills:st.kills,rerolls:st.rerolls,pending:st.pending,hp:st.pl.hp,char:st.char,revives:st.revives,bosses:st.bosses,eclipses:st.eclipses,missLvl:st.missLvl,missShown:st.missShown,livesUsed:st.livesUsed,shardsGot:st.shardsGot,weapons:st.weapons,passives:st.passives,buffs:st.buffs}}:{});
 function boot(d){
  newRun();st.mode='start';
- if(d&&d.run){const r=d.run;newRun(r.char);Object.assign(st,{t:r.t,wave:r.wave,waveT:r.waveT,lvl:r.lvl,xp:r.xp,kills:r.kills,rerolls:r.rerolls,pending:r.pending,weapons:r.weapons,passives:r.passives,buffs:r.buffs||[],revives:r.revives||0,bosses:r.bosses||0,eclipses:r.eclipses||0,missLvl:r.missLvl??(r.wave>=10?r.lvl:null),missShown:r.missShown||0});
+ if(d&&d.run){const r=d.run;newRun(r.char);Object.assign(st,{t:r.t,wave:r.wave,waveT:r.waveT,lvl:r.lvl,xp:r.xp,kills:r.kills,rerolls:r.rerolls,pending:r.pending,weapons:r.weapons,passives:r.passives,buffs:r.buffs||[],revives:r.revives||0,bosses:r.bosses||0,eclipses:r.eclipses||0,missLvl:r.missLvl??(r.wave>=10?r.lvl:null),missShown:r.missShown||0,livesUsed:r.livesUsed||0,shardsGot:r.shardsGot||0});
   st.need=need(st.lvl);st.pl.hp=r.hp;S=stats();st.mode='pause';$('hud').hidden=false;hud();$('build').innerHTML=slots();pstats();show('paused')}
  requestAnimationFrame(frame);
 }
