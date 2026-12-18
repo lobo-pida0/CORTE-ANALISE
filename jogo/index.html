@@ -282,7 +282,8 @@ const ET={
  eclipse:{r:58,hp:4000,sp:40,dmg:35,xp:250}
 };
 const BOSS=new Set(['boss','tree','eclipse']);
-const missBase=w=>w>=10?2.5+.5*Math.floor((w-10)/10):0;
+// erro: começa na onda 10 com 2,5% e sobe 0,5% a cada 10 níveis do personagem ganhos depois disso
+const missBase=()=>st.missLvl==null?0:2.5+.5*Math.floor(Math.max(0,st.lvl-st.missLvl)/10);
 const pct=v=>String(Math.round(v*1000)/10).replace('.',',')+'%';
 const NEWE={2:'Morcego',3:'Brutamontes',4:'Cuspidor',6:'Besouro-aríete: mira e investe em linha reta',7:'Cogumelo-bomba: explode quando chega perto',8:'Gosma-mãe: se divide ao morrer',9:'Assombração: some e atravessa tudo',11:'Xamã do brejo: cura os outros, mate primeiro'};
 
@@ -445,7 +446,7 @@ function newRun(ch='guardia'){
  st={mode:'play',t:0,wave:1,waveT:0,lvl:1,xp:0,need:need(1),kills:0,rerolls:2+mu('trocas'),pending:0,revives:mu('renascer'),bosses:0,
   pl:{x:0,y:0,hp:100,r:14,iframe:0,fx:1,fy:0,face:1,walk:0,vx:0,vy:0,dash:0,dashCd:-1,dashI:0,dashX:1,dashY:0,ghostT:0,dustT:0,tilt:0,back:false},
   char:ch,weapons:{[CH[ch].w]:1},passives:{},buffs:[],wt:{},
-  en:[],shots:[],eshots:[],gems:[],parts:[],nums:[],bolts:[],booms:[],orbs:[],rings:[],ghosts:[],lasers:[],arena:null,eclipses:0,cam:{x:0,y:0},
+  en:[],shots:[],eshots:[],gems:[],parts:[],nums:[],bolts:[],booms:[],orbs:[],rings:[],ghosts:[],lasers:[],arena:null,eclipses:0,missLvl:null,missShown:0,cam:{x:0,y:0},
   spawnAcc:0,horde:false,orbA:0,stealB:15,shake:0,auraR:0,choices:[]};
  S=stats();st.pl.hp=S.maxHp;
 }
@@ -464,7 +465,7 @@ function stats(){
   xp:1+.12*(p.sabedoria||0)+.05*mu('sabedoria')+q('xp'),
   proj:(p.multi||0)+(b('enxame')?2:0),
   steal:b('vampiro')?.08:0,
-  miss:b('foco')?0:Math.max(0,missBase(st.wave)-(p.mira||0)-.5*mu('precisao'))/100,
+  miss:b('foco')?0:Math.max(0,missBase()-(p.mira||0)-.5*mu('precisao'))/100,
   crit:(3+4*(p.critico||0)+2*mu('quartzo')+(b('foco')?25:0))/100,
   critMul:2+.25*(p.letal||0),
   inv:b('escudo')
@@ -549,7 +550,7 @@ function spawn(dt){
 }
 function nextWave(){
  st.wave++;st.waveT=0;st.horde=false;
- const mb=missBase(st.wave);if(mb>missBase(st.wave-1))setTimeout(()=>banner('A névoa engrossou',`Seus ataques têm ${String(mb).replace('.',',')}% de chance de errar`),2600);
+ if(st.wave>=10&&st.missLvl==null)st.missLvl=st.lvl;
  if(st.wave%20===0)spawnEclipse();
  else if(st.wave%10===0){const [x,y]=edge();addEnemy('tree',x,y);banner('Onda '+st.wave,'A Árvore Anciã despertou!');SFX.bossIn()}
  else if(st.wave%5===0&&st.wave%10){const [x,y]=edge();addEnemy('boss',x,y);banner('Onda '+st.wave,'O Rei Lodo chegou!');SFX.bossIn()}
@@ -971,6 +972,7 @@ function hud(){
  $('hp').firstElementChild.style.width=(100*pl.hp/S.maxHp)+'%';$('hpt').textContent=Math.ceil(pl.hp)+'/'+S.maxHp;
  $('xp').firstElementChild.style.width=(100*st.xp/st.need)+'%';$('xpt').textContent='Nível '+st.lvl;
  const dp=Math.max(0,Math.min(1,1-pl.dashCd/DASH_CD));$('dashb').style.setProperty('--p',dp);$('dashb').classList.toggle('ready',dp>=1);
+ const mb=missBase();if(mb>st.missShown){const first=!st.missShown;st.missShown=mb;setTimeout(()=>banner(first?'A névoa chegou':'A névoa engrossou',`Seus ataques têm ${String(mb).replace('.',',')}% de chance de errar`+(first?'':' (a cada 10 níveis, +0,5%)')),first?2600:200)}
  $('missw').hidden=!S.miss;$('ms').textContent=pct(S.miss);
  $('wv').textContent=st.wave;$('tm').textContent=fmt(st.t);$('kl').textContent=st.kills;
  $('buffs').innerHTML=st.buffs.map(b=>`<span class="chip">${svg(b.id)}${BF[b.id].n} ${Math.ceil(b.t)}s</span>`).join('');
@@ -1121,10 +1123,10 @@ const jEnd=e=>{if(e.pointerId===joy.id)joy={on:false,x:0,y:0}};cv.addEventListen
 
 /* ---------- guardar a partida se a página recarregar ---------- */
 const hot=window.claude?.hot;
-hot?.snapshot?.(()=>st&&['play','pause','lvl'].includes(st.mode)?{run:{t:st.t,wave:st.wave,waveT:st.waveT,lvl:st.lvl,xp:st.xp,kills:st.kills,rerolls:st.rerolls,pending:st.pending,hp:st.pl.hp,char:st.char,revives:st.revives,bosses:st.bosses,eclipses:st.eclipses,weapons:st.weapons,passives:st.passives,buffs:st.buffs}}:{});
+hot?.snapshot?.(()=>st&&['play','pause','lvl'].includes(st.mode)?{run:{t:st.t,wave:st.wave,waveT:st.waveT,lvl:st.lvl,xp:st.xp,kills:st.kills,rerolls:st.rerolls,pending:st.pending,hp:st.pl.hp,char:st.char,revives:st.revives,bosses:st.bosses,eclipses:st.eclipses,missLvl:st.missLvl,missShown:st.missShown,weapons:st.weapons,passives:st.passives,buffs:st.buffs}}:{});
 function boot(d){
  newRun();st.mode='start';
- if(d&&d.run){const r=d.run;newRun(r.char);Object.assign(st,{t:r.t,wave:r.wave,waveT:r.waveT,lvl:r.lvl,xp:r.xp,kills:r.kills,rerolls:r.rerolls,pending:r.pending,weapons:r.weapons,passives:r.passives,buffs:r.buffs||[],revives:r.revives||0,bosses:r.bosses||0,eclipses:r.eclipses||0});
+ if(d&&d.run){const r=d.run;newRun(r.char);Object.assign(st,{t:r.t,wave:r.wave,waveT:r.waveT,lvl:r.lvl,xp:r.xp,kills:r.kills,rerolls:r.rerolls,pending:r.pending,weapons:r.weapons,passives:r.passives,buffs:r.buffs||[],revives:r.revives||0,bosses:r.bosses||0,eclipses:r.eclipses||0,missLvl:r.missLvl??(r.wave>=10?r.lvl:null),missShown:r.missShown||0});
   st.need=need(st.lvl);st.pl.hp=r.hp;S=stats();st.mode='pause';$('hud').hidden=false;hud();$('build').innerHTML=slots();pstats();show('paused')}
  requestAnimationFrame(frame);
 }
