@@ -364,20 +364,21 @@ const SFX=(()=>{
    return;
   }
   /* ---- symphonic metal (ondas 6+ e chefes) ---- */
-  const r=root+12;
+  const r=I>=4?root+12:root;
   // guitarra: acorde aberto no tempo 1, palhetada abafada no resto
   if(i===0||i===8)gnote(r,t,sp*3.6,I>=4?1.1:.95);
   else if(i%2===1||i===6||i===14)gnote(r,t,sp*.55,I>=4?.8:.7);
   // cordas em staccato, 16 avos subindo e descendo pelo acorde
   const seq=[0,1,2,1,0,1,2,3,0,1,2,1,2,3,2,1],nn=[...ch,ch[0]+12][seq[i]]+12;
-  for(const d of [1,1.006])mv(mtof(nn)*d,t,sp*.75,{type:'sawtooth',vol:.045,att:.004,dest:str});
+  if(I>=4)for(const d of [1,1.006])mv(mtof(nn)*d,t,sp*.75,{type:'sawtooth',vol:.045,att:.004,dest:str});
+  else if(i%2===0)for(const d of [1,1.006])mv(mtof(nn-12)*d,t,sp*1.9,{type:'sawtooth',vol:.04,att:.02,cut:1500});
   // coral nos chefes e nas ondas mais altas
   if(I>=4&&i===0)for(const n of [ch[0],ch[1],ch[2]])for(const d of [1,1.004,.996])mv(mtof(n)*d,t,sp*16,{type:'sawtooth',vol:.02,att:.35,dest:cho});
   // baixo seguindo a guitarra
   if(i%2===0)mv(mtof(root),t,sp*1.6,{type:'sawtooth',vol:.15,cut:420});
   // bateria: bumbo duplo, caixa, chimbal e prato
-  if(I>=4||i%2===0)mv(130,t,.12,{type:'sine',vol:.36,slide:.3});
-  if(i===4||i===12){mn(t,.16,{vol:.22,f:1900,type:'bandpass',q:.7});mv(190,t,.08,{type:'triangle',vol:.08,slide:.5})}
+  if(I>=4)mv(130,t,.12,{type:'sine',vol:.36,slide:.3});else if(i%2===0)mv(95,t,.07,{type:'sine',vol:.4,slide:.6});
+  if(i===4||i===12){if(I>=4){mn(t,.16,{vol:.22,f:1900,type:'bandpass',q:.7});mv(190,t,.08,{type:'triangle',vol:.08,slide:.5})}else{mn(t,.13,{vol:.24,f:1500,type:'bandpass',q:.6});mn(t,.05,{vol:.1,f:4000})}}
   if(i%2===1)mn(t,.035,{vol:.03,f:8500});
   if(i===0&&(s>>4)%2===0)mn(t,1.1,{vol:.07,f:5200});
  }
