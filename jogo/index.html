@@ -139,7 +139,7 @@ button:disabled{opacity:.4;cursor:default}
     <div class="btns"><button id="go">Começar</button><button class="ghost" id="shop1">Loja</button><button class="ghost" id="snd2"></button><button class="ghost" id="mus1"></button></div>
     <p><span class="coins" id="coins1"></span></p>
     <p class="inv" id="inv1"></p>
-    <p style="font-size:13px">Músicas dos chefes: <a href="https://opengameart.org/users/nene" style="color:var(--dim)">nene</a> (OpenGameArt, domínio público CC0). Demais músicas e sons gerados pelo próprio jogo.</p>
+    <p style="font-size:13px">Músicas das ondas 6 a 9 e dos chefes: <a href="https://opengameart.org/users/nene" style="color:var(--dim)">nene</a> (OpenGameArt, domínio público CC0). Demais músicas e sons gerados pelo próprio jogo.</p>
     <p id="best"></p>
   </div>
 </div>
@@ -334,7 +334,7 @@ const SFX=(()=>{
   // coral: duas formantes de "aah"
   cho=ac.createGain();for(const [f,q,v] of [[750,6,1],[1150,7,.7],[2600,8,.25]]){const b=ac.createBiquadFilter();b.type='bandpass';b.frequency.value=f;b.Q.value=q;const gv=ac.createGain();gv.gain.value=v*2.2;cho.connect(b);b.connect(gv);gv.connect(mf)}
   nextT=ac.currentTime+.15;setInterval(sched,25);
-  setTimeout(()=>Object.values(TRACKS).forEach(loadTrack),2500);
+  setTimeout(()=>['rock',...Object.values(TRACKS)].forEach(loadTrack),2500);
  }
  /* ----- música de fundo: gerada nota a nota ----- */
  const MV=.34,mtof=n=>440*Math.pow(2,(n-69)/12);
@@ -391,16 +391,15 @@ const SFX=(()=>{
  /* ----- faixas gravadas dos chefes (abertura + trecho que repete) ----- */
  const TRACKS={boss:'rei',tree:'arvore',eclipse:'eclipse'},TV=.62,genVol=()=>musicOn?MV*(mood.int>=3||mood.boss?2:1)*(mood.duck?.7:1):0,bufs={},loading={};let cur=null;
  function loadTrack(n){if(!ac)return Promise.resolve();if(bufs[n])return Promise.resolve();if(loading[n])return loading[n];
-  return loading[n]=Promise.all(['abertura','loop'].map(part=>fetch(`musica/${n}-${part}.mp3`).then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(b=>ac.decodeAudioData(b))))
-   .then(([a,l])=>{bufs[n]={a,l}}).catch(()=>{delete loading[n]})}
+  return loading[n]=Promise.all((n==='rock'?['loop']:['abertura','loop']).map(part=>fetch(`musica/${n}-${part}.mp3`).then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(b=>ac.decodeAudioData(b))))
+   .then(r=>{bufs[n]=r.length===1?{a:null,l:r[0]}:{a:r[0],l:r[1]}}).catch(()=>{delete loading[n]})}
  const trackVol=()=>musicOn&&!muted?(mood.duck?TV*.55:TV):0;
  function playTrack(n){
   if(!ac||(cur&&cur.n===n))return;stopTrack();
   const tg=ac.createGain();tg.gain.value=0;tg.connect(master);const me={n,g:tg,srcs:[]};cur=me;
   loadTrack(n).then(()=>{if(cur!==me||!bufs[n])return;const {a,l}=bufs[n],t=ac.currentTime+.08;
-   const s1=ac.createBufferSource();s1.buffer=a;s1.connect(tg);s1.start(t);
-   const s2=ac.createBufferSource();s2.buffer=l;s2.loop=true;s2.connect(tg);s2.start(t+a.duration);
-   me.srcs=[s1,s2];tg.gain.setTargetAtTime(trackVol(),ac.currentTime,.5)});
+   me.srcs=[];if(a){const s1=ac.createBufferSource();s1.buffer=a;s1.connect(tg);s1.start(t);me.srcs.push(s1)}
+   const s2=ac.createBufferSource();s2.buffer=l;s2.loop=true;s2.connect(tg);s2.start(t+(a?a.duration:0));me.srcs.push(s2);tg.gain.setTargetAtTime(trackVol(),ac.currentTime,.5)});
  }
  function stopTrack(){if(!cur)return;const c=cur;cur=null;c.g.gain.setTargetAtTime(0,ac.currentTime,.5);setTimeout(()=>{c.srcs.forEach(x=>{try{x.stop()}catch(e){}});c.g.disconnect()},3000)}
  const ok=(k,gap)=>{if(!ac||muted||ac.state!=='running')return false;const t=ac.currentTime;if(last[k]!=null&&t-last[k]<gap)return false;last[k]=t;return true};
@@ -423,7 +422,7 @@ const SFX=(()=>{
   setMood(m){const was=mood.duck;mood=m;if(!ac)return;
    if(m.duck!==was){mf.frequency.setTargetAtTime(m.duck?650:12000,ac.currentTime,.25);if(cur)cur.g.gain.setTargetAtTime(trackVol(),ac.currentTime,.25)}
    mg.gain.setTargetAtTime(genVol(),ac.currentTime,.4);
-   if(m.bossType&&musicOn)playTrack(TRACKS[m.bossType]);else stopTrack()},
+   const want=m.bossType?TRACKS[m.bossType]:m.int===3?'rock':null;if(want&&musicOn)playTrack(want);else stopTrack()},
   toggleMusic(){musicOn=!musicOn;try{localStorage.setItem('lanterna.music',musicOn?'1':'0')}catch(e){}init();if(mg)mg.gain.setTargetAtTime(genVol(),ac.currentTime,.1);if(!musicOn)stopTrack()},
   get track(){return cur&&bufs[cur.n]?cur.n:null},
   toggle(){muted=!muted;try{localStorage.setItem('lanterna.mute',muted?'1':'0')}catch(e){}init();if(master)master.gain.setTargetAtTime(muted?0:.55,ac.currentTime,.02);if(!muted)this.ui()},
