@@ -118,8 +118,8 @@ button:disabled{opacity:.4;cursor:default}
   <div class="box">
     <h1>Lanterna da Mata</h1>
     <p>A noite não acaba e a mata está cheia de criaturas. Sobreviva às ondas, junte os cristais de luz e, a cada nível, escolha uma entre três bênçãos: <b style="color:var(--acc)">permanentes</b> fortalecem você até o fim; <b style="color:var(--tmp)">temporárias</b> são muito mais fortes, mas duram poucos segundos.</p>
-    <div class="keys"><span>WASD ou setas: andar</span><span>Toque e arraste: andar no celular</span><span>As armas atacam sozinhas</span><span>1 2 3: escolher</span><span>Esc: pausar</span><span>M: som</span></div>
-    <div class="btns"><button id="go">Começar</button><button class="ghost" id="shop1">Loja</button><button class="ghost" id="snd2"></button></div>
+    <div class="keys"><span>WASD ou setas: andar</span><span>Toque e arraste: andar no celular</span><span>As armas atacam sozinhas</span><span>1 2 3: escolher</span><span>Esc: pausar</span><span>M: som</span><span>N: música</span></div>
+    <div class="btns"><button id="go">Começar</button><button class="ghost" id="shop1">Loja</button><button class="ghost" id="snd2"></button><button class="ghost" id="mus1"></button></div>
     <p><span class="coins" id="coins1"></span></p>
     <p id="best"></p>
   </div>
@@ -138,7 +138,7 @@ button:disabled{opacity:.4;cursor:default}
   <div class="box">
     <h2>Pausado</h2>
     <div id="build"></div>
-    <div class="btns"><button id="resume">Continuar</button><button class="ghost" id="restart">Recomeçar</button></div>
+    <div class="btns"><button id="resume">Continuar</button><button class="ghost" id="restart">Recomeçar</button><button class="ghost" id="mus2"></button></div>
   </div>
 </div>
 
@@ -270,6 +270,8 @@ const NEWE={2:'Morcego',3:'Brutamontes',4:'Cuspidor',6:'Besouro-aríete: mira e 
 /* ---------- sons (sintetizados com Web Audio) ---------- */
 const SFX=(()=>{
  let ac=null,master=null,nb=null,muted=false,chain=0,chainT=0;const last={};
+ let mg=null,mf=null,musicOn=true,step=0,nextT=0,mood={int:0,boss:false,duck:false};
+ try{musicOn=localStorage.getItem('lanterna.music')!=='0'}catch(e){}
  try{muted=localStorage.getItem('lanterna.mute')==='1'}catch(e){}
  function init(){
   if(ac){if(ac.state==='suspended')ac.resume();return}
@@ -278,6 +280,44 @@ const SFX=(()=>{
   master=ac.createGain();master.gain.value=muted?0:.55;
   const comp=ac.createDynamicsCompressor();master.connect(comp);comp.connect(ac.destination);
   nb=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  mf=ac.createBiquadFilter();mf.type='lowpass';mf.frequency.value=12000;mg=ac.createGain();mg.gain.value=musicOn?MV:0;mf.connect(mg);mg.connect(master);
+  nextT=ac.currentTime+.15;setInterval(sched,25);
+ }
+ /* ----- música de fundo: gerada nota a nota ----- */
+ const MV=.34,mtof=n=>440*Math.pow(2,(n-69)/12);
+ const PROG=[[38,[62,65,69]],[34,[58,62,65]],[41,[60,65,69]],[36,[60,64,67]]];      // Rém, Sib, Fá, Dó
+ const BPROG=[[38,[62,65,69]],[39,[63,67,70]],[38,[62,65,69]],[33,[61,64,69]]];     // Rém, Mib, Rém, Lá: chefe
+ function mv(f,t,dur,{type='triangle',vol=.06,att=.005,cut=0,slide=0}={}){
+  const o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(f*slide,t+dur);
+  const gn=ac.createGain();gn.gain.setValueAtTime(0,t);gn.gain.linearRampToValueAtTime(vol,t+att);gn.gain.exponentialRampToValueAtTime(.0008,t+dur);
+  let out=o;if(cut){const fl=ac.createBiquadFilter();fl.type='lowpass';fl.frequency.value=cut;o.connect(fl);out=fl}
+  out.connect(gn);gn.connect(mf);o.start(t);o.stop(t+dur+.05);
+ }
+ function mn(t,dur,{vol=.05,f=6000,type='highpass',q=1}={}){
+  const src=ac.createBufferSource(),fl=ac.createBiquadFilter(),gn=ac.createGain();src.buffer=nb;fl.type=type;fl.frequency.value=f;fl.Q.value=q;
+  gn.gain.setValueAtTime(vol,t);gn.gain.exponentialRampToValueAtTime(.0008,t+dur);src.connect(fl);fl.connect(gn);gn.connect(mf);src.start(t,Math.random()*.5);src.stop(t+dur+.02);
+ }
+ function playStep(s,t,sp){
+  const B=mood.boss,I=B?4:mood.int,P=B?BPROG:PROG,[root,ch]=P[s>>4],i=s&15;
+  // camada 1: acorde longo (sempre)
+  if(i===0)for(const n of ch){mv(mtof(n-12),t,sp*16+.6,{type:'sawtooth',vol:.018,att:.9,cut:B?1100:650});mv(mtof(n-12)*1.005,t,sp*16+.6,{type:'sawtooth',vol:.014,att:1.1,cut:600})}
+  // camada 2: vagalumes / arpejo
+  if(I<=1){if((i===0||i===6||i===11)&&Math.random()<.75)mv(mtof(ch[(Math.random()*3)|0]+12),t,1.1,{type:'sine',vol:.05,att:.01})}
+  else if(I===2){if(i%2===0)mv(mtof(ch[(i>>1)%3]+12),t,sp*3,{type:'triangle',vol:.04})}
+  else{const n=ch[i%3]+(i%8>=4?24:12);mv(mtof(n),t,sp*2.2,{type:B?'square':'triangle',vol:i%4===0?.045:.028,cut:B?2400:0})}
+  // camada 3: baixo
+  if(I>=2){const hits=I>=3?[0,6,8,14]:[0,8];if(hits.includes(i))mv(mtof(root),t,sp*3,{type:B||I>=4?'sawtooth':'triangle',vol:.11,cut:B||I>=4?500:0})}
+  // camada 4: percussão
+  if(I>=2&&(I>=3?i%4===0:i%8===0))mv(140,t,.18,{type:'sine',vol:.22,slide:.28});
+  if(I>=3&&i%4===2)mn(t,.05,{vol:.04});
+  if(I>=4&&i%2===1)mn(t,.03,{vol:.02,f:8000});
+  if((B||I>=4)&&(i===4||i===12))mn(t,.14,{vol:.09,f:1800,type:'bandpass',q:.8});
+ }
+ function sched(){
+  if(!ac||ac.state!=='running')return;
+  const sp=60/(mood.boss?112:mood.int>=4?100:92)/4;
+  if(nextT<ac.currentTime-.2)nextT=ac.currentTime+.05;
+  while(nextT<ac.currentTime+.15){if(musicOn&&!muted)playStep(step,nextT,sp);nextT+=sp;step=(step+1)%64}
  }
  const ok=(k,gap)=>{if(!ac||muted||ac.state!=='running')return false;const t=ac.currentTime;if(last[k]!=null&&t-last[k]<gap)return false;last[k]=t;return true};
  function env(t,vol,dur,att){const gn=ac.createGain();gn.gain.setValueAtTime(0,t);gn.gain.linearRampToValueAtTime(vol,t+att);gn.gain.exponentialRampToValueAtTime(.0008,t+dur);gn.connect(master);return gn}
@@ -295,6 +335,9 @@ const SFX=(()=>{
  return{
   init,
   get muted(){return muted},
+  get music(){return musicOn},
+  setMood(m){const was=mood.duck;mood=m;if(mf&&m.duck!==was){mf.frequency.setTargetAtTime(m.duck?650:12000,ac.currentTime,.25);mg.gain.setTargetAtTime(musicOn?(m.duck?MV*.7:MV):0,ac.currentTime,.25)}},
+  toggleMusic(){musicOn=!musicOn;try{localStorage.setItem('lanterna.music',musicOn?'1':'0')}catch(e){}init();if(mg)mg.gain.setTargetAtTime(musicOn?MV:0,ac.currentTime,.1)},
   toggle(){muted=!muted;try{localStorage.setItem('lanterna.mute',muted?'1':'0')}catch(e){}init();if(master)master.gain.setTargetAtTime(muted?0:.55,ac.currentTime,.02);if(!muted)this.ui()},
   ui(){if(ok('ui',.05))tone(700,.06,{type:'triangle',vol:.1})},
   shoot(){if(ok('shoot',.07))tone(R(840,940),.08,{vol:.035,slide:.45})},
@@ -335,8 +378,9 @@ const SFX=(()=>{
 })();
 const SPK_ON='<path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M15 8.5a5 5 0 0 1 0 7M17.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>';
 const SPK_OFF='<path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M16 9l5 6m0-6-5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>';
-function sndUI(){const m=SFX.muted;$('snd').innerHTML=`<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${m?SPK_OFF:SPK_ON}</svg>`;$('snd').setAttribute('aria-label',m?'Ligar som':'Desligar som');$('snd2').textContent=m?'Som: desligado':'Som: ligado'}
+function sndUI(){const m=SFX.muted;$('snd').innerHTML=`<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${m?SPK_OFF:SPK_ON}</svg>`;$('snd').setAttribute('aria-label',m?'Ligar som':'Desligar som');$('snd2').textContent=m?'Som: desligado':'Som: ligado';const mu=SFX.music?'Música: ligada':'Música: desligada';$('mus1').textContent=mu;$('mus2').textContent=mu}
 $('snd').onclick=$('snd2').onclick=()=>{SFX.toggle();sndUI()};
+$('mus1').onclick=$('mus2').onclick=()=>{SFX.toggleMusic();sndUI()};
 sndUI();
 addEventListener('pointerdown',()=>SFX.init(),true);
 
@@ -631,11 +675,16 @@ function update(dt){
  if(st.mode==='play')updGems(dt);
 }
 
-let last=performance.now(),hudAcc=0;
+let last=performance.now(),hudAcc=0,moodAcc=0;
+function mood(){
+ const playing=['play','pause','lvl'].includes(st.mode),w=st.wave;
+ SFX.setMood({int:!playing?0:w<=2?1:w<=5?2:w<=9?3:4,boss:playing&&st.en.some(e=>BOSS.has(e.type)&&!e.dead),duck:st.mode!=='play'&&playing});
+}
 function frame(now){
  const dt=Math.min(.05,(now-last)/1000);last=now;
  if(st.mode==='play'){update(dt);hudAcc+=dt;if(hudAcc>.1){hudAcc=0;hud()}}
  else if(st.mode==='start'){st.t+=dt;st.pl.x+=dt*20;st.pl.y+=dt*8}
+ moodAcc+=dt;if(moodAcc>.25){moodAcc=0;mood()}
  draw();
  if(!$('chars').hidden)drawPreviews(now/1000);
  requestAnimationFrame(frame);
@@ -919,6 +968,7 @@ const KM={KeyW:'u',ArrowUp:'u',KeyS:'d',ArrowDown:'d',KeyA:'l',ArrowLeft:'l',Key
 addEventListener('keydown',e=>{
  if(KM[e.code]){keys[KM[e.code]]=true;e.preventDefault()}
  if(e.code==='KeyM'){SFX.toggle();sndUI()}
+ if(e.code==='KeyN'){SFX.toggleMusic();sndUI()}
  if(e.code==='Escape'||e.code==='KeyP'){st.mode==='play'?pause():st.mode==='pause'&&resume()}
  if(st.mode==='lvl'){const n=+e.key;if(n>=1&&n<=3)choose(n-1);if(e.code==='KeyR')$('reroll').click()}
  if(!$('chars').hidden){if(e.code==='Escape')$('charback').click();return}
