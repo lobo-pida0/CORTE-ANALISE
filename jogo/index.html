@@ -614,12 +614,13 @@ function addEnemy(type,x,y,elite){
  const t=ET[type],w=st.wave-1,m=(1+.22*w+.02*w*w)*(elite?3.2:1);
  const e={type,x,y,r:t.r*(elite?1.35:1),hp:t.hp*m,max:t.hp*m,sp:t.sp*(1+.015*w)*R(.9,1.1),dmg:t.dmg*(1+.08*w)*(elite?1.3:1),xp:t.xp*(elite?5:1),elite:!!elite,
   flash:0,cd:R(1,3),ph:Math.random()*TAU,kx:0,ky:0,orbT:0,st:'walk',tm:R(0,1),phased:false};
- if(type==='tree')e.cd=3;
+ if(type==='tree')e.cd=4;if(type==='boss')e.cd=3.5;
  e.born=st.t;e.hitT=-9;
  for(let i=0;i<3&&st.parts.length<500;i++)st.parts.push({x:x+R(-e.r,e.r),y:y+e.r*.8,vx:R(-30,30),vy:R(-50,-15),t:0,max:R(.35,.55),c:'#5a6a50',s:3});
  st.en.push(e);return e;
 }
 function spawn(dt){
+ if(st.bossAlive){st.spawnAcc=0;return}
  const w=st.wave,cap=Math.min(320,60+w*25);
  st.spawnAcc+=dt*(1.4+w*.7)*(st.arena?.35:1);
  while(st.spawnAcc>=1){st.spawnAcc--;if(st.en.length<cap){const [x,y]=edge();addEnemy(pickType(w),x,y,w>=6&&Math.random()<.03)}}
@@ -637,13 +638,13 @@ function nextWave(){
 }
 function spawnEclipse(){
  const pl=st.pl;st.arena={x:pl.x,y:pl.y,r:560,t:0};st.lasers.length=0;
- const e=addEnemy('eclipse',pl.x,pl.y-320);e.cd=3;e.pat=0;
+ const e=addEnemy('eclipse',pl.x,pl.y-320);e.cd=4;e.pat=0;
  banner('Onda '+st.wave,'O Olho do Eclipse abriu! Esquive dos lasers');SFX.bossIn();
 }
 function laser(x,y,a,o={}){st.lasers.push({x,y,a,len:o.len||2600,w:o.w||28,t:0,warn:o.warn||1,fire:o.fire||.35,spin:o.spin||0,src:o.src||null})}
 function laserPattern(e,pat,f2){
  const pl=st.pl,wn=f2?.75:1;SFX.lwarn();
- if(pat==='cerco'){const n=f2?9:6;for(let i=0;i<n;i++)laser(pl.x+R(-50,50),pl.y+R(-50,50),Math.random()*Math.PI,{warn:wn+i*.12})}
+ if(pat==='cerco'){const n=f2?7:5;for(let i=0;i<n;i++)laser(pl.x+R(-50,50),pl.y+R(-50,50),Math.random()*Math.PI,{warn:wn+i*.12})}
  else if(pat==='grade'){
   const grid=(vert,delay)=>{const gap=88,off=R(-40,40),gi=Math.floor(R(-2,2));
    for(let i=-8;i<=8;i++){if(i===gi||i===gi+1)continue;const c=i*gap+off;vert?laser(pl.x+c,pl.y,Math.PI/2,{w:92,warn:wn+.3+delay}):laser(pl.x,pl.y+c,0,{w:92,warn:wn+.3+delay})}};
@@ -760,11 +761,11 @@ function updEnemies(dt){
    if(e.st==='fuse'){sp=0;e.tm-=dt;if(e.tm<=0){explodeBomb(e);continue}}
    else if(d<70){e.st='fuse';e.tm=.9;SFX.fuse()}}
   if(T==='tree'){
-   if(e.st==='slam'){sp=0;e.tm-=dt;if(e.tm<=0){e.st='walk';e.cd=3.5;const rr=170;
+   if(e.st==='slam'){sp=0;e.tm-=dt;if(e.tm<=0){e.st='walk';e.cd=5;const rr=170;
      if((pl.x-e.x)**2+(pl.y-e.y)**2<(rr+pl.r)**2)hitPlayer(e.dmg*1.2);
      st.booms.push({x:e.x,y:e.y,r:rr,t:0});burst(e.x,e.y,'#a07a4a',30,300,5);st.shake=Math.max(st.shake,12);SFX.slam()}}
    else{e.cd-=dt;if(e.cd<=0){e.alt=!e.alt;
-    if(e.alt){e.cd=3.5;SFX.summon();for(let i=0;i<6;i++){const a=i/6*TAU;addEnemy(i%2?'bat':'mini',e.x+Math.cos(a)*70,e.y+Math.sin(a)*70)}}
+    if(e.alt){e.cd=5;SFX.summon();for(let i=0;i<4;i++){const a=i/4*TAU+.4;addEnemy(i%2?'bat':'mini',e.x+Math.cos(a)*70,e.y+Math.sin(a)*70)}}
     else{e.st='slam';e.tm=1.1;st.rings.push({x:e.x,y:e.y,r:170,t:0,max:1.1,c:'255,92,138',warn:1})}}}}
   if(T==='brute'){e.tm-=dt;
    if(e.st==='wind'){sp=0;if(e.tm<=0){e.st='lunge';e.tm=.28;e.ax=vx;e.ay=vy}}
@@ -777,7 +778,7 @@ function updEnemies(dt){
   if(T==='eclipse'){sp=0;const A=st.arena||{x:e.x,y:e.y};
    const tx=A.x+Math.cos(st.t*.3)*300,ty=A.y+Math.sin(st.t*.3)*300;e.x+=(tx-e.x)*Math.min(1,dt*1.2);e.y+=(ty-e.y)*Math.min(1,dt*1.2);
    const f2=e.hp<e.max*.5;if(f2&&!e.f2){e.f2=true;banner('O Eclipse se enfureceu!','Lasers mais rápidos e em dobro');SFX.bossIn()}
-   e.cd-=dt;if(e.cd<=0){const pat=['cerco','grade','varredura'][e.pat++%3];laserPattern(e,pat,f2);e.cd=pat==='varredura'?(f2?5.2:5.8):(f2?2.6:3.4)}}
+   e.cd-=dt;if(e.cd<=0){const pat=['cerco','grade','varredura'][e.pat++%3];laserPattern(e,pat,f2);e.cd=pat==='varredura'?(f2?6.5:7.5):(f2?3.8:5)}}
   e.x+=(vx*sp+e.kx)*dt;e.y+=(vy*sp+e.ky)*dt;e.kx*=decay;e.ky*=decay;
   if(T!=='ghost')near(e.x,e.y,e.r+24,o=>{if(o===e)return;const ox=e.x-o.x,oy=e.y-o.y,dd=ox*ox+oy*oy,rr=e.r+o.r;
    if(dd<rr*rr&&dd>.01){const q=Math.sqrt(dd),push=(rr-q)*.35,wo=BOSS.has(o.type)?1:BOSS.has(T)?0:.5;e.x+=ox/q*push*(1-wo)*2;e.y+=oy/q*push*(1-wo)*2}});
@@ -786,7 +787,7 @@ function updEnemies(dt){
   if(T==='shaman'){e.cd-=dt;if(e.cd<=0&&d<650){e.cd=3.5;let n=0;
    near(e.x,e.y,160,o=>{if(o===e||BOSS.has(o.type)||o.hp>=o.max)return;o.hp=Math.min(o.max,o.hp+o.max*.3);n++;burst(o.x,o.y,'#7ee08a',3,60,3)});
    st.rings.push({x:e.x,y:e.y,r:160,t:0,max:.6,c:'126,224,138'});if(n&&d<600)SFX.eheal()}}
-  if(T==='boss'){e.cd-=dt;if(e.cd<=0){e.cd=3.2;SFX.ring();for(let i=0;i<16;i++){const a=i/16*TAU+st.t;st.eshots.push({x:e.x,y:e.y,vx:Math.cos(a)*150,vy:Math.sin(a)*150,r:7,dmg:e.dmg*.5,life:4})}}}
+  if(T==='boss'){e.cd-=dt;if(e.cd<=0){e.cd=4.6;SFX.ring();for(let i=0;i<12;i++){const a=i/12*TAU+st.t;st.eshots.push({x:e.x,y:e.y,vx:Math.cos(a)*150,vy:Math.sin(a)*150,r:7,dmg:e.dmg*.5,life:4})}}}
   e.flash-=dt;
   if(d>1500&&!BOSS.has(T)){const [x,y]=edge();e.x=x;e.y=y;e.st='walk'}
  }
@@ -813,7 +814,8 @@ const keys={};let joy={on:false,x:0,y:0,ox:0,oy:0},JR=56;
 function update(dt){
  S=stats();
  const pl=st.pl;
- st.t+=dt;if(!st.arena)st.waveT+=dt;if(st.waveT>=30)nextWave();
+ st.bossAlive=st.en.some(e=>BOSS.has(e.type)&&!e.dead);
+ st.t+=dt;if(!st.arena&&!st.bossAlive)st.waveT+=dt;if(st.waveT>=30)nextWave();
  for(const b of st.buffs)b.t-=dt;
  const before=st.buffs.length;st.buffs=st.buffs.filter(b=>b.t>0);if(st.buffs.length!==before){S=stats();SFX.fade()}
  pl.hp=Math.min(pl.hp,S.maxHp);
