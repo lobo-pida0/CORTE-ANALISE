@@ -11,6 +11,14 @@
 :root{color-scheme:dark;--bg:#0c1f17;--ink:#eef3e2;--dim:#9fb5a3;--acc:#d6f04a;--hot:#ff5c8a;--tmp:#ffa43a;--card:#13301f;--line:#2a5340}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 Rubik,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+#app{position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden;transform-origin:0 0}
+body.rot #cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+body.rot .card{padding:10px;grid-template-columns:40px minmax(0,1fr)}
+body.rot .card .ic{width:40px;height:40px}body.rot .card .ic svg{width:24px;height:24px}
+body.rot .card p{font-size:13px;margin-top:6px}body.rot .card h3{font-size:16px}
+body.rot .box h1{font-size:44px}body.rot .box h2{font-size:28px}
+body.rot .ov{padding:10px 16px}
+body.rot #banner{font-size:32px}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 h1,h2,.px{font-family:"Pixelify Sans",Rubik,sans-serif;font-weight:700;letter-spacing:.5px;line-height:1.05;margin:0}
 button{font:600 16px Rubik,sans-serif;color:#10200f;background:var(--acc);border:0;border-radius:10px;min-height:44px;padding:10px 20px;cursor:pointer}
@@ -138,6 +146,7 @@ button:disabled{opacity:.4;cursor:default}
 </style>
 </head>
 <body>
+<div id="app">
 <canvas id="c" aria-label="Campo de jogo"></canvas>
 
 <div id="hud" hidden>
@@ -250,13 +259,23 @@ button:disabled{opacity:.4;cursor:default}
   </div>
 </div>
 
+</div>
 <script>
 {
 const $=id=>document.getElementById(id);
 const cv=$('c');let g=cv.getContext('2d');const g0=g;
 let W=0,H=0,DPR=1,Z=1;
-function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);Z=Math.max(.62,Math.min(1,Math.min(W,H)/640))}
-addEventListener('resize',resize);resize();
+let rot=false;const app=$('app'),coarse=matchMedia('(pointer:coarse)');
+function resize(){
+ rot=coarse.matches&&innerHeight>innerWidth*1.05;document.body.classList.toggle('rot',rot);
+ if(rot){app.style.width=innerHeight+'px';app.style.height=innerWidth+'px';app.style.transform=`translateX(${innerWidth}px) rotate(90deg)`}
+ else{app.style.width='';app.style.height='';app.style.transform=''}
+ DPR=Math.min(2,window.devicePixelRatio||1);W=rot?innerHeight:innerWidth;H=rot?innerWidth:innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);Z=Math.max(.62,Math.min(1,Math.min(W,H)/640))}
+addEventListener('resize',resize);addEventListener('orientationchange',()=>setTimeout(resize,150));screen.orientation?.addEventListener?.('change',()=>setTimeout(resize,150));resize();
+/* toque convertido para o jogo girado */
+const gp=e=>rot?{x:e.clientY,y:innerWidth-e.clientX}:{x:e.clientX,y:e.clientY};
+/* no celular, tenta tela cheia e travar na horizontal (nem todo navegador permite) */
+async function tryLandscape(){if(!coarse.matches)return;try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen({navigationUI:'hide'})}catch(e){}try{await screen.orientation?.lock?.('landscape')}catch(e){}setTimeout(resize,250)}
 
 const R=(a,b)=>a+Math.random()*(b-a),TAU=Math.PI*2;
 const hash=(i,j)=>{let h=(i*374761393+j*668265263)|0;h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296};
@@ -1488,7 +1507,7 @@ $('refund').onclick=()=>{let back=0;for(const k in meta.up){for(let i=0;i<meta.u
 $('shop1').onclick=()=>openShop('start');$('shop2').onclick=()=>openShop('over');
 $('shopback').onclick=()=>{SFX.ui();coinsUI();show(shopFrom)};
 coinsUI();
-function start(ch){SFX.init();document.activeElement?.blur?.();newRun(ch||meta.char);skbUI();show(null);$('hud').hidden=false;gearKey='';hud();last=performance.now();banner('Onda 1','Sobreviva!');setTimeout(()=>SFX.wave(),60)}
+function start(ch){SFX.init();tryLandscape();document.activeElement?.blur?.();newRun(ch||meta.char);skbUI();show(null);$('hud').hidden=false;gearKey='';hud();last=performance.now();banner('Onda 1','Sobreviva!');setTimeout(()=>SFX.wave(),60)}
 function pause(){if(st.mode!=='play')return;SFX.ui();st.mode='pause';$('build').innerHTML=slots();pstats();lifeUI();show('paused')}
 function resume(){if(st.mode!=='pause')return;SFX.init();SFX.ui();show(null);st.mode=st.pending?'lvl':'play';if(st.pending)openLevel();last=performance.now()}
 function invHTML(){return`<span class="sh">${svg('estilhaco')} ${meta.shards} ${meta.shards===1?'estilhaço':'estilhaços'} de lua</span><span class="lf">${svg('vida')} ${meta.lives} ${meta.lives===1?'vida guardada':'vidas guardadas'}</span>`}
@@ -1568,10 +1587,10 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>{if(KM[e.code])keys[KM[e.code]]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;pause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
-cv.addEventListener('pointerdown',e=>{if(st.mode!=='play'||joy.on)return;JR=Math.max(44,Math.min(72,Math.min(W,H)*.12));joy={on:true,x:0,y:0,kx:0,ky:0,ox:e.clientX,oy:e.clientY,id:e.pointerId};cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointerdown',e=>{if(st.mode!=='play'||joy.on)return;JR=Math.max(44,Math.min(72,Math.min(W,H)*.12));const q=gp(e);joy={on:true,x:0,y:0,kx:0,ky:0,ox:q.x,oy:q.y,id:e.pointerId};cv.setPointerCapture(e.pointerId)});
 cv.addEventListener('pointermove',e=>{if(!joy.on||e.pointerId!==joy.id)return;
- let dx=e.clientX-joy.ox,dy=e.clientY-joy.oy,d=Math.hypot(dx,dy);
- if(d>JR){joy.ox+=dx*(1-JR/d);joy.oy+=dy*(1-JR/d);dx=e.clientX-joy.ox;dy=e.clientY-joy.oy;d=JR}
+ const q=gp(e);let dx=q.x-joy.ox,dy=q.y-joy.oy,d=Math.hypot(dx,dy);
+ if(d>JR){joy.ox+=dx*(1-JR/d);joy.oy+=dy*(1-JR/d);dx=q.x-joy.ox;dy=q.y-joy.oy;d=JR}
  joy.kx=dx;joy.ky=dy;const dz=JR*.18;if(d<dz){joy.x=joy.y=0}else{const m=(d-dz)/(JR-dz)/d;joy.x=dx*m;joy.y=dy*m}});
 const jEnd=e=>{if(e.pointerId===joy.id)joy={on:false,x:0,y:0}};cv.addEventListener('pointerup',jEnd);cv.addEventListener('pointercancel',jEnd);
 
