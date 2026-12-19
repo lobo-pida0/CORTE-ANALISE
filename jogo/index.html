@@ -55,6 +55,7 @@ button:disabled{opacity:.4;cursor:default}
 .keys{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:18px 0;color:var(--dim);font-size:14px}
 .keys span{background:var(--card);border:2px solid var(--line);border-radius:8px;padding:6px 10px}
 .btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.btns.menu{flex-direction:column;align-items:center;gap:12px;margin-top:34px}.btns.menu button{min-width:min(260px,80vw);font-size:18px;min-height:52px}
 #cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:18px}
 @media(max-width:700px){#cards{grid-template-columns:minmax(0,1fr)}}
 .card{all:unset;box-sizing:border-box;cursor:pointer;animation:cardIn .5s cubic-bezier(.2,.8,.3,1.25) backwards;animation-delay:calc(var(--i,0)*90ms);text-align:left;background:var(--card);border:3px solid var(--line);border-radius:14px;padding:16px;display:grid;grid-template-columns:52px minmax(0,1fr);gap:4px 12px;align-content:start;transition:transform .12s,border-color .12s}
@@ -166,13 +167,7 @@ button:disabled{opacity:.4;cursor:default}
 <div class="ov" id="start">
   <div class="box">
     <h1>Lanterna da Mata</h1>
-    <p>A noite não acaba e a mata está cheia de criaturas. Sobreviva às ondas, junte os cristais de luz e, a cada nível, escolha uma entre três bênçãos: <b style="color:var(--acc)">permanentes</b> fortalecem você até o fim; <b style="color:var(--tmp)">temporárias</b> são muito mais fortes, mas duram poucos segundos.</p>
-    <div class="keys"><span>WASD ou setas: andar</span><span>Espaço ou Shift: esquiva</span><span>E: habilidade especial</span><span>Celular: arraste para andar, botão no canto para esquivar</span><span>As armas atacam sozinhas</span><span>1 2 3: escolher</span><span>Esc: pausar</span><span>M: som</span><span>N: música</span></div>
-    <div class="btns"><button id="go">Começar</button><button class="ghost" id="shop1">Loja</button><button class="ghost" id="snd2"></button><button class="ghost" id="mus1"></button><button class="ghost" id="opt1">Opções</button></div>
-    <p><span class="coins" id="coins1"></span></p>
-    <p class="inv" id="inv1"></p>
-    <p style="font-size:13px">Músicas das ondas 6 a 9 e dos chefes: <a href="https://opengameart.org/users/nene" style="color:var(--dim)">nene</a> (OpenGameArt, domínio público CC0). Demais músicas e sons gerados pelo próprio jogo.</p>
-    <p id="best"></p>
+    <div class="btns menu"><button id="go">Jogar</button><button class="ghost" id="opt1">Opções</button><button class="ghost" id="shop1">Loja</button></div>
   </div>
 </div>
 
@@ -187,13 +182,16 @@ button:disabled{opacity:.4;cursor:default}
 
 <div class="ov" id="opts" hidden>
   <div class="box">
-    <h2>Opções de som</h2>
+    <h2>Opções</h2>
     <div id="vols">
       <label for="vAll">Volume geral <output id="oAll"></output><input type="range" id="vAll" min="0" max="100" step="5"></label>
       <label for="vMus">Música <output id="oMus"></output><input type="range" id="vMus" min="0" max="100" step="5"></label>
       <label for="vSfx">Efeitos sonoros <output id="oSfx"></output><input type="range" id="vSfx" min="0" max="100" step="5"></label>
     </div>
-    <p style="font-size:14px">M liga e desliga todo o som. N liga e desliga só a música.</p>
+    <div class="btns"><button class="ghost" id="snd2"></button><button class="ghost" id="mus1"></button></div>
+    <h3 class="px" style="margin:22px 0 8px;font-size:20px">Controles</h3>
+    <div class="keys" style="margin:8px 0"><span>WASD ou setas: andar</span><span>Espaço ou Shift: esquiva</span><span>E: habilidade especial</span><span>Celular: arraste para andar e use os botões do canto</span><span>1 2 3: escolher bênção</span><span>Esc: pausar</span><span>M: som</span><span>N: música</span></div>
+    <p style="font-size:13px">Músicas das ondas 6 a 9 e dos chefes: <a href="https://opengameart.org/users/nene" style="color:var(--dim)">nene</a> (OpenGameArt, domínio público CC0). Demais músicas e sons gerados pelo próprio jogo.</p>
     <div class="btns"><button id="optsBack">Voltar</button></div>
   </div>
 </div>
@@ -1509,7 +1507,7 @@ $('charg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
  meta.coins-=c;meta.chars.push(id);meta.char=id;saveMeta();SFX.buy();renderChars();$('charg').querySelector(`[data-play="${id}"]`)?.focus()});
 $('charback').onclick=()=>{SFX.ui();coinsUI();show(charFrom)};
 $('chars2').onclick=()=>openChars('over');
-function coinsUI(){lifeUI();for(const id of['coins1','coins2','coins3']){const el=$(id);el.innerHTML='';el.append(coinSvg(),` ${meta.coins} sementes de luz`)}}
+function coinsUI(){lifeUI();for(const id of['coins2','coins3']){const el=$(id);el.innerHTML='';el.append(coinSvg(),` ${meta.coins} sementes de luz`)}}
 function renderShop(){
  coinsUI();
  $('shopg').innerHTML=Object.entries(SHOP).map(([k,it])=>{const l=mu(k),max=l>=it.m,c=cost(k,l);
@@ -1531,7 +1529,7 @@ function pause(){if(st.mode!=='play')return;SFX.ui();st.mode='pause';$('build').
 function resume(){if(st.mode!=='pause')return;SFX.init();SFX.ui();show(null);st.mode=st.pending?'lvl':'play';if(st.pending)openLevel();last=performance.now()}
 function invHTML(){return`<span class="sh">${svg('estilhaco')} ${meta.shards} ${meta.shards===1?'estilhaço':'estilhaços'} de lua</span><span class="lf">${svg('vida')} ${meta.lives} ${meta.lives===1?'vida guardada':'vidas guardadas'}</span>`}
 function lifeUI(){
- for(const id of['inv1','inv3'])$(id).innerHTML=invHTML();
+ for(const id of['inv3'])$(id).innerHTML=invHTML();
  for(const id of['life1','life2']){const el=$(id),full=meta.lives>=LIFE_MAX;
   el.innerHTML=`<div class="inv">${invHTML()}</div><p>${full?`Você já tem o máximo de ${LIFE_MAX} vidas guardadas.`:`Troque ${LIFE_COST} estilhaços por uma vida. Estilhaços caem do Olho do Eclipse e às vezes da Árvore Anciã.`}</p>
   <button data-buylife ${meta.shards<LIFE_COST||full?'disabled':''}>${svg('vida')} Comprar vida (${LIFE_COST} ${svg('estilhaco')})</button>`}
@@ -1573,9 +1571,8 @@ function gameOver(){
 }
 $('go').onclick=()=>openChars('start');$('again').onclick=()=>start(st.char);$('resume').onclick=resume;
 $('restart').onclick=()=>start(st.char);
-function lobby(){SFX.ui();newRun(meta.char);st.mode='start';$('hud').hidden=true;$('gear').innerHTML='';gearKey='';coinsUI();if(best.t)$('best').textContent=`Seu recorde: ${fmt(best.t)}, onda ${best.wave}, ${best.kills} abates`;show('start')}
+function lobby(){SFX.ui();newRun(meta.char);st.mode='start';$('hud').hidden=true;$('gear').innerHTML='';gearKey='';coinsUI();show('start')}
 $('lobby1').onclick=$('lobby2').onclick=lobby;$('pause').onclick=pause;
-if(best.t)$('best').textContent=`Seu recorde: ${fmt(best.t)}, onda ${best.wave}, ${best.kills} abates`;
 
 /* ---------- entrada ---------- */
 const DASH_CD=1.8;
