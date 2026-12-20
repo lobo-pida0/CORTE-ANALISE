@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Lanterna da Mata — protótipo 3D</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0a1a17;touch-action:none;user-select:none;-webkit-user-select:none;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#e9f2dc}
+canvas{display:block}
+#top{position:fixed;left:12px;top:10px;right:12px;display:flex;gap:12px;align-items:flex-start;justify-content:space-between;pointer-events:none}
+#info{background:rgba(8,20,14,.72);border:1px solid #2c5a3c;border-radius:10px;padding:8px 12px;font-size:13px;line-height:1.45;max-width:340px}
+#info b{color:#ffe58a;font-size:15px}
+#name{color:#d6f04a}
+#hud{opacity:.8;font-size:12px}
+#chars{display:flex;gap:6px;pointer-events:auto;flex-wrap:wrap;justify-content:flex-end}
+#chars button{background:rgba(8,20,14,.72);border:2px solid #2c5a3c;border-radius:10px;padding:4px 6px;cursor:pointer;line-height:0}
+#chars button.on{border-color:#ffe58a;background:rgba(60,50,20,.8)}
+#stick{position:fixed;display:none;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;border:2px solid rgba(255,255,255,.25);background:rgba(255,255,255,.06);pointer-events:none}
+#stick i{position:absolute;left:35px;top:35px;width:40px;height:40px;border-radius:50%;background:rgba(255,229,138,.55)}
+</style>
+</head>
+<body>
+<div id="top">
+ <div id="info"><b>Protótipo 3D</b> · <span id="name"></span><br>WASD ou setas para andar · 1 a 6 troca o personagem<br>No celular, arraste o dedo na tela<br><span id="hud"></span></div>
+ <div id="chars"></div>
+</div>
+<div id="stick"><i></i></div>
+<script>/*BUNDLE*/</script>
+</body>
+</html>
