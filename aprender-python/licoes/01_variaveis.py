@@ -44,7 +44,7 @@ def caixas_cheias(pecas, pecas_por_caixa):
 def sobra(pecas, pecas_por_caixa):
     """Quantas peças sobram fora das caixas cheias? (dica: %)
     Ex.: sobra(250, 30) -> 10"""
-    raise NotImplementedError
+    return pecas%pecas_por_caixa
 
 
 if __name__ == "__main__":
