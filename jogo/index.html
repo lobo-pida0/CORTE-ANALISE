@@ -386,13 +386,13 @@ const ET={
  arauto:{r:22,hp:420,sp:52,dmg:22,xp:30}
 };
 /* ---------- raridades das armas ---------- */
-const RAR=[{n:'Comum',c:'#b8c0b8',m:1},{n:'Incomum',c:'#7ee08a',m:1.15},{n:'Rara',c:'#5ab8ff',m:1.35},{n:'Épica',c:'#c77dff',m:1.6},{n:'Lendária',c:'#ffd84a',m:2}];
+const RAR=[{n:'Comum',c:'#b8c0b8',m:1},{n:'Incomum',c:'#7ee08a',m:1.15},{n:'Rara',c:'#5ab8ff',m:1.35},{n:'Épica',c:'#c77dff',m:1.6},{n:'Lendária',c:'#ffd84a',m:2},{n:'Lunar',c:'#c8b8ff',m:2.6}];
 const RX={bolt:['+1 faísca','ricocheteia para outro inimigo','também explode ao acertar'],orb:['+1 vagalume','queima os inimigos','segunda órbita girando ao contrário'],
  aura:['raio 15% maior','deixa os inimigos lentos','devolve dano a quem encostar em você'],leaf:['+1 folha','volta duas vezes','se divide em três na volta'],
  chain:['+2 saltos','atordoa os inimigos','chuva de raios em volta'],seed:['explosão 20% maior','explode duas vezes','deixa fogo no chão']};
 const wq=k=>st.rar[k]||0,wm=k=>RAR[wq(k)].m,wcol=(k,d)=>wq(k)?RAR[wq(k)].c:d;
 const rarDesc=(k,q)=>[`+${Math.round((RAR[q].m-1)*100)}% de dano`,...RX[k].slice(0,Math.max(0,q-1))].join(' · ');
-const TIERS={elite:{n:'Baú pequeno',p:[[1,.75],[2,.25]]},boss:{n:'Baú do Rei Lodo',p:[[1,.6],[2,.35],[3,.05]]},tree:{n:'Baú da Árvore Anciã',p:[[2,.5],[3,.4],[4,.1]]},eclipse:{n:'Baú do Olho do Eclipse',p:[[3,.6],[4,.4]]}};
+const TIERS={elite:{n:'Baú pequeno',p:[[1,.75],[2,.25]]},boss:{n:'Baú do Rei Lodo',p:[[1,.6],[2,.35],[3,.05]]},tree:{n:'Baú da Árvore Anciã',p:[[2,.5],[3,.4],[4,.1]]},arauto:{n:'Arauto',p:[[3,.5],[4,.4],[5,.1]]},eclipse:{n:'Baú do Olho do Eclipse',p:[[3,.6],[4,.4]]}};
 const rollTier=t=>{let x=Math.random();for(const [k,pp] of TIERS[t].p){if((x-=pp)<0)return k}return TIERS[t].p[TIERS[t].p.length-1][0]};
 const BOSS=new Set(['boss','tree','eclipse','giant','worm']),BIG=new Set(['eclipse','giant','worm']);
 const CULT=new Set(['acolito','vidente','ritualista','arauto']);
@@ -745,6 +745,7 @@ function kill(e){
   if(e.elite)st.hitstop=Math.max(st.hitstop,.07);
   const sc={slime:'169,71,201',mini:'169,71,201',mother:'122,47,160',spit:'194,62,106',bomb:'216,68,58'}[e.type];
   if(sc){if(st.decals.length>50)st.decals.shift();st.decals.push({x:e.x,y:e.y+e.r*.5,r:e.r*1.3,c:sc,t:0,s:Math.random()*9})}}
+ if(e.type==='arauto')dropLoot(e.x,e.y,'arauto',e.bio);
  if(CULT.has(e.type)){st.moonC=Math.min(99,(st.moonC||0)+(e.type==='arauto'?1.5:.12));if(e.type==='ritualista'&&e.st==='ritual')num(e.x,e.y-30,'Ritual interrompido','#ffd84a',true)}
  const col={acolito:'#8a7ac8',vidente:'#c8b8ff',ritualista:'#9a5ac8',arauto:'#e8d8a0',slime:'#c05ce0',bat:'#7a6aa8',brute:'#b07a4c',spit:'#ff5c8a',boss:'#c05ce0',beetle:'#3f8aa0',bomb:'#d8443a',mother:'#8a3fb0',mini:'#c05ce0',ghost:'#d9ecff',giant:'#bfe3ff',worm:'#e0b050',shaman:'#8aa04a',tree:'#7a5a3a',eclipse:'#c05ce0'}[e.type];
  burst(e.x,e.y,e.elite?'#ffd84a':col,BOSS.has(e.type)?60:e.elite?24:8,BOSS.has(e.type)?260:120);
@@ -799,6 +800,7 @@ function addEnemy(type,x,y,elite){
  if(type==='tree')e.cd=4;if(type==='boss')e.cd=3.5;
  e.born=st.t;e.hitT=-9;
  for(let i=0;i<3&&st.parts.length<500;i++)st.parts.push({x:x+R(-e.r,e.r),y:y+e.r*.8,vx:R(-30,30),vy:R(-50,-15),t:0,max:R(.35,.55),c:'#5a6a50',s:3});
+ if(st.moon&&!CULT.has(type)&&!BOSS.has(type)&&type!=='wseg'){e.lunar=1;e.hp*=1.3;e.max*=1.3;e.sp*=1.12;e.xp*=1.3}
  st.en.push(e);return e;
 }
 function spawn(dt){
@@ -931,6 +933,7 @@ function updSeg(e,dt){
 function startMoonfall(){
  const pl=st.pl;st.moon={t:0,mt:2.5,arT:18};st.moonAt=0;st.flash=.7;st.shake=14;SFX.bossIn();
  banner('Moonfall','Os Cultistas da Lua Partida desceram para deter você');
+ setTimeout(()=>{if(st&&st.moon)banner('O mundo foi tocado pela lua','Inimigos lunares mais fortes e uma raridade nova: Lunar')},4200);
  const L=['acolito','acolito','acolito','vidente','acolito','vidente','acolito','ritualista','acolito','vidente'];
  L.forEach((t,i)=>{const a=i/L.length*TAU,e=addEnemy(t,pl.x+Math.cos(a)*270,pl.y+Math.sin(a)*270);e.descT=st.t+i*.12})}
 function updMoon(dt){
@@ -1247,10 +1250,10 @@ let last=performance.now(),hudAcc=0,moodAcc=0;
 const AMB={leaves:[],flies:[],fog:[]},LEAFC=['#7a9a3a','#a8802a','#c0602a','#4f8a4a','#d6a84a'];
 function ambient(dt){
  const c=st.cam,vw=W/Z/2+60,vh=H/Z/2+60;
- const bio=st.bio||'floresta';if(AMB.bio!==bio){AMB.bio=bio;AMB.leaves.length=0}
+ const bio=st.bio||'floresta',ab=bio+(st.moon?'L':'');if(AMB.bio!==ab){AMB.bio=ab;AMB.leaves.length=0}
  const leaf=any=>bio==='neve'?{x:c.x+R(-vw,vw),y:any?c.y+R(-vh,vh):c.y-vh-10,vx:R(-12,18),vy:R(40,70),a:R(0,6),va:R(-1,1),t:0,p:R(0,6),col:Math.random()<.7?'#eef6ff':'#cfe6ff',s:R(1.5,3)}
   :bio==='deserto'?{x:any?c.x+R(-vw,vw):c.x-vw+5,y:c.y+R(-vh,vh),vx:R(110,190),vy:R(-8,14),a:R(0,6),va:R(-6,6),t:0,p:R(0,6),col:Math.random()<.6?'#d8b878':'#b8945a',s:R(1,2.2)}
-  :{x:c.x+R(-vw,vw),y:any?c.y+R(-vh,vh):c.y-vh-10,vx:R(14,34),vy:R(22,42),a:R(0,6),va:R(-3,3),t:0,p:R(0,6),col:LEAFC[(Math.random()*5)|0],s:R(2.5,4)};
+  :{x:c.x+R(-vw,vw),y:any?c.y+R(-vh,vh):c.y-vh-10,vx:R(14,34),vy:R(22,42),a:R(0,6),va:R(-3,3),t:0,p:R(0,6),col:st.moon&&Math.random()<.6?(Math.random()<.5?'#d8d0ff':'#a898e0'):LEAFC[(Math.random()*5)|0],s:R(2.5,4)};
  while(AMB.leaves.length<(bio==='neve'?90:bio==='deserto'?45:22))AMB.leaves.push(leaf(true));
  for(const l of AMB.leaves){l.t+=dt;l.x+=(l.vx+Math.sin(l.t*1.7+l.p)*20)*dt;l.y+=l.vy*dt;l.a+=l.va*dt;
   if(l.x>c.x+vw||l.x<c.x-vw||l.y>c.y+vh||l.y<c.y-vh-60)Object.assign(l,leaf(false),bio!=='floresta'&&bio!=='vila'||Math.random()<.5?{}:{x:c.x-vw+5,y:c.y+R(-vh,vh)})}
@@ -1495,6 +1498,7 @@ function draw(){
  // chão
  for(let i=Math.floor((cam.x-vw)/C);i<=Math.floor((cam.x+vw)/C);i++)for(let j=Math.floor((cam.y-vh)/C);j<=Math.floor((cam.y+vh)/C);j++){
   const h=hash(i,j),x=i*C+hash(j,i)*C,y=j*C+hash(i+7,j-3)*C,bb=farOut?bioAt(x,y):'floresta';
+  if(st.moon&&h>.95&&h<.968){lunarCrystal(x,y,i,j);continue}
   if(bb!=='floresta'){decor(bb,h,x,y,i,j);continue}
   if(h<.06){g.fillStyle='#143022';g.beginPath();g.ellipse(x,y,40+h*300,22+h*200,0,0,TAU);g.fill()}
   else if(h<.30){const sw=Math.sin(st.t*1.8+x*.013+y*.007)*.28;g.save();g.translate(x,y+6);g.transform(1,0,sw,1,0,0);spr('tuft',0,0,-6,PX);g.restore()}
@@ -1568,7 +1572,7 @@ function draw(){
  // ambiente: vagalumes, folhas e névoa
  if(st.bio!=='neve'&&st.bio!=='deserto')for(const f of AMB.flies){const bl=.5+.5*Math.sin(st.t*2.6+f.p);if(bl<.15)continue;g.fillStyle=`rgba(214,240,74,${.22*bl})`;g.beginPath();g.arc(f.x,f.y,8,0,TAU);g.fill();g.fillStyle=`rgba(244,255,176,${bl})`;g.fillRect(f.x-1.5,f.y-1.5,3,3)}
  for(const l of AMB.leaves){g.save();g.translate(l.x,l.y);g.rotate(l.a);g.scale(1,Math.abs(Math.cos(l.t*3+l.p))*.7+.3);g.fillStyle=l.col;g.fillRect(-l.s,-l.s/2,l.s*2,l.s);g.fillStyle='rgba(0,0,0,.25)';g.fillRect(-l.s,-.5,l.s*2,1);g.restore()}
- for(const f of AMB.fog){const gr2=g.createRadialGradient(f.x,f.y,0,f.x,f.y,f.r);const fc2=st.bio==='neve'?'225,238,255':st.bio==='deserto'?'230,200,150':'190,225,205',fa2=st.bio==='neve'?.12:.07;gr2.addColorStop(0,`rgba(${fc2},${fa2})`);gr2.addColorStop(1,`rgba(${fc2},0)`);g.fillStyle=gr2;g.fillRect(f.x-f.r,f.y-f.r,f.r*2,f.r*2)}
+ for(const f of AMB.fog){const gr2=g.createRadialGradient(f.x,f.y,0,f.x,f.y,f.r);const fc2=st.moon?'210,200,255':st.bio==='neve'?'225,238,255':st.bio==='deserto'?'230,200,150':'190,225,205',fa2=st.bio==='neve'?.12:.07;gr2.addColorStop(0,`rgba(${fc2},${fa2})`);gr2.addColorStop(1,`rgba(${fc2},0)`);g.fillStyle=gr2;g.fillRect(f.x-f.r,f.y-f.r,f.r*2,f.r*2)}
  // vagalumes
  const oc=wcol('orb','#d6f04a');for(const [x,y] of st.orbs){g.globalAlpha=.25;g.fillStyle=oc;g.beginPath();g.arc(x,y,15,0,TAU);g.fill();g.globalAlpha=1;g.fillStyle=oc;g.fillRect(x-6,y-6,12,12);g.fillStyle='#f4ffb0';g.fillRect(x-3,y-3,6,6)}
  // raios
@@ -1587,7 +1591,7 @@ function draw(){
  g.restore();
  // escuridão em volta da lanterna
  const psx=W/2+(pl.x-cam.x)*Z,psy=H/2+(pl.y-cam.y)*Z,gr=g.createRadialGradient(psx,psy,Math.min(W,H)*.22,psx,psy,Math.hypot(W,H)*.58);
- gr.addColorStop(0,'rgba(4,10,8,0)');gr.addColorStop(1,'rgba(4,10,8,.78)');g.fillStyle=gr;g.fillRect(0,0,W,H);
+ const vg=st.moon?'12,8,26':'4,10,8';gr.addColorStop(0,`rgba(${vg},0)`);gr.addColorStop(1,`rgba(${vg},.8)`);g.fillStyle=gr;g.fillRect(0,0,W,H);
  if(st.moon){const a=Math.min(1,st.moon.t/2);g.fillStyle=`rgba(80,60,150,${.13*a})`;g.fillRect(0,0,W,H);
   const mx=W-90,my=Math.max(175,H*.27),mr=Math.min(40,W*.04+14);g.globalAlpha=.75*a;const gr4=g.createRadialGradient(mx,my,mr*.6,mx,my,mr*2.4);gr4.addColorStop(0,'rgba(220,210,255,.35)');gr4.addColorStop(1,'rgba(220,210,255,0)');g.fillStyle=gr4;g.fillRect(mx-mr*2.4,my-mr*2.4,mr*4.8,mr*4.8);
   g.fillStyle='#e8e4f8';g.beginPath();g.arc(mx,my,mr,0,TAU);g.fill();g.fillStyle='#c8c0e0';for(const [cx,cy,cr] of [[-14,-10,9],[16,8,7],[-6,18,5],[10,-20,4]]){g.beginPath();g.arc(mx+cx,my+cy,cr,0,TAU);g.fill()}
@@ -1629,6 +1633,8 @@ function decor(b,h,x,y,i,j){
    g.fillStyle='#2a2018';g.fillRect(x-2,y-38,4,40);g.fillRect(x-7,y,14,3);g.fillStyle='#3a2a1a';g.fillRect(x-6,y-48,12,12);g.fillStyle=`rgba(255,220,120,${fl})`;g.fillRect(x-4,y-46,8,8)}
   else if(h<.37){g.fillStyle='#5a4028';for(let k=0;k<4;k++)g.fillRect(x-30+k*20,y-14,4,16);g.fillStyle='#7a5a38';g.fillRect(x-32,y-11,64,3);g.fillRect(x-32,y-4,64,3)}}
 }
+function lunarCrystal(x,y,i,j){const gl=.5+.5*Math.sin(st.t*2+i*1.7+j);g.fillStyle=`rgba(200,184,255,${.1+.1*gl})`;g.beginPath();g.arc(x,y-8,24,0,TAU);g.fill();
+ for(const [dx,h2,w2] of [[-7,18,6],[0,28,8],[7,14,5]]){g.fillStyle='#8a7ac8';g.beginPath();g.moveTo(x+dx-w2/2,y);g.lineTo(x+dx,y-h2);g.lineTo(x+dx+w2/2,y);g.fill();g.fillStyle='#e8e0ff';g.beginPath();g.moveTo(x+dx-w2/4,y-2);g.lineTo(x+dx,y-h2+3);g.lineTo(x+dx+1,y-2);g.fill()}}
 function drawHouse(H){
  const {x,y,w,d}=H,wh=46,rc=H.h<.4?['#7a3226','#9a4434','#5a2018']:H.h<.75?['#4a5868','#5e6e80','#323e4c']:['#a8883a','#c8a850','#7a6020'],ry=y-24,rb=y+d-wh+6;
  g.fillStyle='rgba(0,0,0,.3)';g.fillRect(x+8,y+d-4,w,12);
@@ -1726,6 +1732,7 @@ function drawEnemy(e){
  if(T==='worm'||T==='wseg'){drawWorm(e);SKIN=null;return}
  if(T==='ghost')g.globalAlpha=e.phased?.18:.85;
  g.fillStyle='rgba(0,0,0,.28)';g.beginPath();g.ellipse(x,y+r*.85,r*.9,r*.3,0,0,TAU);g.fill();
+ if(e.lunar){g.fillStyle=`rgba(200,184,255,${.13+.06*Math.sin(t*4)})`;g.beginPath();g.arc(x,y,r+6,0,TAU);g.fill();if(Math.sin(t*5)>.8){g.fillStyle='#f0ecff';g.fillRect(x+r*.6,y-r,2,6);g.fillRect(x+r*.6-2,y-r+2,6,2)}}
  if(e.elite){g.fillStyle='rgba(255,216,74,.18)';g.beginPath();g.arc(x,y,r+9+Math.sin(t*6)*2,0,TAU);g.fill()}
  const hk=Math.max(0,1-(st.t-(e.hitT??-9))/.14),age=st.t-(e.born??-9);let sx=1+.28*hk,sy=1-.22*hk;
  if(age<.45){const a=age/.45,ov=a<.7?a/.7*1.15:1.15-(a-.7)/.3*.15;sx*=ov;sy*=ov*(1+.25*(1-a))}
@@ -1878,7 +1885,8 @@ function pstats(){$('pstats').textContent=`Crítico ${pct(S.crit)} (dano ×${Str
 /* ---------- itens dos chefes: caem no chão e são pegos ao passar por cima ---------- */
 function lootTargets(q){return[...Object.keys(st.weapons).filter(k=>wq(k)<q),...SLOTS.filter(sl=>(st.arm[sl]??-1)<q).map(sl=>'arm:'+sl)]}
 function dropLoot(x,y,tier,bio){
- const q=Math.min(4,rollTier(tier)+(Math.random()<(BIO[bio]?.lq||0)?1:0)),c=lootTargets(q),k=c.length?c[Math.random()*c.length|0]:null,a=R(0,TAU),d=R(40,70);
+ let q=tier==='arauto'?rollTier(tier):Math.min(4,rollTier(tier)+(Math.random()<(BIO[bio]?.lq||0)?1:0));if(st.moon&&q===4&&Math.random()<(BIG.has(tier)||tier==='eclipse'?.45:.25))q=5;
+ const c=lootTargets(q),k=c.length?c[Math.random()*c.length|0]:null,a=R(0,TAU),d=R(40,70);
  st.gems.push({loot:1,q,k,x,y,sx:x,sy:y,tx:x+Math.cos(a)*d,ty:y+Math.sin(a)*d,t:0,val:0,v:0});
  burst(x,y,RAR[q].c,20,200,3);
 }
