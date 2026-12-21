@@ -35,7 +35,7 @@ def limpar_codigo(codigo):
 def numero_da_op(texto):
     """O texto vem no formato "OP-<número>". Devolva só o número como int.
     Ex.: numero_da_op("OP-5521") -> 5521   (dica: split e int())"""
-    raise NotImplementedError
+    return int(texto.split("-")[1])
 
 
 def formatar_metros(valor):
