@@ -763,7 +763,7 @@ function kill(e){
   for(let i=0;i<3;i++)st.gems.push({x:e.x+R(-30,30),y:e.y+R(-30,30),val:0,heart:1,v:0});
   for(let i=0;i<2;i++)st.gems.push({x:e.x+R(-20,20),y:e.y+R(-20,20),val:0,shard:1,v:0,pull:true});
   dropLoot(e.x,e.y,e.type==='nyxar'?'nyxar':'eclipse',e.bio);
-  st.rerolls+=2;st.bosses++;st.eclipses++;st.shake=18;if(e.type==='nyxar'){st.nyx.on=false;st.nyxK++;st.moonC=0;st.braz=[];st.voids=[];st.rerolls++;for(let i=0;i<3;i++)st.gems.push({x:e.x+R(-40,40),y:e.y+R(-40,40),val:0,shard:1,v:0,pull:true});st.flash=1;
+  st.rerolls+=2;st.bosses++;st.eclipses++;st.shake=18;st.calmT=st.t+10;st.waveT=Math.min(st.waveT,12);for(const o of st.en)if(!o.dead&&!BOSS.has(o.type)&&o.type!=='wseg'&&Math.hypot(o.x-e.x,o.y-e.y)>500){o.dead=true;burst(o.x,o.y,'#d6f04a',4,80,3)}if(e.type==='nyxar'){st.nyx.on=false;st.nyxK++;st.moonC=0;st.braz=[];st.voids=[];st.rerolls++;for(let i=0;i<3;i++)st.gems.push({x:e.x+R(-40,40),y:e.y+R(-40,40),val:0,shard:1,v:0,pull:true});st.flash=1;
    banner('Nyxar foi banido!','Por enquanto... a lanterna ainda brilha. +3 trocas e estilhaços de lua');SFX.reveal(4);
    const free=Object.keys(CURSES).filter(c=>!st.curses.includes(c)),cu=free.length?free[Math.random()*free.length|0]:null;if(cu)st.curses.push(cu);
    setTimeout(()=>{if(!st)return;banner(st.nyxK===1?'A Noite Eterna começou':`Noite ${st.nyxK+1}`,cu?`Maldição: ${CURSES[cu].n}. ${CURSES[cu].d}`:'As ondas não têm fim, e Nyxar voltará mais forte');SFX.bossIn()},3200)}
@@ -806,7 +806,7 @@ function pickType(w){
 }
 function edge(){const a=Math.random()*TAU,d=Math.hypot(W,H)/Z/2+50;return[st.cam.x+Math.cos(a)*d,st.cam.y+Math.sin(a)*d]}
 function addEnemy(type,x,y,elite){
- const t=ET[type],w=st.wave-1,bio=st.bio||'floresta',B=BIO[bio],m=(1+.22*w+.02*w*w)*(elite?3.2:1)*B.hp;
+ const t=ET[type],w=st.wave-1,bio=st.bio||'floresta',B=BIO[bio],m=(BIG.has(type)?1+.15*w+.006*w*w:(1+.22*w+.02*w*w)*(elite?3.2:1))*(BIG.has(type)?Math.sqrt(B.hp):B.hp);
  const e={type,bio,x,y,r:t.r*(elite?1.35:1),hp:t.hp*m,max:t.hp*m,sp:t.sp*(1+.015*w)*R(.9,1.1),dmg:t.dmg*(1+.08*w)*(elite?1.3:1)*B.dmg,xp:t.xp*(elite?5:1)*B.xp,elite:!!elite,
   flash:0,cd:R(1,3),ph:Math.random()*TAU,kx:0,ky:0,orbT:0,st:'walk',tm:R(0,1),phased:false};
  if(type==='tree')e.cd=4;if(type==='boss')e.cd=3.5;
@@ -817,7 +817,7 @@ function addEnemy(type,x,y,elite){
  st.en.push(e);return e;
 }
 function spawn(dt){
- if(st.bossAlive){st.spawnAcc=0;return}
+ if(st.bossAlive||st.t<(st.calmT||0)){st.spawnAcc=0;return}
  const w=st.wave,cap=Math.min(320,60+w*25);
  st.spawnAcc+=dt*(1.4+w*.7)*(st.arena?.35:1)*(1+.15*(st.nyxK||0))*(st.curses.includes('horda')?1.3:1);
  while(st.spawnAcc>=1){st.spawnAcc--;if(st.en.length<cap){const [x,y]=edge();addEnemy(pickType(w),x,y,(w>=6||st.bio!=='floresta')&&Math.random()<.03+BIO[st.bio].el)}}
@@ -874,7 +874,7 @@ function updLasers(dt){
   if(L.t>L.warn+L.fire)continue;
   const c=Math.cos(L.a),s2=Math.sin(L.a),vx=pl.x-L.x,vy=pl.y-L.y,al=vx*c+vy*s2;
   let d;if(L.src)d=al<0?Math.hypot(vx,vy):al>L.len?1e9:Math.abs(vx*s2-vy*c);else d=Math.abs(vx*s2-vy*c);
-  if(d<L.w/2+pl.r*.6){hitPlayer(S.maxHp*.25,true);st.shake=Math.max(st.shake,10)}
+  if(d<L.w/2+pl.r*.6){hitPlayer(S.maxHp*.18,true);st.shake=Math.max(st.shake,10)}
  }
  st.lasers=st.lasers.filter(L=>L.t<L.warn+L.fire+.15);
  const A=st.arena;
@@ -1193,7 +1193,7 @@ function updEnemies(dt){
    const om=e.f2?.45:.3,orr=e.f2?250:300,tx=A.x+Math.cos(st.t*om)*orr,ty=A.y+Math.sin(st.t*om)*orr;e.x+=(tx-e.x)*Math.min(1,dt*1.2);e.y+=(ty-e.y)*Math.min(1,dt*1.2);
    const f2=e.hp<e.max*.5;
    if(f2&&!e.f2){e.f2=true;e.trans=1.6;e.pat=0;st.lasers.length=0;st.eshots.length=0;st.flash=.5;st.shake=Math.max(st.shake,16);burst(e.x,e.y,'#ff3a6a',60,340,5);st.rings.push({x:e.x,y:e.y,r:260,t:0,max:.8,c:'255,58,106'});
-    if(st.arena)st.arena.rt=430;for(let i=0;i<4;i++){const a=i/4*TAU;addEnemy('ghost',e.x+Math.cos(a)*90,e.y+Math.sin(a)*90)}
+    if(st.arena)st.arena.rt=480;for(let i=0;i<4;i++){const a=i/4*TAU;addEnemy('ghost',e.x+Math.cos(a)*90,e.y+Math.sin(a)*90)}
     banner('O Eclipse mudou de forma!','A arena encolheu e os lasers ficaram mais cruéis');SFX.bossIn()}
    if(e.trans>0){e.trans-=dt;e.cd=Math.max(e.cd,1.2)}
    e.cd-=dt;if(e.cd<=0){const L=f2?['cerco','estrela','grade','varredura']:['cerco','grade','varredura'],pat=L[e.pat++%L.length];laserPattern(e,pat,f2);e.cd=pat==='varredura'||pat==='estrela'?(f2?6.5:7.5):(f2?3.8:5)}}
