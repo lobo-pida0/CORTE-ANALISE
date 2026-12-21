@@ -778,8 +778,12 @@ function montarFilaSequenciamentoCostura(chaveGrupo) {
             .sort(compararPrioridadeCostura)
         : [];
     let filaCompleta = [...emAndamento, ...aguardando].map(completarOPComAtraso);
-    if (chaveGrupo === 'ENFESTO') filaCompleta = filaCompleta.map(completarEnfestoComSincronizacao);
-    return chaveGrupo === 'ENFESTO' ? aplicarOrdemManualEnfesto(filaCompleta) : filaCompleta;
+    if (chaveGrupo !== 'ENFESTO') return filaCompleta;
+    // Enfesto: ordem automática pelos DIAS ATRASO (o mais atrasado primeiro; sem atraso "—" no fim).
+    // Empate fica na ordem de prioridade de antes (sort é estável). As setas (ordem manual) continuam valendo por cima.
+    const atraso = op => (op.diasAtraso === null || op.diasAtraso === undefined || op.diasAtraso === '') ? -Infinity : Number(op.diasAtraso);
+    filaCompleta = filaCompleta.sort((x, y) => atraso(y) - atraso(x)).map(completarEnfestoComSincronizacao);
+    return aplicarOrdemManualEnfesto(filaCompleta);
 }
 
 

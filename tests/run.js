@@ -474,6 +474,18 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
       if (bakA) localStorage.setItem('atrasoPorOP', bakA); else localStorage.removeItem('atrasoPorOP');
       return [mapa, semAnalise, comAnalise];
     }), [{ '211-7101': 30, '611-7102': -4 }, { '7101': 5, '7102': null }, { '7101': 30, '7102': null }]);
+    igual('Sequência do ENFESTO em ordem de DIAS ATRASO (maior primeiro, "—" no fim)', await p.evaluate(() => {
+      const bak = localStorage.getItem('porOPCosturaDetalhado'), bakA = localStorage.getItem('atrasoPorOP'), bakO = localStorage.getItem('ordemManualEnfesto');
+      const op = (n, local) => ({ op: n, ciclo: '211', local, ref: '', descRef: 'X', cor: '', diasLocal: 1, tipoProduto: '', prioridade: 1, qtd: 1, minutosCostura: null, dataFinalizacao: null });
+      localStorage.setItem('porOPCosturaDetalhado', JSON.stringify([op('8001', 'PNP ENFESTO'), op('8002', 'PNP ENFESTO'), op('8003', 'PNP ENFESTO'), op('8004', 'PNP ENFESTO')]));
+      localStorage.removeItem('ordemManualEnfesto');
+      guardarAtrasoPorOP({ '211-8001': 3, '211-8002': 25, '211-8004': -2 }, new Date().toISOString());
+      const fila = montarFilaSequenciamentoCostura('ENFESTO').map(o => o.op);
+      if (bak) localStorage.setItem('porOPCosturaDetalhado', bak); else localStorage.removeItem('porOPCosturaDetalhado');
+      if (bakA) localStorage.setItem('atrasoPorOP', bakA); else localStorage.removeItem('atrasoPorOP');
+      if (bakO) localStorage.setItem('ordemManualEnfesto', bakO);
+      return fila;
+    }), ['8002', '8001', '8004', '8003']);
     igual('papel "sequencia" baixa as OPs publicadas (tempo do enfesto) e os dias de atraso por OP; admin segue o fluxo local', await p.evaluate(async () => {
       const velho = supabaseClient, velhaS = sessaoAdminAtual, velhoP = papelUsuarioAtual, velhasOPs = bancoDadosOPs, bakA = localStorage.getItem('atrasoPorOP'); let buscou = 0;
       supabaseClient = { from: t => ({ select: () => ({ range: () => { buscou++; return Promise.resolve({ data: buscou > 1 ? [] : [{ id: '211-7201', ciclo: '211', descricao: 'X', qtd: 3, etapa: 6, local_excel: 'PNP ENFESTO', min_enfesto: 12.5, dias_atraso: 2 }], error: null }); }, eq: () => ({ maybeSingle: () => Promise.resolve({ data: { mapa: { '211-7201': 9 }, gerado_em: '2999-01-01T00:00:00Z' }, error: null }) }) }) }) };
