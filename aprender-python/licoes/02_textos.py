@@ -29,7 +29,7 @@ def limpar_codigo(codigo):
     """Códigos chegam da planilha com espaços e letras minúsculas.
     Tire os espaços das pontas e deixe em maiúsculas.
     Ex.: limpar_codigo("  ref-0042 ") -> "REF-0042" """
-    raise NotImplementedError
+    return codigo.strip().lower()
 
 
 def numero_da_op(texto):
