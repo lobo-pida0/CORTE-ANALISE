@@ -32,8 +32,7 @@ def metros_de_tecido(camadas, comprimento_risco):
     """Cada camada gasta 'comprimento_risco' metros.
     Devolva o total de metros, arredondado para 2 casas (use round(valor, 2)).
     Ex.: metros_de_tecido(40, 2.35) -> 94.0"""
-    return
-    round(camadas*comprimento_risco,2)
+    return round(camadas*comprimento_risco,2)
 
 
 def caixas_cheias(pecas, pecas_por_caixa):
