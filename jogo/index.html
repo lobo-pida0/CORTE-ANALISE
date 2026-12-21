@@ -704,17 +704,17 @@ function kill(e){
   for(let i=0;i<24;i++)gem(e.x+R(-70,70),e.y+R(-70,70),Math.ceil(e.xp/24));
   for(let i=0;i<3;i++)st.gems.push({x:e.x+R(-30,30),y:e.y+R(-30,30),val:0,heart:1,v:0});
   for(let i=0;i<2;i++)st.gems.push({x:e.x+R(-20,20),y:e.y+R(-20,20),val:0,shard:1,v:0,pull:true});
-  st.gems.push({x:e.x,y:e.y+30,val:0,chest:1,tier:'eclipse',v:0,wait:1.6,pull:true});
+  dropLoot(e.x,e.y,'eclipse');
   st.rerolls+=2;st.bosses++;st.eclipses++;st.shake=18;banner('O Eclipse se fechou!','+2 trocas e +100 sementes no fim da partida');
  }else if(BOSS.has(e.type)){
   for(let i=0;i<14;i++)gem(e.x+R(-40,40),e.y+R(-40,40),Math.ceil(e.xp/14));
   st.gems.push({x:e.x,y:e.y,val:0,heart:1,v:0});st.rerolls++;st.bosses++;st.shake=14;
-  st.gems.push({x:e.x,y:e.y+30,val:0,chest:1,tier:e.type,v:0,wait:1.6,pull:true});
+  dropLoot(e.x,e.y,e.type);
   const sh=e.type==='tree'&&Math.random()<.3;if(sh)st.gems.push({x:e.x,y:e.y-20,val:0,shard:1,v:0,pull:true});
   banner('Chefe derrotado!',sh?'+1 troca e um Estilhaço de lua!':'+1 troca de opções');
  }else{
   gem(e.x,e.y,e.xp);
-  if(e.elite&&Math.random()<.1)st.gems.push({x:e.x,y:e.y,val:0,chest:1,tier:'elite',v:0});
+  if(e.elite&&Math.random()<.1)dropLoot(e.x,e.y,'elite');
   if(Math.random()<(e.elite?.35:1/160))st.gems.push({x:e.x+8,y:e.y,val:0,heart:1,v:0});
   if(e.type==='mother')for(let i=0;i<3;i++){const a=i/3*TAU+R(0,1);addEnemy('mini',e.x+Math.cos(a)*14,e.y+Math.sin(a)*14).kx=Math.cos(a)*160}
  }
@@ -857,7 +857,7 @@ function useSkill(){
  if(id==='guardia'){const dmg=(40+L*6)*S.dmg;st.flash=Math.max(st.flash,.55);st.shake=Math.max(st.shake,10);st.eshots.length=0;st.skFx={k:'flash',t:0};
   for(const e of st.en){if(e.dead||!onScreen(e))continue;hurt(e,dmg,true);knock(e,pl.x,pl.y,BOSS.has(e.type)?300:420);if(!BOSS.has(e.type))e.stunT=st.t+1}}
  else if(id==='raposa'){st.skAct=5;pl.dashCd=0;burst(pl.x,pl.y,'#9fe3c0',24,240,3)}
- else if(id==='vaga'){st.swarm=[];for(let i=0;i<12;i++){const a=i/12*TAU;st.swarm.push({x:pl.x+Math.cos(a)*30,y:pl.y+Math.sin(a)*30,vx:Math.cos(a)*200,vy:Math.sin(a)*200,cd:0,tg:null,rt:0})}st.skAct=8;for(const m of st.gems)if(!m.chest||m.tier==='elite')m.pull=true}
+ else if(id==='vaga'){st.swarm=[];for(let i=0;i<12;i++){const a=i/12*TAU;st.swarm.push({x:pl.x+Math.cos(a)*30,y:pl.y+Math.sin(a)*30,vx:Math.cos(a)*200,vy:Math.sin(a)*200,cd:0,tg:null,rt:0})}st.skAct=8;for(const m of st.gems)if(!m.chest&&!m.loot)m.pull=true}
  else if(id==='druida'){const r=320;st.roots={x:pl.x,y:pl.y,r,t:3,acc:0,dmg:(8+L*1.5)*S.dmg};pl.hp=Math.min(S.maxHp,pl.hp+S.maxHp*.2);num(pl.x,pl.y-26,S.maxHp*.2,'#7ee08a');
   for(const e of st.en){if(e.dead||(e.x-pl.x)**2+(e.y-pl.y)**2>r*r)continue;if(BOSS.has(e.type))e.slowT=st.t+3;else e.rootT=st.t+3}st.shake=Math.max(st.shake,6)}
  else if(id==='feiticeira'){st.storm={t:6,acc:0,dmg:(25+L*4)*S.dmg}}
@@ -993,10 +993,11 @@ function updGems(dt){
  const pl=st.pl;
  for(const m of st.gems){
   if(m.wait>0){m.wait-=dt;continue}
+  if(m.loot){m.t+=dt;if(m.t<.7){const k=m.t/.7;m.x=m.sx+(m.tx-m.sx)*k;m.y=m.sy+(m.ty-m.sy)*k}else if(Math.hypot(pl.x-m.x,pl.y-m.y)<pl.r+16){m.dead=true;takeLoot(m)}continue}
   const dx=pl.x-m.x,dy=pl.y-m.y,d=Math.hypot(dx,dy)||1;
   if(m.pull||d<S.magnet){m.pull=true;m.v+=1100*dt;const v=Math.min(d,m.v*dt);m.x+=dx/d*v;m.y+=dy/d*v}
   if(d<pl.r+8){m.dead=true;
-   if(m.chest){st.chestQ.push(m.tier)}
+   if(m.chest){takeLoot({q:rollTier(m.tier),k:null,x:m.x,y:m.y})}
    else if(m.shard){meta.shards++;st.shardsGot++;saveMeta();SFX.coin();num(pl.x,pl.y-30,'+1 Estilhaço','#bfe3ff',true)}
    else if(m.heart){SFX.heart();const h=S.maxHp*.3;pl.hp=Math.min(S.maxHp,pl.hp+h);num(pl.x,pl.y-24,h,'#7ee08a')}
    else{st.xp+=m.val*S.xp;SFX.gem();burst(m.x,m.y,m.val>=10?'#ff8fd0':m.val>=3?'#8fd8ff':'#d6f04a',2,70,2)}}
@@ -1254,6 +1255,7 @@ function draw(){
  for(const m of st.gems){
   const bob=Math.sin(st.t*4+m.x*.1)*1.5;
   if(m.heart){spr('heart',0,m.x,m.y+bob,PX);continue}
+  if(m.loot){drawLoot(m);continue}
   if(m.chest){const tc=TIERS[m.tier]?RAR[TIERS[m.tier].p[TIERS[m.tier].p.length-1][0]].c:'#ffd84a',p=.6+.4*Math.sin(st.t*5);g.globalAlpha=.3*p;g.fillStyle=tc;g.beginPath();g.arc(m.x,m.y,26,0,TAU);g.fill();g.globalAlpha=1;spr('chest',0,m.x,m.y+bob,PX*(m.tier==='elite'?1:1.4));continue}
   if(m.shard){const p=.6+.4*Math.sin(st.t*6);g.fillStyle=`rgba(191,227,255,${.25*p})`;g.beginPath();g.arc(m.x,m.y,20,0,TAU);g.fill();spr('shard',0,m.x,m.y+bob,PX);continue}
   const sp2=Math.abs(Math.cos(st.t*3+m.x*.05))*.65+.35;g.save();g.translate(m.x,0);g.scale(sp2,1);g.translate(-m.x,0);spr(m.val>=10?'gem3':m.val>=3?'gem2':'gem1',0,m.x,m.y+bob,m.val>=10?PX:1.6);g.restore();
@@ -1497,6 +1499,43 @@ $('reroll').addEventListener('click',()=>{if(st.rerolls>0){SFX.reroll();st.rerol
 
 /* ---------- estados ---------- */
 function pstats(){$('pstats').textContent=`Crítico ${pct(S.crit)} (dano ×${String(S.critMul).replace('.',',')}) · Chance de errar ${pct(S.miss)} · ${SETS[CLS[st.char]].n}: ${S.set}/3 peças${S.set>=2?' (bônus ativo)':''}`}
+/* ---------- itens dos chefes: caem no chão e são pegos ao passar por cima ---------- */
+function lootTargets(q){return[...Object.keys(st.weapons).filter(k=>wq(k)<q),...SLOTS.filter(sl=>(st.arm[sl]??-1)<q).map(sl=>'arm:'+sl)]}
+function dropLoot(x,y,tier){
+ const q=rollTier(tier),c=lootTargets(q),k=c.length?c[Math.random()*c.length|0]:null,a=R(0,TAU),d=R(40,70);
+ st.gems.push({loot:1,q,k,x,y,sx:x,sy:y,tx:x+Math.cos(a)*d,ty:y+Math.sin(a)*d,t:0,val:0,v:0});
+ burst(x,y,RAR[q].c,20,200,3);
+}
+function lootInfo(k){if(!k)return{n:'Sementes de luz',ic:'seed'};if(k.startsWith('arm:')){const sl=k.slice(4);return{n:SETS[CLS[st.char]].p[sl],ic:'arm_'+sl}}return{n:WP[k].n,ic:k}}
+function takeLoot(m){
+ const q=m.q,pl=st.pl;let k=m.k;
+ if(k&&!lootTargets(q).includes(k)){const c=lootTargets(q);k=c.length?c[Math.random()*c.length|0]:null}
+ SFX.reveal(q);burst(pl.x,pl.y,RAR[q].c,30,280,3);st.lvFx={t:0};
+ if(!k){const b=40*q;meta.coins+=b;saveMeta();pl.hp=S.maxHp;banner(`${RAR[q].n}!`,`Seu equipamento já é dessa raridade ou melhor: +${b} sementes de luz e vida cheia`);gearKey='';hud();return}
+ const inf=lootInfo(k);
+ if(k.startsWith('arm:')){const sl=k.slice(4),cls=CLS[st.char],SET=SETS[cls],before=SLOTS.filter(x=>(st.arm[x]??-1)>=0).length,hp0=S.maxHp;
+  st.arm[sl]=q;S=stats();pl.hp+=Math.max(0,S.maxHp-hp0);const n=SLOTS.filter(x=>(st.arm[x]??-1)>=0).length;
+  banner(`${inf.n} ${RAR[q].n}!`,n>before&&n>=2?`${SET.n}: ${n} peças · ${n>=3?SET.s3:SET.s2}`:pieceDesc(cls,sl,q));
+ }else{st.rar[k]=q;S=stats();banner(`${inf.n} ${RAR[q].n}!`,rarDesc(k,q))}
+ SFX.buy();num(pl.x,pl.y-34,RAR[q].n,RAR[q].c,true);gearKey='';hud();
+}
+const LIC={};
+function lootIcon(ic,c){const key=ic+c;let im=LIC[key];if(!im){im=LIC[key]=new Image();im.src='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="48" height="48" fill="${c}" color="${c}">${IC[ic].replaceAll('currentColor',c)}</svg>`)}return im}
+function drawLoot(m){
+ const c=RAR[m.q].c,inf=lootInfo(m.k),t=st.t,land=Math.min(1,m.t/.7),hop=Math.sin(land*Math.PI)*46,bob=land<1?0:Math.sin(t*3+m.x*.1)*3,y=m.y-hop+bob-14,p=.6+.4*Math.sin(t*5);
+ // feixe de luz da raridade
+ const bh=60+m.q*22,gr=g.createLinearGradient(0,m.y-bh,0,m.y);gr.addColorStop(0,c+'00');gr.addColorStop(1,c+'88');
+ g.globalAlpha=(.55+.3*p)*land;g.fillStyle=gr;g.fillRect(m.x-11,m.y-bh,22,bh);g.fillRect(m.x-4,m.y-bh,8,bh);g.globalAlpha=1;
+ // brilho no chão
+ g.globalAlpha=.35*p;g.fillStyle=c;g.beginPath();g.ellipse(m.x,m.y+2,22,9,0,0,TAU);g.fill();g.globalAlpha=1;
+ // círculo com o ícone
+ g.save();g.translate(m.x,y);g.rotate(Math.sin(t*2+m.x)*.08);
+ g.fillStyle='#0b1a12';g.strokeStyle=c;g.lineWidth=3;g.beginPath();g.arc(0,0,15,0,TAU);g.fill();g.stroke();
+ const im=lootIcon(inf.ic,c);if(im.complete&&im.naturalWidth)g.drawImage(im,-10,-10,20,20);
+ if(m.q>=3){g.globalAlpha=.5+.5*Math.sin(t*7);g.fillStyle='#fff';g.fillRect(9,-15,2,6);g.fillRect(7,-13,6,2);g.globalAlpha=1}
+ g.restore();
+ if(land>=1){g.font='700 11px Rubik,sans-serif';g.textAlign='center';g.lineWidth=3;g.strokeStyle='#08140e';g.strokeText(inf.n,m.x,y-22);g.fillStyle=c;g.fillText(inf.n,m.x,y-22)}
+}
 let chestQ=0,chestOpen=false;
 function openChest(tier){
  st.mode='chest';chestOpen=true;const q=chestQ=rollTier(tier);SFX.init();
