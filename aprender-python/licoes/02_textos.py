@@ -22,7 +22,7 @@
 def etiqueta(op, produto, qtd):
     """Monte o texto: "OP <op> | <PRODUTO EM MAIÚSCULAS> | <qtd> pçs"
     Ex.: etiqueta(1234, "bermuda", 80) -> "OP 1234 | BERMUDA | 80 pçs" """
-    raise NotImplementedError
+    return f"OP{1234}: produto.upper():{80} pçs"
 
 
 def limpar_codigo(codigo):
