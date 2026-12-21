@@ -729,6 +729,20 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
     const h = htmlSeloDataDado('POR_OP', hoje, 0, true, 'LUIS'), v = htmlSeloDataDado('POR_OP', velho, 0, true), sem = htmlSeloDataDado('POR_OP', '', 0, true);
     return [/selo-data-velho/.test(h), /hoje/.test(h), /LUIS/.test(h), /selo-data-velho/.test(v), /há 5 dias/.test(v), /sem data/.test(sem)];
   }), [false, true, true, true, true, true]);
+  igual('Sequência: OPs marcadas continuam marcadas quando a tabela é redesenhada (recarga a cada 3 min)', await p.evaluate(() => {
+    const bak = localStorage.getItem('porOPCosturaDetalhado'), grupoBak = $('seqCostGrupo').value;
+    const base = { local: 'PNP COST INF CALCA', ref: '', descRef: 'CALCA TESTE', cor: '', tempoPecaCostura: 1, diasLocal: 1, tipoProduto: '', prioridade: 99, minutosCostura: 10, minutosAcabamento: 0, dataFinalizacao: null };
+    localStorage.setItem('porOPCosturaDetalhado', JSON.stringify([{ ...base, op: '9401', ciclo: '211', qtd: 10 }, { ...base, op: '9402', ciclo: '211', qtd: 20 }, { ...base, op: '9403', ciclo: '211', qtd: 30 }]));
+    abrirAba(null, 'aba-seq-costura'); $('seqCostGrupo').value = 'CALCA'; renderizarSequenciamentoCostura();
+    const cs = [...document.querySelectorAll('#seqCostListaOPs .check-imprimir-seq')]; if (cs.length < 2) return 'sem OPs na Sequência: ' + cs.length;
+    cs[1].checked = true; const id = cs[1].dataset.id;
+    renderizarSequenciamentoCostura(); renderizarSequenciamentoCostura();
+    const depois = [...document.querySelectorAll('#seqCostListaOPs .check-imprimir-seq:checked')].map(c => c.dataset.id);
+    document.querySelectorAll('#seqCostListaOPs .check-imprimir-seq').forEach(c => c.checked = false); renderizarSequenciamentoCostura();
+    const limpo = document.querySelectorAll('#seqCostListaOPs .check-imprimir-seq:checked').length;
+    if (bak) localStorage.setItem('porOPCosturaDetalhado', bak); else localStorage.removeItem('porOPCosturaDetalhado'); $('seqCostGrupo').value = grupoBak; renderizarSequenciamentoCostura();
+    return [depois.length === 1 && depois[0] === id, limpo];
+  }), [true, 0]);
   igual('Sequência mostra de quando é o POR_OP (carimbo gravado na importação)', await p.evaluate(() => {
     const bakE = localStorage.getItem('porOPCosturaEm');
     localStorage.setItem('porOPCosturaEm', JSON.stringify({ em: new Date(Date.now() - 3 * 86400000).toISOString(), por: 'ADMIN' }));

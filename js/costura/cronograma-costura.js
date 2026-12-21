@@ -195,6 +195,9 @@ function renderizarSequenciamentoCostura() {
         return;
     }
 
+    // As marcações ficam só na tela; a tabela é redesenhada sozinha (recarga da nuvem a cada 3 min,
+    // mudança de pessoas etc.), então guarda as OPs marcadas antes e marca de novo depois.
+    const marcadasAntes = new Set([...document.querySelectorAll('#seqCostListaOPs .check-imprimir-seq:checked')].map(c => c.dataset.id));
     $('seqCostListaOPs').innerHTML = filaComResultado.map((op, indice) => {
         const tempoTexto = op.tempoCostura === null
             ? `<span style="color:var(--cor-alerta);" title="Essa linha não trouxe Minutos Costura na planilha importada">sem tempo</span>`
@@ -246,7 +249,7 @@ function renderizarSequenciamentoCostura() {
         // Sem previsão (Enfesto/Etiquetação, ou OP sem tempo) → nunca "começa hoje"; ficava apagada. Aqui não apaga.
         const semTempoNoGrupo = grupo === 'ENFESTO' || grupo === 'ETIQUETACAO' || !op.dataInicioProducao;   // sem previsão (OP sem tempo) também não apaga
         return separador + `<tr data-seq-chave="${chaveLinha}" style="${(comecaHoje || semTempoNoGrupo) ? '' : 'opacity:0.6;'}">
-            <td><input type="checkbox" class="check-imprimir-seq" data-id="${chaveLinha}"></td>
+            <td><input type="checkbox" class="check-imprimir-seq" data-id="${chaveLinha}"${marcadasAntes.has(chaveLinha) ? ' checked' : ''}></td>
             <td>${setasHtml}<strong>${op.op}</strong></td>
             <td><span style="color:${situacaoCor}; font-weight:700; font-size:11px;">${op.situacaoCostura}</span></td>
             <td>${op.prioridade ?? '—'}</td>
