@@ -25,7 +25,7 @@ def total_pecas(camadas, pecas_por_camada):
     """Um enfesto tem 'camadas' de tecido e cada camada rende
     'pecas_por_camada' peças. Devolva o total de peças.
     Ex.: total_pecas(40, 6) -> 240"""
-    raise NotImplementedError
+    raise camadas * peças_por_camada
 
 
 def metros_de_tecido(camadas, comprimento_risco):
