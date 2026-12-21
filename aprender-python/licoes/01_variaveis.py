@@ -38,7 +38,7 @@ def metros_de_tecido(camadas, comprimento_risco):
 def caixas_cheias(pecas, pecas_por_caixa):
     """Quantas caixas ficam COMPLETAMENTE cheias? (dica: //)
     Ex.: caixas_cheias(250, 30) -> 8"""
-    raise NotImplementedError
+    return pecas//pecas_por_caixa
 
 
 def sobra(pecas, pecas_por_caixa):
