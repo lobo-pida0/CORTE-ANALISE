@@ -160,7 +160,7 @@ button:disabled{opacity:.4;cursor:default}
   <div id="xp"><i></i><b id="xpt">Nível 1</b></div>
   <div id="row">
     <div id="hp"><s></s><i></i><b id="hpt">100/100</b></div>
-    <div id="info"><span><em>Onda</em><b id="wv">1</b></span><span><em>Tempo</em><b id="tm">0:00</b></span><span><em>Abates</em><b id="kl">0</b></span><span id="sealw" hidden title="Selo de Lampros"><em>Selo</em><i id="seal"><u></u></i><b id="sealt"></b></span><span id="missw" hidden><em>Erro</em><b id="ms"></b></span><span><em>Vidas</em><b id="lvs">0</b></span></div>
+    <div id="info"><span id="nightw" hidden><em>Noite</em><b id="nt">1</b></span><span><em>Onda</em><b id="wv">1</b></span><span><em>Tempo</em><b id="tm">0:00</b></span><span><em>Abates</em><b id="kl">0</b></span><span id="sealw" hidden title="Selo de Lampros"><em>Selo</em><i id="seal"><u></u></i><b id="sealt"></b></span><span id="missw" hidden><em>Erro</em><b id="ms"></b></span><span><em>Vidas</em><b id="lvs">0</b></span></div>
     <button id="snd" aria-label="Som"></button><button id="pause" aria-label="Pausar">II</button>
   </div>
   <div id="buffs"></div>
@@ -396,6 +396,12 @@ const rarDesc=(k,q)=>[`+${Math.round((RAR[q].m-1)*100)}% de dano`,...RX[k].slice
 const TIERS={elite:{n:'Baú pequeno',p:[[1,.75],[2,.25]]},boss:{n:'Baú do Rei Lodo',p:[[1,.6],[2,.35],[3,.05]]},tree:{n:'Baú da Árvore Anciã',p:[[2,.5],[3,.4],[4,.1]]},arauto:{n:'Arauto',p:[[3,.5],[4,.4],[5,.1]]},nyxar:{n:'Nyxar',p:[[4,.45],[5,.55]]},eclipse:{n:'Baú do Olho do Eclipse',p:[[3,.6],[4,.4]]}};
 const rollTier=t=>{let x=Math.random();for(const [k,pp] of TIERS[t].p){if((x-=pp)<0)return k}return TIERS[t].p[TIERS[t].p.length-1][0]};
 const BOSS=new Set(['boss','tree','eclipse','giant','worm','nyxar']),BIG=new Set(['eclipse','giant','worm','nyxar']);
+const CURSES={
+ sangue:{n:'Lua de Sangue',d:'Os inimigos andam 15% mais rápido'},
+ estrelas:{n:'Chuva de Estrelas',d:'Caem o dobro de pedaços da lua'},
+ nevoa:{n:'Névoa Densa',d:'A luz da lanterna alcança menos'},
+ horda:{n:'Horda sem Fim',d:'Nascem 30% mais inimigos'},
+ vazio:{n:'Eco da Penumbra',d:'Os cultistas chegam com escudo'}};
 const CULT=new Set(['acolito','vidente','ritualista','arauto']);
 const BIGN={nyxar:'Nyxar, o Devorador de Luz',eclipse:'Olho do Eclipse',giant:'Gigante de Gelo',worm:'Centopeia das Dunas'};
 /* ---------- regiões do mapa: floresta no centro, vila a leste, neve ao norte, deserto ao sul ---------- */
@@ -682,7 +688,7 @@ function newRun(ch='guardia'){
  st={mode:'play',t:0,wave:1,waveT:0,lvl:1,xp:0,need:need(1),kills:0,rerolls:2+mu('trocas'),pending:0,revives:mu('renascer'),bosses:0,
   pl:{x:0,y:0,hp:100,r:14,iframe:0,fx:1,fy:0,face:1,walk:0,vx:0,vy:0,dash:0,dashCd:-1,dashI:0,dashX:1,dashY:0,ghostT:0,dustT:0,tilt:0,back:false},
   char:ch,weapons:{[CH[ch].w]:1},passives:{},buffs:[],wt:{},
-  en:[],shots:[],eshots:[],gems:[],parts:[],nums:[],bolts:[],booms:[],orbs:[],rings:[],ghosts:[],deaths:[],decals:[],hitstop:0,slow:0,hsCd:0,flash:0,bossFx:null,lasers:[],icicles:[],cones:[],arena:null,rar:{},arm:{},shield:0,shieldT:0,crits:[],critT:0,skCd:6,skAct:0,winds:[],swarm:[],roots:null,storm:null,mines:[],skFx:null,fires:[],chestQ:[],eclipses:0,missLvl:null,missShown:0,moon:null,moonC:0,moonAt:0,meteors:[],nyx:null,nyxK:0,braz:[],voids:[],bio:'floresta',bioSeen:{floresta:1},livesUsed:0,shardsGot:0,cam:{x:0,y:0},
+  en:[],shots:[],eshots:[],gems:[],parts:[],nums:[],bolts:[],booms:[],orbs:[],rings:[],ghosts:[],deaths:[],decals:[],hitstop:0,slow:0,hsCd:0,flash:0,bossFx:null,lasers:[],icicles:[],cones:[],arena:null,rar:{},arm:{},shield:0,shieldT:0,crits:[],critT:0,skCd:6,skAct:0,winds:[],swarm:[],roots:null,storm:null,mines:[],skFx:null,fires:[],chestQ:[],eclipses:0,missLvl:null,missShown:0,moon:null,moonC:0,moonAt:0,meteors:[],nyx:null,nyxK:0,braz:[],voids:[],curses:[],bio:'floresta',bioSeen:{floresta:1},livesUsed:0,shardsGot:0,cam:{x:0,y:0},
   spawnAcc:0,horde:false,orbA:0,stealB:15,shake:0,auraR:0,choices:[]};
  S=stats();st.pl.hp=S.maxHp;
 }
@@ -758,7 +764,9 @@ function kill(e){
   for(let i=0;i<2;i++)st.gems.push({x:e.x+R(-20,20),y:e.y+R(-20,20),val:0,shard:1,v:0,pull:true});
   dropLoot(e.x,e.y,e.type==='nyxar'?'nyxar':'eclipse',e.bio);
   st.rerolls+=2;st.bosses++;st.eclipses++;st.shake=18;if(e.type==='nyxar'){st.nyx.on=false;st.nyxK++;st.moonC=0;st.braz=[];st.voids=[];st.rerolls++;for(let i=0;i<3;i++)st.gems.push({x:e.x+R(-40,40),y:e.y+R(-40,40),val:0,shard:1,v:0,pull:true});st.flash=1;
-   banner('Nyxar foi banido!','Por enquanto... a lanterna ainda brilha. +3 trocas e estilhaços de lua');SFX.reveal(4)}
+   banner('Nyxar foi banido!','Por enquanto... a lanterna ainda brilha. +3 trocas e estilhaços de lua');SFX.reveal(4);
+   const free=Object.keys(CURSES).filter(c=>!st.curses.includes(c)),cu=free.length?free[Math.random()*free.length|0]:null;if(cu)st.curses.push(cu);
+   setTimeout(()=>{if(!st)return;banner(st.nyxK===1?'A Noite Eterna começou':`Noite ${st.nyxK+1}`,cu?`Maldição: ${CURSES[cu].n}. ${CURSES[cu].d}`:'As ondas não têm fim, e Nyxar voltará mais forte');SFX.bossIn()},3200)}
   else banner({eclipse:'O Eclipse se fechou!',giant:'O Gigante de Gelo caiu!',worm:'A Centopeia foi derrotada!'}[e.type],'+2 trocas e +100 sementes no fim da partida');
   if(st.wave>=40&&!st.moon&&!st.moonAt)st.moonAt=st.t+5.5;
   if(e.type!=='nyxar'){const n=st.eclipses;setTimeout(()=>{if(!st||st.eclipses!==n)return;n===1?banner('O selo de Lampros rachou','Cada guardião caído afrouxa a prisão de Nyxar na Penumbra'):n===2?banner('O selo está por um fio','Algo desperta na Penumbra. A lua parece mais perto...'):banner('O selo treme','Nyxar sente a sua força')},2600)}
@@ -804,13 +812,14 @@ function addEnemy(type,x,y,elite){
  if(type==='tree')e.cd=4;if(type==='boss')e.cd=3.5;
  e.born=st.t;e.hitT=-9;
  for(let i=0;i<3&&st.parts.length<500;i++)st.parts.push({x:x+R(-e.r,e.r),y:y+e.r*.8,vx:R(-30,30),vy:R(-50,-15),t:0,max:R(.35,.55),c:'#5a6a50',s:3});
+ if(st.nyxK){const k=st.nyxK;e.hp*=1+.35*k;e.max*=1+.35*k;e.dmg*=1+.15*k;if(st.curses.includes('sangue'))e.sp*=1.15;if(CULT.has(type)&&st.curses.includes('vazio'))e.shield=e.max*.3}
  if(st.moon&&!CULT.has(type)&&!BOSS.has(type)&&type!=='wseg'){e.lunar=1;e.hp*=1.3;e.max*=1.3;e.sp*=1.12;e.xp*=1.3}
  st.en.push(e);return e;
 }
 function spawn(dt){
  if(st.bossAlive){st.spawnAcc=0;return}
  const w=st.wave,cap=Math.min(320,60+w*25);
- st.spawnAcc+=dt*(1.4+w*.7)*(st.arena?.35:1);
+ st.spawnAcc+=dt*(1.4+w*.7)*(st.arena?.35:1)*(1+.15*(st.nyxK||0))*(st.curses.includes('horda')?1.3:1);
  while(st.spawnAcc>=1){st.spawnAcc--;if(st.en.length<cap){const [x,y]=edge();addEnemy(pickType(w),x,y,(w>=6||st.bio!=='floresta')&&Math.random()<.03+BIO[st.bio].el)}}
  if(!st.horde&&st.waveT>15){st.horde=true;const n=12+w*3,type=w>=2&&Math.random()<.5?'bat':'slime',d=Math.hypot(W,H)/Z/2+30;
   for(let i=0;i<n;i++){const a=i/n*TAU;addEnemy(type,st.cam.x+Math.cos(a)*d,st.cam.y+Math.sin(a)*d)}
@@ -941,7 +950,7 @@ function spawnNyxar(){
  for(const o of st.en)if(!o.dead){o.dead=true;burst(o.x,o.y,'#2a1450',6,120,3)}
  st.braz=[0,1,2,3].map(i=>{const a=Math.PI/4+i*Math.PI/2;return{x:A.x+Math.cos(a)*340,y:A.y+Math.sin(a)*340,lit:false,prog:0}});
  st.nyx={on:true,dark:.35,lampros:0,lamT:0};
- const e=addEnemy('nyxar',pl.x,pl.y-260);const k=1+.5*st.nyxK;e.hp*=k;e.max*=k;e.cd=3;e.pat=0;e.ph2=1;e.st='walk';
+ const e=addEnemy('nyxar',pl.x,pl.y-260);const k=1+.15*st.nyxK;e.hp*=k;e.max*=k;e.cd=3;e.pat=0;e.ph2=1;e.st='walk';
  st.flash=1;st.shake=20;SFX.bossIn();banner('O selo se partiu!','Nyxar, o Devorador de Luz, escapou da Penumbra');
  setTimeout(()=>{if(st&&st.nyx&&st.nyx.on)banner('Acenda os braseiros de Lampros','No escuro, Nyxar quase não sente seus golpes. Pare perto de um braseiro para acendê-lo')},3200);
 }
@@ -987,7 +996,7 @@ function updMoon(dt){
  if(!(st.nyx&&st.nyx.on))st.moonC=Math.min(100,(st.moonC||0)+dt*.07);
  if(!(st.nyx&&st.nyx.on)&&!st.bossAlive&&sealCrack()>=100){spawnNyxar();return}
  if(st.nyx&&st.nyx.on){updNyxWorld(dt);return}
- M.mt-=dt;if(M.mt<=0){M.mt=R(1.8,3);const n=Math.random()<.3?3:1;for(let i=0;i<n;i++){const on=i===0&&Math.random()<.6,a=Math.random()*TAU,r=on?0:R(60,320);st.meteors.push({x:pl.x+Math.cos(a)*r+(on?pl.vx*.5:0),y:pl.y+Math.sin(a)*r+(on?pl.vy*.5:0),t:-i*.25,warn:1.3,r:70})}}
+ M.mt-=dt;if(M.mt<=0){M.mt=R(1.8,3)*(st.curses.includes('estrelas')?.5:1);const n=Math.random()<.3?3:1;for(let i=0;i<n;i++){const on=i===0&&Math.random()<.6,a=Math.random()*TAU,r=on?0:R(60,320);st.meteors.push({x:pl.x+Math.cos(a)*r+(on?pl.vx*.5:0),y:pl.y+Math.sin(a)*r+(on?pl.vy*.5:0),t:-i*.25,warn:1.3,r:70})}}
  for(const m of st.meteors){m.t+=dt;if(m.t>=m.warn&&!m.hit){m.hit=1;st.shake=Math.max(st.shake,8);SFX.boom();burst(m.x,m.y,'#d8d0ff',22,280,4);st.booms.push({x:m.x,y:m.y,r:m.r,t:0});
   if(Math.hypot(pl.x-m.x,pl.y-m.y)<m.r+pl.r*.6)hitPlayer(S.maxHp*.15,true);near(m.x,m.y,m.r+20,o=>{if(!CULT.has(o.type)&&!BOSS.has(o.type))hurt(o,60,true)})}}
  st.meteors=st.meteors.filter(m=>m.t<m.warn+1.4);
@@ -1639,7 +1648,7 @@ function draw(){
   g.restore()}g.globalAlpha=1;
  g.restore();
  // escuridão em volta da lanterna
- const psx=W/2+(pl.x-cam.x)*Z,psy=H/2+(pl.y-cam.y)*Z,gr=g.createRadialGradient(psx,psy,Math.min(W,H)*.22,psx,psy,Math.hypot(W,H)*.58);
+ const psx=W/2+(pl.x-cam.x)*Z,psy=H/2+(pl.y-cam.y)*Z,gr=g.createRadialGradient(psx,psy,Math.min(W,H)*(st.curses.includes('nevoa')?.12:.22),psx,psy,Math.hypot(W,H)*.58);
  const vg=st.moon?'12,8,26':'4,10,8';gr.addColorStop(0,`rgba(${vg},0)`);gr.addColorStop(1,`rgba(${vg},.8)`);g.fillStyle=gr;g.fillRect(0,0,W,H);
  if(st.nyx&&st.nyx.on){const N=st.nyx;if(!darkC)darkC=document.createElement('canvas');if(darkC.width!==W||darkC.height!==H){darkC.width=W;darkC.height=H}const dx=darkC.getContext('2d');
   dx.globalCompositeOperation='source-over';dx.clearRect(0,0,W,H);dx.fillStyle=`rgba(3,0,9,${N.dark})`;dx.fillRect(0,0,W,H);dx.globalCompositeOperation='destination-out';
@@ -1896,7 +1905,7 @@ function hud(){
  const mb=missBase();if(mb>st.missShown){const first=!st.missShown;st.missShown=mb;setTimeout(()=>banner(first?'A névoa chegou':'A névoa engrossou',`Seus ataques têm ${String(mb).replace('.',',')}% de chance de errar`+(first?'':' (a cada 10 níveis, +0,5%)')),first?2600:200)}
  $('missw').hidden=!S.miss;$('ms').textContent=pct(S.miss);
  $('lvs').textContent=meta.lives;
- $('wv').textContent=st.wave;if(st.wave>=15){const sv=Math.round(100-sealCrack()),sw=$('sealw');sw.hidden=false;$('seal').firstElementChild.style.width=sv+'%';$('seal').style.setProperty('--ck',(1-sv/100).toFixed(2));$('sealt').textContent=sv+'%';if(st.sealV!=null&&st.sealV-sv>=5){sw.classList.remove('hit');void sw.offsetWidth;sw.classList.add('hit')}st.sealV=sv}else $('sealw').hidden=true;$('tm').textContent=fmt(st.t);$('kl').textContent=st.kills;
+ $('wv').textContent=st.wave;$('nightw').hidden=!st.nyxK;if(st.nyxK)$('nt').textContent=st.nyxK+1;if(st.wave>=15){const sv=Math.round(100-sealCrack()),sw=$('sealw');sw.hidden=false;$('seal').firstElementChild.style.width=sv+'%';$('seal').style.setProperty('--ck',(1-sv/100).toFixed(2));$('sealt').textContent=sv+'%';if(st.sealV!=null&&st.sealV-sv>=5){sw.classList.remove('hit');void sw.offsetWidth;sw.classList.add('hit')}st.sealV=sv}else $('sealw').hidden=true;$('tm').textContent=fmt(st.t);$('kl').textContent=st.kills;
  $('buffs').innerHTML=st.buffs.map(b=>`<span class="chip">${svg(b.id)}${BF[b.id].n} ${Math.ceil(b.t)}s</span>`).join('');
  const k=JSON.stringify([st.weapons,st.passives,st.rar,st.arm]);
  if(k!==gearKey){gearKey=k;$('gear').innerHTML=slots()}
@@ -1953,11 +1962,11 @@ $('cards').addEventListener('click',e=>{const b=e.target.closest('.card');if(b)c
 $('reroll').addEventListener('click',()=>{if(st.rerolls>0){SFX.reroll();st.rerolls--;rollChoices();renderLevel()}});
 
 /* ---------- estados ---------- */
-function pstats(){$('pstats').textContent=`Crítico ${pct(S.crit)} (dano ×${String(S.critMul).replace('.',',')}) · Chance de errar ${pct(S.miss)} · ${SETS[CLS[st.char]].n}: ${S.set}/3 peças${S.set>=2?' (bônus ativo)':''}`}
+function pstats(){$('pstats').textContent=`Crítico ${pct(S.crit)} (dano ×${String(S.critMul).replace('.',',')}) · Chance de errar ${pct(S.miss)} · ${SETS[CLS[st.char]].n}: ${S.set}/3 peças${S.set>=2?' (bônus ativo)':''}`+(st.curses.length?` · Maldições: ${st.curses.map(c=>CURSES[c].n).join(', ')}`:'')}
 /* ---------- itens dos chefes: caem no chão e são pegos ao passar por cima ---------- */
 function lootTargets(q){return[...Object.keys(st.weapons).filter(k=>wq(k)<q),...SLOTS.filter(sl=>(st.arm[sl]??-1)<q).map(sl=>'arm:'+sl)]}
 function dropLoot(x,y,tier,bio){
- let q=tier==='arauto'?rollTier(tier):Math.min(4,rollTier(tier)+(Math.random()<(BIO[bio]?.lq||0)?1:0));if(st.moon&&q===4&&Math.random()<(BIG.has(tier)||tier==='eclipse'?.45:.25))q=5;
+ let q=tier==='nyxar'&&st.nyxK>=1?5:tier==='arauto'?rollTier(tier):Math.min(4,rollTier(tier)+(Math.random()<(BIO[bio]?.lq||0)?1:0));if(st.moon&&q===4&&Math.random()<(BIG.has(tier)||tier==='eclipse'?.45:.25))q=5;
  const c=lootTargets(q),k=c.length?c[Math.random()*c.length|0]:null,a=R(0,TAU),d=R(40,70);
  st.gems.push({loot:1,q,k,x,y,sx:x,sy:y,tx:x+Math.cos(a)*d,ty:y+Math.sin(a)*d,t:0,val:0,v:0});
  burst(x,y,RAR[q].c,20,200,3);
@@ -2111,13 +2120,14 @@ $('deadbtns').addEventListener('click',e=>{const b=e.target.closest('[data-d]');
  if(d==='end'){SFX.ui();gameOver()}else useLife()});
 function gameOver(){
  st.mode='over';SFX.over();$('hud').hidden=true;$('gear').innerHTML='';
- const earned=Math.floor((st.kills*.2+(st.wave-1)*6+st.bosses*25+st.eclipses*100+st.t/60*4)*(1+.1*mu('ganancia')));
+ const earned=Math.floor((st.kills*.2+(st.wave-1)*6+st.bosses*25+st.eclipses*100+st.nyxK*400+st.t/60*4)*(1+.1*mu('ganancia')));
  meta.coins+=earned;saveMeta();
  $('earn').innerHTML='';$('earn').append(coinSvg(),` +${earned} sementes de luz (total ${meta.coins})`);
  if(st.shardsGot){const sp=document.createElement('div');sp.style.color='#bfe3ff';sp.textContent=`+${st.shardsGot} ${st.shardsGot===1?'estilhaço':'estilhaços'} de lua nesta partida`;$('earn').append(sp)}
  if(earned)setTimeout(()=>SFX.coin(),900);
  const r={wave:st.wave,t:st.t,lvl:st.lvl,kills:st.kills};
  let rec=false;if(!best.t||r.t>best.t){best=r;rec=true;try{localStorage.setItem('lanterna.best',JSON.stringify(best))}catch(e){}}
+ if(st.nyxK){const sp=document.createElement('div');sp.style.color='#c8b8ff';sp.textContent=`Nyxar banido ${st.nyxK} ${st.nyxK===1?'vez':'vezes'} · chegou à Noite ${st.nyxK+1}`;$('earn').append(sp);if(st.nyxK>(meta.nyxBest||0)){meta.nyxBest=st.nyxK;saveMeta()}}
  $('ost').innerHTML=[['Onda',r.wave],['Tempo',fmt(r.t)],['Nível',r.lvl],['Abates',r.kills]].map(([a,b])=>`<div><b>${b}</b><span>${a}</span></div>`).join('');
  $('obest').textContent=rec?'Novo recorde!':`Recorde: ${fmt(best.t)} na onda ${best.wave}`;
  show('over');
@@ -2166,10 +2176,10 @@ const jEnd=e=>{if(e.pointerId===joy.id)joy={on:false,x:0,y:0}};cv.addEventListen
 
 /* ---------- guardar a partida se a página recarregar ---------- */
 const hot=window.claude?.hot;
-hot?.snapshot?.(()=>st&&['play','pause','lvl'].includes(st.mode)?{run:{t:st.t,wave:st.wave,waveT:st.waveT,lvl:st.lvl,xp:st.xp,kills:st.kills,rerolls:st.rerolls,pending:st.pending,hp:st.pl.hp,char:st.char,revives:st.revives,bosses:st.bosses,eclipses:st.eclipses,missLvl:st.missLvl,missShown:st.missShown,livesUsed:st.livesUsed,shardsGot:st.shardsGot,rar:st.rar,skCd:st.skCd,arm:st.arm,weapons:st.weapons,passives:st.passives,buffs:st.buffs,moon:!!st.moon,moonC:st.moonC||0}}:{});
+hot?.snapshot?.(()=>st&&['play','pause','lvl'].includes(st.mode)?{run:{t:st.t,wave:st.wave,waveT:st.waveT,lvl:st.lvl,xp:st.xp,kills:st.kills,rerolls:st.rerolls,pending:st.pending,hp:st.pl.hp,char:st.char,revives:st.revives,bosses:st.bosses,eclipses:st.eclipses,missLvl:st.missLvl,missShown:st.missShown,livesUsed:st.livesUsed,shardsGot:st.shardsGot,rar:st.rar,skCd:st.skCd,arm:st.arm,weapons:st.weapons,passives:st.passives,buffs:st.buffs,moon:!!st.moon,moonC:st.moonC||0,nyxK:st.nyxK||0,curses:st.curses||[]}}:{});
 function boot(d){
  newRun();st.mode='start';
- if(d&&d.run){const r=d.run;newRun(r.char);Object.assign(st,{t:r.t,wave:r.wave,waveT:r.waveT,lvl:r.lvl,xp:r.xp,kills:r.kills,rerolls:r.rerolls,pending:r.pending,weapons:r.weapons,passives:r.passives,buffs:r.buffs||[],revives:r.revives||0,bosses:r.bosses||0,eclipses:r.eclipses||0,missLvl:r.missLvl??(r.wave>=10?r.lvl:null),missShown:r.missShown||0,livesUsed:r.livesUsed||0,shardsGot:r.shardsGot||0,rar:r.rar||{},skCd:r.skCd??6,arm:r.arm||{},moon:r.moon?{t:3,mt:2,arT:15}:null,moonC:r.moonC||0});skbUI();
+ if(d&&d.run){const r=d.run;newRun(r.char);Object.assign(st,{t:r.t,wave:r.wave,waveT:r.waveT,lvl:r.lvl,xp:r.xp,kills:r.kills,rerolls:r.rerolls,pending:r.pending,weapons:r.weapons,passives:r.passives,buffs:r.buffs||[],revives:r.revives||0,bosses:r.bosses||0,eclipses:r.eclipses||0,missLvl:r.missLvl??(r.wave>=10?r.lvl:null),missShown:r.missShown||0,livesUsed:r.livesUsed||0,shardsGot:r.shardsGot||0,rar:r.rar||{},skCd:r.skCd??6,arm:r.arm||{},moon:r.moon?{t:3,mt:2,arT:15}:null,moonC:r.moonC||0,nyxK:r.nyxK||0,curses:r.curses||[]});skbUI();
   st.need=need(st.lvl);st.pl.hp=r.hp;S=stats();st.mode='pause';$('hud').hidden=false;hud();$('build').innerHTML=slots();pstats();show('paused')}
  requestAnimationFrame(frame);
 }
