@@ -35,6 +35,12 @@ button:disabled{opacity:.4;cursor:default}
 #hp s{position:absolute;inset:0 auto 0 0;background:#fff;opacity:.6;width:100%;transition:width .5s ease .35s}
 #hp b{position:absolute;inset:0;text-align:center;font:700 12px/14px Rubik;color:#fff}
 #info{display:flex;gap:14px;font:500 15px "Pixelify Sans",Rubik;color:var(--ink);text-shadow:0 1px 0 #000}
+#sealw{display:flex;align-items:center}
+#seal{display:inline-block;position:relative;width:74px;height:10px;margin-right:6px;background:#160a22;border:2px solid #5a3a7a;border-radius:6px;overflow:hidden}
+#seal u{position:absolute;inset:0 auto 0 0;width:100%;background:linear-gradient(90deg,#7a5ab0,#d8d0ff);transition:width .6s}
+#seal::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(115deg,transparent 0 13px,#160a22 13px 15px);opacity:var(--ck,0)}
+#sealw.hit{animation:sealHit .7s}
+@keyframes sealHit{0%,100%{transform:none}20%{transform:translateX(-3px) scale(1.12)}40%{transform:translateX(3px)}60%{transform:translateX(-2px)}80%{transform:translateX(1px)}}
 #info span em{font-style:normal;color:var(--dim);font-size:13px;margin-right:4px}
 #snd{margin-left:auto}
 #snd svg{width:20px;height:20px;display:block}
@@ -154,7 +160,7 @@ button:disabled{opacity:.4;cursor:default}
   <div id="xp"><i></i><b id="xpt">Nível 1</b></div>
   <div id="row">
     <div id="hp"><s></s><i></i><b id="hpt">100/100</b></div>
-    <div id="info"><span><em>Onda</em><b id="wv">1</b></span><span><em>Tempo</em><b id="tm">0:00</b></span><span><em>Abates</em><b id="kl">0</b></span><span id="missw" hidden><em>Erro</em><b id="ms"></b></span><span><em>Vidas</em><b id="lvs">0</b></span></div>
+    <div id="info"><span><em>Onda</em><b id="wv">1</b></span><span><em>Tempo</em><b id="tm">0:00</b></span><span><em>Abates</em><b id="kl">0</b></span><span id="sealw" hidden title="Selo de Lampros"><em>Selo</em><i id="seal"><u></u></i><b id="sealt"></b></span><span id="missw" hidden><em>Erro</em><b id="ms"></b></span><span><em>Vidas</em><b id="lvs">0</b></span></div>
     <button id="snd" aria-label="Som"></button><button id="pause" aria-label="Pausar">II</button>
   </div>
   <div id="buffs"></div>
@@ -399,6 +405,9 @@ function bioAt(x,y){const d=Math.hypot(x,y),a=Math.atan2(y,x);if(d<REG_R+70*Math
  const b=a+.09*Math.sin(d/170),Q=Math.PI/4;return b>-Q&&b<Q?'vila':b<=-Q&&b>=-3*Q?'neve':b>=Q&&b<=3*Q?'deserto':'floresta'}
 const bioOpen=b=>!st||st.wave>=BIO[b].open;
 const lockedAt=(x,y)=>{const b=bioAt(x,y);return b!=='floresta'&&!bioOpen(b)};
+/* o selo de Lampros: racha com cada guardião caído e com o poder do jogador */
+function sealCrack(){const sum=o=>Object.values(o).reduce((a,b)=>a+(b>=0?b+1:0),0),P=st.lvl+3*sum(st.rar)+3*sum(st.arm);
+ return Math.min(99,st.eclipses*30+Math.min(25,P*.25)+Math.min(10,st.wave*.2))}
 const BNAME={boss:{floresta:'O Rei Lodo chegou!',vila:'O Rei Lodo do Celeiro chegou!',neve:'O Rei Gélido chegou!',deserto:'O Rei das Dunas chegou!'},
  tree:{floresta:'A Árvore Anciã despertou!',vila:'O Carvalho da Praça despertou!',neve:'A Árvore Anciã Congelada despertou!',deserto:'A Árvore Anciã Ressecada despertou!'}};
 /* casas da vila: uma por célula de uma grade, sorteada de forma fixa */
@@ -739,6 +748,7 @@ function kill(e){
   for(let i=0;i<2;i++)st.gems.push({x:e.x+R(-20,20),y:e.y+R(-20,20),val:0,shard:1,v:0,pull:true});
   dropLoot(e.x,e.y,'eclipse',e.bio);
   st.rerolls+=2;st.bosses++;st.eclipses++;st.shake=18;banner({eclipse:'O Eclipse se fechou!',giant:'O Gigante de Gelo caiu!',worm:'A Centopeia foi derrotada!'}[e.type],'+2 trocas e +100 sementes no fim da partida');
+  {const n=st.eclipses;setTimeout(()=>{if(!st||st.eclipses!==n)return;n===1?banner('O selo de Lampros rachou','Cada guardião caído afrouxa a prisão de Nyxar na Penumbra'):n===2?banner('O selo está por um fio','Algo desperta na Penumbra. A lua parece mais perto...'):banner('O selo treme','Nyxar sente a sua força')},2600)}
  }else if(BOSS.has(e.type)){
   for(let i=0;i<14;i++)gem(e.x+R(-40,40),e.y+R(-40,40),Math.ceil(e.xp/14));
   st.gems.push({x:e.x,y:e.y,val:0,heart:1,v:0});st.rerolls++;st.bosses++;st.shake=14;
@@ -798,24 +808,25 @@ function nextWave(){
  else if(st.wave%10===0){const [x,y]=edge();addEnemy('tree',x,y);banner('Onda '+st.wave,BNAME.tree[st.bio]);SFX.bossIn()}
  else if(st.wave%5===0&&st.wave%10){const [x,y]=edge();addEnemy('boss',x,y);banner('Onda '+st.wave,BNAME.boss[st.bio]);SFX.bossIn()}
  else{banner('Onda '+st.wave,NEWE[st.wave]?'Novo inimigo: '+NEWE[st.wave]:'');SFX.wave()}
+ if(st.wave===15)setTimeout(()=>{if(st&&st.wave===15)banner('Uma lenda da mata','Lampros prendeu Nyxar na Penumbra com esta lanterna. Guardiões ainda vigiam o selo.')},2500);
  for(const b of REGS)if(BIO[b].open===st.wave)setTimeout(()=>{if(!st||st.wave<BIO[b].open)return;banner(`Os espinhos do ${BIO[b].dir} se abriram!`,`${BIO[b].n}: ${BIO[b].sub}`);SFX.reveal(2)},2500);
 }
 function spawnGiant(){
  const pl=st.pl;st.arena={x:pl.x,y:pl.y,r:580,t:0,k:'gelo'};st.lasers.length=0;
  const e=addEnemy('giant',pl.x,pl.y-300);e.cd=3;e.pat=0;e.z=0;
- banner('Onda '+st.wave,'O Gigante de Gelo despertou! Fuja dos pisões, das estalactites e do sopro');SFX.bossIn();
+ banner('Guardião do selo · Onda '+st.wave,'O Gigante de Gelo despertou! Fuja dos pisões, das estalactites e do sopro');SFX.bossIn();
 }
 function spawnWorm(){
  const pl=st.pl;st.arena={x:pl.x,y:pl.y,r:600,t:0,k:'areia'};st.lasers.length=0;
  const x=pl.x,y=pl.y-360,e=addEnemy('worm',x,y);e.st='under';e.tm=2;e.phased=true;e.trail=[];e.segs=[];e.z=0;e.ang=Math.PI/2;
  for(let i=0;i<14;i++){const g2=addEnemy('wseg',x,y);g2.par=e;g2.i=i;g2.phased=true;g2.r=ET.wseg.r*(1-i/14*.4);g2.hp=g2.max=1e12;e.segs.push(g2)}
  st.en.splice(st.en.indexOf(e),1);st.en.push(e);
- banner('Onda '+st.wave,'A Centopeia das Dunas está sob a areia! Saia do círculo antes que ela surja');SFX.bossIn();
+ banner('Guardião do selo · Onda '+st.wave,'A Centopeia das Dunas está sob a areia! Saia do círculo antes que ela surja');SFX.bossIn();
 }
 function spawnEclipse(){
  const pl=st.pl;st.arena={x:pl.x,y:pl.y,r:560,t:0,k:'eclipse'};st.lasers.length=0;
  const e=addEnemy('eclipse',pl.x,pl.y-320);e.cd=4;e.pat=0;
- banner('Onda '+st.wave,'O Olho do Eclipse abriu! Esquive dos lasers');SFX.bossIn();
+ banner('Guardião do selo · Onda '+st.wave,'O Olho do Eclipse abriu! Esquive dos lasers');SFX.bossIn();
 }
 function laser(x,y,a,o={}){st.lasers.push({x,y,a,len:o.len||2600,w:o.w||28,t:0,warn:o.warn||1,fire:o.fire||.35,spin:o.spin||0,src:o.src||null})}
 function laserPattern(e,pat,f2){
@@ -1734,7 +1745,7 @@ function hud(){
  const mb=missBase();if(mb>st.missShown){const first=!st.missShown;st.missShown=mb;setTimeout(()=>banner(first?'A névoa chegou':'A névoa engrossou',`Seus ataques têm ${String(mb).replace('.',',')}% de chance de errar`+(first?'':' (a cada 10 níveis, +0,5%)')),first?2600:200)}
  $('missw').hidden=!S.miss;$('ms').textContent=pct(S.miss);
  $('lvs').textContent=meta.lives;
- $('wv').textContent=st.wave;$('tm').textContent=fmt(st.t);$('kl').textContent=st.kills;
+ $('wv').textContent=st.wave;if(st.wave>=15){const sv=Math.round(100-sealCrack()),sw=$('sealw');sw.hidden=false;$('seal').firstElementChild.style.width=sv+'%';$('seal').style.setProperty('--ck',(1-sv/100).toFixed(2));$('sealt').textContent=sv+'%';if(st.sealV!=null&&st.sealV-sv>=5){sw.classList.remove('hit');void sw.offsetWidth;sw.classList.add('hit')}st.sealV=sv}else $('sealw').hidden=true;$('tm').textContent=fmt(st.t);$('kl').textContent=st.kills;
  $('buffs').innerHTML=st.buffs.map(b=>`<span class="chip">${svg(b.id)}${BF[b.id].n} ${Math.ceil(b.t)}s</span>`).join('');
  const k=JSON.stringify([st.weapons,st.passives,st.rar,st.arm]);
  if(k!==gearKey){gearKey=k;$('gear').innerHTML=slots()}
