@@ -518,6 +518,25 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
       $('seqCostGrupo').value = grupoBak; renderizarSequenciamentoCostura();
       return [naMemoria, buscou, mostrou];
     }), ['PM', 1, true]);
+    igual('Sequência: ⚠ nas OPs que estavam em plano de dia anterior e continuam na fila; clique mostra os dias do plano', await p.evaluate(() => {
+      const ls = cfgPlano('costura').ls, bakP = localStorage.getItem(ls), bak = localStorage.getItem('porOPCosturaDetalhado'), grupoBak = $('seqCostGrupo').value;
+      const dia = n => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+      const item = (op, qtd) => ({ op, ciclo: '211', grupo: 'Calça', local: 'Aguardando', qtd, desc: 'CALCA', fin: '' });
+      localStorage.setItem(ls, JSON.stringify({ [dia(-3)]: { ops: [item('8501', 50)], salvoEm: '' }, [dia(-1)]: { ops: [item('8501', 40), item('8599', 10)], salvoEm: '' }, [dia(0)]: { ops: [item('8502', 30)], salvoEm: '' } }));
+      const op = n => ({ op: n, ciclo: '211', local: 'PNP AGUARD DEFINICAO COST INF', ref: '', descRef: 'CALCA ' + n, cor: '', diasLocal: 1, tipoProduto: '', prioridade: 99, qtd: 50, minutosCostura: 10, dataFinalizacao: null });
+      localStorage.setItem('porOPCosturaDetalhado', JSON.stringify([op('8501'), op('8502'), op('8503')]));
+      abrirAba(null, 'aba-seq-costura'); $('seqCostGrupo').value = 'CALCA'; renderizarSequenciamentoCostura();
+      const comAlerta = [...document.querySelectorAll('#seqCostListaOPs .alerta-plano-seq')].map(b => b.dataset.planoOp);
+      const tituloAlerta = document.querySelector('.alerta-plano-seq').title;
+      document.querySelector('.alerta-plano-seq').click();
+      const m = $('modalPedidosDaOP'), dias = [...m.querySelectorAll('tbody tr')].map(tr => tr.cells[0].textContent.trim().slice(0, 10) + '|' + tr.cells[1].textContent.trim());
+      const br = iso => iso.split('-').reverse().join('/');
+      fecharModais();
+      if (bakP) localStorage.setItem(ls, bakP); else localStorage.removeItem(ls);
+      if (bak) localStorage.setItem('porOPCosturaDetalhado', bak); else localStorage.removeItem('porOPCosturaDetalhado');
+      $('seqCostGrupo').value = grupoBak; renderizarSequenciamentoCostura();
+      return [comAlerta, tituloAlerta.includes(br(dia(-1))) && /mais 1 plano/.test(tituloAlerta), JSON.stringify(dias) === JSON.stringify([br(dia(-1)) + '|40', br(dia(-3)) + '|50'])];
+    }), [['8501|211'], true, true]);
     igual('Sequência da CALÇA em ordem de DIAS ATRASO (Em andamento antes de Aguardando; maior atraso primeiro, "—" no fim)', await p.evaluate(() => {
       const bak = localStorage.getItem('porOPCosturaDetalhado'), bakA = localStorage.getItem('atrasoPorOP');
       const op = (n, local, fin) => ({ op: n, ciclo: '211', local, ref: '', descRef: 'CALCA', cor: '', diasLocal: 1, tipoProduto: '', prioridade: 99, qtd: 10, minutosCostura: 10, dataFinalizacao: fin });
