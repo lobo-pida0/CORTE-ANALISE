@@ -248,7 +248,7 @@ function renderizarSequenciamentoCostura() {
             : '';
         // Sem previsão (Enfesto/Etiquetação, ou OP sem tempo) → nunca "começa hoje"; ficava apagada. Aqui não apaga.
         const semTempoNoGrupo = grupo === 'ENFESTO' || grupo === 'ETIQUETACAO' || !op.dataInicioProducao;   // sem previsão (OP sem tempo) também não apaga
-        return separador + `<tr data-seq-chave="${chaveLinha}" style="${(comecaHoje || semTempoNoGrupo) ? '' : 'opacity:0.6;'}">
+        return separador + `<tr data-seq-chave="${chaveLinha}" title="Clique 2 vezes para ver os pedidos que esta OP atende" style="${(comecaHoje || semTempoNoGrupo) ? '' : 'opacity:0.6;'}">
             <td><input type="checkbox" class="check-imprimir-seq" data-id="${chaveLinha}"${marcadasAntes.has(chaveLinha) ? ' checked' : ''}></td>
             <td>${setasHtml}<strong>${op.op}</strong></td>
             <td><span style="color:${situacaoCor}; font-weight:700; font-size:11px;">${op.situacaoCostura}</span></td>
@@ -271,4 +271,31 @@ function renderizarSequenciamentoCostura() {
 
     if ($('btnOrdemAutomaticaEnfesto')) $('btnOrdemAutomaticaEnfesto').style.display = (grupo === 'ENFESTO' && obterOrdemManualEnfesto().length) ? '' : 'none';
     if ($('dicaArrastarEnfesto')) $('dicaArrastarEnfesto').style.display = (grupo === 'ENFESTO') ? '' : 'none';
+}
+
+// Duplo clique na OP da Sequência → janela com os pedidos que ela atende (da Análise de Pedidos: o que deixa a OP com
+// esses DIAS ATRASO). O detalhe vem junto com os dias de atraso (atrasoPorOP / tabela atraso_por_op).
+function abrirPedidosDaOPSequencia(opId, ciclo) {
+    const op = (montarFilaSequenciamentoCostura($('seqCostGrupo').value) || []).find(o => String(o.op) === String(opId) && String(o.ciclo || '') === String(ciclo || '')) || { op: opId, ciclo };
+    const lista = typeof obterPedidosDaOPAtraso === 'function' ? obterPedidosDaOPAtraso(montarChaveOP(ciclo, opId)) : null;
+    const fmtData = iso => { if (!iso) return '—'; const [a, m, d] = iso.split('-'); return `${d}/${m}/${a}`; };
+    const total = (lista || []).reduce((t, p) => t + (p.pecas || 0), 0);
+    const corpo = lista === null
+        ? `<div style="padding:18px; color:var(--texto-secundario);">Ainda não tenho a lista de pedidos das OPs. Ela aparece depois que o admin abrir a <strong>Análise de Pedidos</strong> com as bases atualizadas.</div>`
+        : !lista.length
+            ? `<div style="padding:18px; color:var(--texto-secundario);">Esta OP não atende nenhum pedido em falta de estoque agora (por isso fica sem dias de atraso).</div>`
+            : `<table class="tabela-dados" style="width:100%;"><thead><tr><th>PEDIDO</th><th>CLIENTE</th><th>NEC. FAT.</th><th class="num">DIAS ATRASO</th><th class="num">PEÇAS DESTA OP</th></tr></thead><tbody>
+                ${lista.map(p => `<tr><td><strong>${escHtml(p.pedido)}</strong></td><td style="font-size:12px;">${escHtml(p.cliente || '—')}</td><td>${fmtData(p.nec)}</td><td class="num">${htmlDiasAtrasoOP(p.dias)}</td><td class="num">${(p.pecas || 0).toLocaleString('pt-BR')}</td></tr>`).join('')}
+                </tbody><tfoot><tr><td colspan="4" style="text-align:right; font-weight:700;">${lista.length} pedido(s)</td><td class="num"><strong>${total.toLocaleString('pt-BR')}</strong></td></tr></tfoot></table>`;
+    $('modalPedidosDaOP').innerHTML = `
+        <div class="modal-card" style="width:760px; max-width:94vw; border-top:5px solid var(--cor-alerta); max-height:85vh; display:flex; flex-direction:column;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; border-bottom:2px solid var(--borda-cor); padding-bottom:10px;">
+                <h2 style="margin:0; color:var(--texto-cor); display:flex; align-items:center; gap:10px; font-size:16px;"><i class="fas fa-file-invoice" style="color:var(--cor-alerta);"></i> OP ${escHtml(String(opId))} — PEDIDOS QUE ELA ATENDE</h2>
+                <button onclick="fecharModais()" class="modal-fechar-btn"><i class="fas fa-times"></i></button>
+            </div>
+            <div style="font-size:12px; color:var(--texto-secundario); margin-bottom:10px;">${escHtml(op.descRef || '')}${op.cor ? ' · ' + escHtml(op.cor) : ''}${op.qtd ? ' · ' + Number(op.qtd).toLocaleString('pt-BR') + ' peças' : ''} · Dias atraso da OP: ${htmlDiasAtrasoOP(op.diasAtraso ?? null)} (o pedido mais atrasado que ela atende)</div>
+            <div style="overflow:auto;">${corpo}</div>
+            <div style="font-size:11px; color:var(--texto-secundario); margin-top:8px;">Da Análise de Pedidos: pedidos com falta de estoque que recebem peças desta OP. Nec. Fat. = Necessidade de Faturamento (ou Prev. Fat. quando não tem).</div>
+        </div>`;
+    $('modalPedidosDaOP').style.display = 'flex';
 }

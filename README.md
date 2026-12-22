@@ -86,6 +86,9 @@ DIAS ATRASO é calculada pelo sistema na Análise de Pedidos, igual à aba OPs A
 A coluna DIAS ATRASO aparece em todos os grupos da Sequência e na Preparação, no lugar do antigo MÊS DESTINO.
 A Sequência de todos os grupos é ordenada pelos DIAS ATRASO (o mais atrasado primeiro, sem atraso no fim), com "Em
 andamento" sempre antes de "Aguardando"; o empate segue a ordem antiga (data limite/finalização e prioridade).
+Duplo clique na OP da Sequência abre os **pedidos que ela atende** (pedido, cliente, Nec. Fat., dias de atraso e peças
+desta OP para cada um), o mais atrasado primeiro. A lista vem da Análise de Pedidos, junto com os dias de atraso
+(coluna `pedidos` de `atraso_por_op`, `supabase/atraso-por-op-pedidos.sql`).
 Sequência e Preparação mostram de quando é o POR_OP ("POR_OP: dd/mm hh:mm"), em laranja se não for de hoje.
 A data é gravada na importação e publicada em `metadados_sistema` (id `porop`) para o papel sequência.
 

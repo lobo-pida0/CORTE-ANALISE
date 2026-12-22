@@ -474,6 +474,27 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
       if (bakA) localStorage.setItem('atrasoPorOP', bakA); else localStorage.removeItem('atrasoPorOP');
       return [mapa, semAnalise, comAnalise];
     }), [{ '211-7101': 30, '611-7102': -4 }, { '7101': 5, '7102': null }, { '7101': 30, '7102': null }]);
+    igual('duplo clique na OP da Sequência abre os pedidos que ela atende (mais atrasado primeiro, com cliente e peças)', await p.evaluate(() => {
+      const bak = localStorage.getItem('porOPCosturaDetalhado'), bakA = localStorage.getItem('atrasoPorOP'), grupoBak = $('seqCostGrupo').value;
+      const R = { opsAProgramar: [
+        { ciclo: 211, op: 8301, diasAtraso: 41, pedidosDetalhe: [{ pedido: 'P1', cliente: 'CLIENTE A', prev: 46000, pecas: 30 }, { pedido: 'P2', cliente: 'CLIENTE B', prev: 46030, pecas: 10 }] },
+        { ciclo: 211, op: 8301, diasAtraso: 20, pedidosDetalhe: [{ pedido: 'P1', cliente: 'CLIENTE A', prev: 46000, pecas: 5 }] },
+        { ciclo: 211, op: 8302, diasAtraso: '', pedidosDetalhe: [] }] };
+      const ped = pedidosPorOPDoResultadoAP(R, 46041);
+      localStorage.setItem('porOPCosturaDetalhado', JSON.stringify([{ op: '8301', ciclo: '211', local: 'PNP COST INF CALCA', ref: '', descRef: 'CALCA X', cor: 'AZ', diasLocal: 1, tipoProduto: '', prioridade: 99, qtd: 45, minutosCostura: 10, dataFinalizacao: null },
+        { op: '8302', ciclo: '211', local: 'PNP COST INF CALCA', ref: '', descRef: 'CALCA Y', cor: '', diasLocal: 1, tipoProduto: '', prioridade: 99, qtd: 5, minutosCostura: 10, dataFinalizacao: null }]));
+      guardarAtrasoPorOP(mapaAtrasoDoResultadoAP(R), new Date().toISOString(), ped);
+      abrirAba(null, 'aba-seq-costura'); $('seqCostGrupo').value = 'CALCA'; renderizarSequenciamentoCostura();
+      const dbl = op => document.querySelector(`#seqCostListaOPs tr[data-seq-chave="${op}|211"] td:nth-child(8)`).dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+      dbl('8301'); const m = $('modalPedidosDaOP'), aberto = m.style.display === 'flex';
+      const linhas = [...m.querySelectorAll('tbody tr')].map(tr => [...tr.cells].map(c => c.textContent.trim()).join('|'));
+      const titulo = /OP 8301/.test(m.textContent), total = m.querySelector('tfoot').textContent.replace(/\s+/g, ' ').trim();
+      fecharModais(); dbl('8302'); const semPedido = /não atende nenhum pedido/.test(m.textContent); fecharModais();
+      if (bak) localStorage.setItem('porOPCosturaDetalhado', bak); else localStorage.removeItem('porOPCosturaDetalhado');
+      if (bakA) localStorage.setItem('atrasoPorOP', bakA); else localStorage.removeItem('atrasoPorOP');
+      $('seqCostGrupo').value = grupoBak; renderizarSequenciamentoCostura();
+      return [ped['211-8301'].map(x => x.pedido + ':' + x.dias + ':' + x.pecas), aberto, titulo, linhas, total, semPedido];
+    }), [['P1:41:35', 'P2:11:10'], true, true, ['P1|CLIENTE A|09/12/2025|41|35', 'P2|CLIENTE B|08/01/2026|11|10'], '2 pedido(s)45', true]);
     igual('Sequência da CALÇA em ordem de DIAS ATRASO (Em andamento antes de Aguardando; maior atraso primeiro, "—" no fim)', await p.evaluate(() => {
       const bak = localStorage.getItem('porOPCosturaDetalhado'), bakA = localStorage.getItem('atrasoPorOP');
       const op = (n, local, fin) => ({ op: n, ciclo: '211', local, ref: '', descRef: 'CALCA', cor: '', diasLocal: 1, tipoProduto: '', prioridade: 99, qtd: 10, minutosCostura: 10, dataFinalizacao: fin });

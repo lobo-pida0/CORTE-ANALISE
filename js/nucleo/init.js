@@ -133,6 +133,11 @@ function inicializarEventosUI() {
         wireEvento('btnGerenciarDiasExtras', 'click', () => { renderizarModalDiasExtras(); $('modalDiasExtras').style.display = 'flex'; });
         wireEvento('checkTudoSeqCostura', 'change', (e) => { $$('.check-imprimir-seq').forEach(cb => cb.checked = e.target.checked); });
         wireEvento('btnPlanoSeqCostura', 'click', () => { adicionarMarcadasAoPlanoCostura(); });
+        wireEvento('seqCostListaOPs', 'dblclick', (e) => {   // duplo clique na OP → pedidos que ela atende
+            if (e.target.closest('button, input, a')) return;
+            const tr = e.target.closest('tr[data-seq-chave]'); if (!tr) return;
+            const [op, ciclo] = tr.dataset.seqChave.split('|'); abrirPedidosDaOPSequencia(op, ciclo);
+        });
         wireEvento('btnImprimirSeqCostura', 'click', () => { imprimirSecao('secaoImprimirSeqCostura'); });
         wireEvento('btnOrdemAutomaticaEnfesto', 'click', () => { resetarOrdemAutomaticaEnfesto(); });
         wireEvento('seqCostPessoas', 'input', () => { renderizarSequenciamentoCostura(); });
