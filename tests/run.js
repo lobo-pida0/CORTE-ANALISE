@@ -495,6 +495,29 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
       $('seqCostGrupo').value = grupoBak; renderizarSequenciamentoCostura();
       return [ped['211-8301'].map(x => x.pedido + ':' + x.dias + ':' + x.pecas), aberto, titulo, linhas, total, semPedido];
     }), [['P1:41:35', 'P2:11:10'], true, true, ['P1|CLIENTE A|09/12/2025|41|35', 'P2|CLIENTE B|08/01/2026|11|10'], '2 pedido(s)45', true]);
+    igual('pedidos da OP: com o navegador sem espaço, a lista fica na memória e, se faltar, a janela busca na nuvem', await p.evaluate(async () => {
+      const bak = localStorage.getItem('porOPCosturaDetalhado'), bakA = localStorage.getItem('atrasoPorOP'), grupoBak = $('seqCostGrupo').value, velho = [supabaseClient, sessaoAdminAtual];
+      const setOrig = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (k, v) { if (k === 'atrasoPorOPPedidos') throw new Error('QuotaExceededError'); return setOrig.call(this, k, v); };
+      guardarAtrasoPorOP({ '211-8401': 9 }, new Date().toISOString(), { '211-8401': [{ pedido: 'PM', cliente: 'MEM', nec: '2026-12-01', dias: 9, pecas: 3 }] });
+      Storage.prototype.setItem = setOrig;
+      const naMemoria = (obterPedidosDaOPAtraso('211-8401') || []).map(x => x.pedido).join();
+      // outra página (memória vazia, nada no navegador): busca na nuvem ao abrir a janela
+      _pedidosPorOPMemoria = null; localStorage.removeItem('atrasoPorOPPedidos');
+      let buscou = 0;
+      supabaseClient = { from: () => ({ select: () => ({ eq: () => ({ maybeSingle: () => { buscou++; return Promise.resolve({ data: { pedidos: { '211-8401': [{ pedido: 'PN', cliente: 'NUVEM', nec: '2026-12-02', dias: 8, pecas: 4 }] } }, error: null }); } }) }) }) };
+      sessaoAdminAtual = sessaoAdminAtual || { user: { email: 'x@x' } };
+      localStorage.setItem('porOPCosturaDetalhado', JSON.stringify([{ op: '8401', ciclo: '211', local: 'PNP COST INF CALCA', ref: '', descRef: 'CALCA Z', cor: '', diasLocal: 1, tipoProduto: '', prioridade: 99, qtd: 4, minutosCostura: 10, dataFinalizacao: null }]));
+      abrirAba(null, 'aba-seq-costura'); $('seqCostGrupo').value = 'CALCA'; renderizarSequenciamentoCostura();
+      document.querySelector('#seqCostListaOPs tr[data-seq-chave="8401|211"] td:nth-child(8)').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+      await new Promise(ok => setTimeout(ok, 50));
+      const m = $('modalPedidosDaOP'), mostrou = /PN/.test(m.querySelector('tbody') ? m.querySelector('tbody').textContent : '') && /NUVEM/.test(m.textContent);
+      fecharModais(); [supabaseClient, sessaoAdminAtual] = velho; _pedidosPorOPMemoria = null;
+      if (bak) localStorage.setItem('porOPCosturaDetalhado', bak); else localStorage.removeItem('porOPCosturaDetalhado');
+      if (bakA) localStorage.setItem('atrasoPorOP', bakA); else localStorage.removeItem('atrasoPorOP');
+      $('seqCostGrupo').value = grupoBak; renderizarSequenciamentoCostura();
+      return [naMemoria, buscou, mostrou];
+    }), ['PM', 1, true]);
     igual('Sequência da CALÇA em ordem de DIAS ATRASO (Em andamento antes de Aguardando; maior atraso primeiro, "—" no fim)', await p.evaluate(() => {
       const bak = localStorage.getItem('porOPCosturaDetalhado'), bakA = localStorage.getItem('atrasoPorOP');
       const op = (n, local, fin) => ({ op: n, ciclo: '211', local, ref: '', descRef: 'CALCA', cor: '', diasLocal: 1, tipoProduto: '', prioridade: 99, qtd: 10, minutosCostura: 10, dataFinalizacao: fin });
