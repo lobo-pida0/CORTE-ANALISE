@@ -863,8 +863,33 @@ function pedidosPorOPDoResultadoAP(R, hoje) {
 }
 function obterAtrasoPorOPGuardado() { try { return JSON.parse(localStorage.getItem('atrasoPorOP') || 'null') || { mapa: {}, em: '' }; } catch (e) { return { mapa: {}, em: '' }; } }
 function obterAtrasoPorOP() { return obterAtrasoPorOPGuardado().mapa || {}; }
-function obterPedidosDaOPAtraso(chave) { const p = obterAtrasoPorOPGuardado().pedidos; return p ? (p[chave] || []) : null; }   // null = ainda não tem o detalhe
-function guardarAtrasoPorOP(mapa, em, pedidos) { try { localStorage.setItem('atrasoPorOP', JSON.stringify({ mapa, em, ...(pedidos ? { pedidos } : {}) })); } catch (e) { /* sem espaço: segue sem */ } }
+// A lista de pedidos por OP é bem maior que o mapa de dias: fica na memória da página e numa chave separada do
+// localStorage (se não couber, o mapa de dias continua funcionando e a janela busca a lista na nuvem).
+let _pedidosPorOPMemoria = null;
+function obterPedidosPorOPGuardado() {
+    if (_pedidosPorOPMemoria) return _pedidosPorOPMemoria;
+    try { const p = JSON.parse(localStorage.getItem('atrasoPorOPPedidos') || 'null'); if (p) _pedidosPorOPMemoria = p; } catch (e) { /* ignora */ }
+    return _pedidosPorOPMemoria;
+}
+function obterPedidosDaOPAtraso(chave) { const p = obterPedidosPorOPGuardado(); return p ? (p[chave] || []) : null; }   // null = ainda não tem o detalhe
+function guardarAtrasoPorOP(mapa, em, pedidos) {
+    try { localStorage.setItem('atrasoPorOP', JSON.stringify({ mapa, em })); } catch (e) { /* sem espaço: segue sem */ }
+    if (pedidos) {
+        _pedidosPorOPMemoria = pedidos;
+        try { localStorage.setItem('atrasoPorOPPedidos', JSON.stringify(pedidos)); }
+        catch (e) { try { localStorage.removeItem('atrasoPorOPPedidos'); } catch (e2) { /* ignora */ } registrarLogDebug('log', ['Pedidos por OP: não couberam no navegador — ficam só na memória (e na nuvem).']); }
+    }
+}
+// Busca só a lista de pedidos na nuvem (para a janela do duplo clique, quando ainda não tem aqui).
+async function carregarPedidosPorOPDaNuvem() {
+    if (!supabaseClient || !sessaoAdminAtual) return null;
+    try {
+        const { data, error } = await supabaseClient.from('atraso_por_op').select('pedidos').eq('id', 'atual').maybeSingle();
+        if (error) throw error;
+        if (data && data.pedidos) _pedidosPorOPMemoria = data.pedidos;
+    } catch (e) { registrarLogDebug('error', ['[NUVEM] Falha ao buscar os pedidos por OP: ' + e.message]); }
+    return _pedidosPorOPMemoria;
+}
 let _publicacaoAtrasoAP = null;
 function atualizarAtrasoPorOPDaAnalise() {
     if (!estadoAP.resultado) return;
@@ -873,7 +898,7 @@ function atualizarAtrasoPorOPDaAnalise() {
         : MotorAnalisePedidos.calcular(estadoAP.pedidosEfetivos || estadoAP.pedidos, estadoAP.ocupacao, { ...estadoAP.cfgCalc, posicaoDe: 0, posicaoAte: 99 }, hojeSerialAP());
     const mapa = mapaAtrasoDoResultadoAP(R), pedidos = pedidosPorOPDoResultadoAP(R, hojeSerialAP());
     if (!Object.keys(mapa).length) return;
-    const antes = obterAtrasoPorOPGuardado(), mudou = JSON.stringify(antes.mapa || {}) !== JSON.stringify(mapa) || JSON.stringify(antes.pedidos || null) !== JSON.stringify(pedidos);
+    const antes = obterAtrasoPorOPGuardado(), mudou = JSON.stringify(antes.mapa || {}) !== JSON.stringify(mapa) || JSON.stringify(obterPedidosPorOPGuardado()) !== JSON.stringify(pedidos);
     if (!mudou && antes.em) return;
     const em = new Date().toISOString();
     guardarAtrasoPorOP(mapa, em, pedidos);

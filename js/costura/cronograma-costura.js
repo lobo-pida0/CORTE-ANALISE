@@ -275,7 +275,11 @@ function renderizarSequenciamentoCostura() {
 
 // Duplo clique na OP da Sequência → janela com os pedidos que ela atende (da Análise de Pedidos: o que deixa a OP com
 // esses DIAS ATRASO). O detalhe vem junto com os dias de atraso (atrasoPorOP / tabela atraso_por_op).
-function abrirPedidosDaOPSequencia(opId, ciclo) {
+function abrirPedidosDaOPSequencia(opId, ciclo, jaBuscou) {
+    // ainda não tem a lista aqui (não coube no navegador ou veio de outro computador): busca na nuvem e abre de novo
+    if (!jaBuscou && typeof obterPedidosDaOPAtraso === 'function' && obterPedidosDaOPAtraso(montarChaveOP(ciclo, opId)) === null && typeof carregarPedidosPorOPDaNuvem === 'function' && supabaseClient && sessaoAdminAtual) {
+        carregarPedidosPorOPDaNuvem().then(() => abrirPedidosDaOPSequencia(opId, ciclo, true)); return;
+    }
     const op = (montarFilaSequenciamentoCostura($('seqCostGrupo').value) || []).find(o => String(o.op) === String(opId) && String(o.ciclo || '') === String(ciclo || '')) || { op: opId, ciclo };
     const lista = typeof obterPedidosDaOPAtraso === 'function' ? obterPedidosDaOPAtraso(montarChaveOP(ciclo, opId)) : null;
     const fmtData = iso => { if (!iso) return '—'; const [a, m, d] = iso.split('-'); return `${d}/${m}/${a}`; };
