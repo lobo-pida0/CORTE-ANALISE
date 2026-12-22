@@ -838,27 +838,52 @@ function mapaAtrasoDoResultadoAP(R) {
     });
     return mapa;
 }
+// Pedidos que cada OP atende (para o duplo clique na Sequência/Preparação): chave ciclo-OP → [{ pedido, cliente, nec, dias, pecas }],
+// o mais atrasado primeiro. nec = 'AAAA-MM-DD' (Nec. Fat., ou Prev. Fat. sem Nec.); dias = hoje − nec.
+function pedidosPorOPDoResultadoAP(R, hoje) {
+    const porOP = new Map();
+    ((R && R.opsAProgramar) || []).forEach(o => {
+        const k = montarChaveOP(o.ciclo, o.op), m = porOP.get(k) || new Map();
+        (o.pedidosDetalhe || []).forEach(d => {
+            const kp = String(d.pedido).toUpperCase(), a = m.get(kp) || { pedido: d.pedido, cliente: d.cliente || '', prev: d.prev || 0, pecas: 0 };
+            a.pecas += d.pecas || 0; if (d.prev > 0 && (!a.prev || d.prev < a.prev)) a.prev = d.prev; m.set(kp, a);
+        });
+        porOP.set(k, m);
+    });
+    const saida = {};
+    porOP.forEach((m, k) => {
+        const lista = [...m.values()].map(a => {
+            const dt = a.prev ? MotorAnalisePedidos.dataDeSerial(a.prev) : null;
+            const nec = dt ? `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}` : '';
+            return { pedido: a.pedido, cliente: a.cliente, nec, dias: a.prev ? hoje - a.prev : null, pecas: Math.round(a.pecas) };
+        }).sort((x, y) => (y.dias ?? -Infinity) - (x.dias ?? -Infinity));
+        if (lista.length) saida[k] = lista;
+    });
+    return saida;
+}
 function obterAtrasoPorOPGuardado() { try { return JSON.parse(localStorage.getItem('atrasoPorOP') || 'null') || { mapa: {}, em: '' }; } catch (e) { return { mapa: {}, em: '' }; } }
 function obterAtrasoPorOP() { return obterAtrasoPorOPGuardado().mapa || {}; }
-function guardarAtrasoPorOP(mapa, em) { try { localStorage.setItem('atrasoPorOP', JSON.stringify({ mapa, em })); } catch (e) { /* sem espaço: segue sem */ } }
+function obterPedidosDaOPAtraso(chave) { const p = obterAtrasoPorOPGuardado().pedidos; return p ? (p[chave] || []) : null; }   // null = ainda não tem o detalhe
+function guardarAtrasoPorOP(mapa, em, pedidos) { try { localStorage.setItem('atrasoPorOP', JSON.stringify({ mapa, em, ...(pedidos ? { pedidos } : {}) })); } catch (e) { /* sem espaço: segue sem */ } }
 let _publicacaoAtrasoAP = null;
 function atualizarAtrasoPorOPDaAnalise() {
     if (!estadoAP.resultado) return;
     // todas as posições (0 a 99), independente do filtro DE/ATÉ da tela — a Preparação e a Costura ficam depois do corte
     const R = (Number(estadoAP.posDe) <= 0 && Number(estadoAP.posAte) >= 99) ? estadoAP.resultado
         : MotorAnalisePedidos.calcular(estadoAP.pedidosEfetivos || estadoAP.pedidos, estadoAP.ocupacao, { ...estadoAP.cfgCalc, posicaoDe: 0, posicaoAte: 99 }, hojeSerialAP());
-    const mapa = mapaAtrasoDoResultadoAP(R);
+    const mapa = mapaAtrasoDoResultadoAP(R), pedidos = pedidosPorOPDoResultadoAP(R, hojeSerialAP());
     if (!Object.keys(mapa).length) return;
-    const antes = obterAtrasoPorOPGuardado(), mudou = JSON.stringify(antes.mapa || {}) !== JSON.stringify(mapa);
+    const antes = obterAtrasoPorOPGuardado(), mudou = JSON.stringify(antes.mapa || {}) !== JSON.stringify(mapa) || JSON.stringify(antes.pedidos || null) !== JSON.stringify(pedidos);
     if (!mudou && antes.em) return;
     const em = new Date().toISOString();
-    guardarAtrasoPorOP(mapa, em);
+    guardarAtrasoPorOP(mapa, em, pedidos);
     if (ehAdminAP() && supabaseClient && sessaoAdminAtual) {
         clearTimeout(_publicacaoAtrasoAP);
         _publicacaoAtrasoAP = setTimeout(async () => {
             try {
                 const por = String((sessaoAdminAtual.user && sessaoAdminAtual.user.email) || '').split('@')[0].toUpperCase();
-                const { error } = await supabaseClient.from('atraso_por_op').upsert({ id: 'atual', mapa, gerado_em: em, atualizado_por: por }, { onConflict: 'id' });
+                let { error } = await supabaseClient.from('atraso_por_op').upsert({ id: 'atual', mapa, pedidos, gerado_em: em, atualizado_por: por }, { onConflict: 'id' });
+                if (error && /pedidos/i.test(error.message || '')) ({ error } = await supabaseClient.from('atraso_por_op').upsert({ id: 'atual', mapa, gerado_em: em, atualizado_por: por }, { onConflict: 'id' }));   // banco sem a coluna ainda
                 if (error) throw error;
             } catch (e) { registrarLogDebug('error', ['[NUVEM] Falha ao publicar os dias de atraso por OP: ' + e.message]); }
         }, 1500);
@@ -869,12 +894,12 @@ function atualizarAtrasoPorOPDaAnalise() {
 async function carregarAtrasoPorOPDaNuvem() {
     if (!supabaseClient || !sessaoAdminAtual) return;
     try {
-        const { data, error } = await supabaseClient.from('atraso_por_op').select('mapa, gerado_em').eq('id', 'atual').maybeSingle();
+        const { data, error } = await supabaseClient.from('atraso_por_op').select('*').eq('id', 'atual').maybeSingle();
         if (error) throw error;
         if (!data || !data.mapa) return;
         const local = obterAtrasoPorOPGuardado();
         if (String(data.gerado_em || '') > String(local.em || '')) {
-            guardarAtrasoPorOP(data.mapa, data.gerado_em || '');
+            guardarAtrasoPorOP(data.mapa, data.gerado_em || '', data.pedidos || null);
             if (typeof renderizarSequenciamentoCostura === 'function') executarSeguro('redesenhar Sequência', renderizarSequenciamentoCostura);
         }
     } catch (e) { registrarLogDebug('error', ['[NUVEM] Falha ao carregar os dias de atraso por OP: ' + e.message]); }

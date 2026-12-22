@@ -678,7 +678,7 @@ const MotorAnalisePedidos = (() => {
             const f = num(l.faltaEstoque);
             if (!(f > 0) || txt(l.pedido) === '') continue;
             if (eqi(l.situacao, 'Bloqueado') && !cfg.incluirBloqueados) continue;
-            dem0.push({ pedido: l.pedido, ref: l.ref, cor: l.cor, tam: l.tam, falta: f, prev: dataDoPedido(l), situacao: l.situacao, desc: l.desc, chegada: num(l.chegada), prior: num(l.prior), inclusao: num(l.inclusao) });
+            dem0.push({ pedido: l.pedido, cliente: l.coligador ?? '', ref: l.ref, cor: l.cor, tam: l.tam, falta: f, prev: dataDoPedido(l), situacao: l.situacao, desc: l.desc, chegada: num(l.chegada), prior: num(l.prior), inclusao: num(l.inclusao) });
         }
         // Empate na data: a planilha original desempata só pelo nº do pedido; na simulação usa a ordem do ERP (chegada, prior, inclusão)
         const ordD = ordenarIndices(dem0.length, cfg.desempateERP
@@ -879,13 +879,17 @@ const MotorAnalisePedidos = (() => {
             // ref/tam vêm da própria linha da OP; sem "considerar cor", a cor é a da 1ª linha dessa OP+ref+tam na base
             const refT = o.ref, tamT = o.tam;
             const cor = cc ? o.cor : (corPorOPRefTam.get(up(o.rotulo + '|' + txt(refT) + '|' + txt(tamT))) ?? '');
-            const peds = [], pedSet = new Set(); let pv = 0, alocEsc = 0, linEsc = 0;
+            const peds = [], pedSet = new Set(), detalhe = new Map(); let pv = 0, alocEsc = 0, linEsc = 0;
             for (const i of (faixaD.get(o.chave) || [])) {
                 const d = dem[i];
                 if (d.demAcum > o.ofAnt && d.demAnt < o.ofAcum) {
                     if (!noEsc(d.pedido)) continue;
-                    alocEsc += Math.min(o.ofAcum, d.demAcum) - Math.max(o.ofAnt, d.demAnt); linEsc++;
+                    const parte = Math.min(o.ofAcum, d.demAcum) - Math.max(o.ofAnt, d.demAnt);
+                    alocEsc += parte; linEsc++;
                     const k = up(d.pedido); if (!pedSet.has(k)) { pedSet.add(k); peds.push(txt(d.pedido)); }
+                    // detalhe por pedido (quem a OP atende): cliente, data (Nec. Fat. ou Prev.), peças dessa OP que vão para ele
+                    const dt = detalhe.get(k) || { pedido: txt(d.pedido), cliente: txt(d.cliente), prev: d.prev || '', pecas: 0 };
+                    dt.pecas += parte; if (d.prev > 0 && (!dt.prev || d.prev < dt.prev)) dt.prev = d.prev; detalhe.set(k, dt);
                     if (d.prev > 0 && (pv === 0 || d.prev < pv)) pv = d.prev;
                 }
             }
@@ -894,7 +898,7 @@ const MotorAnalisePedidos = (() => {
             if (tx.length > 240) tx = peds.slice(0, 20).join(', ') + ' … (+' + (peds.length - 20) + ' pedidos)';
             opp0.push({
                 ciclo: o.ciclo, op: o.op, situacao: o.situacao, local: o.local, posicao: o.et, ref: refT, desc: descPorRef.get(up(refT)) ?? '', cor, tam: tamT,
-                qtd: o.qtd, alocado: escopo ? alocEsc : o.alocado, sobra: o.qtd - o.alocado, linhas: escopo ? linEsc : o.linhas, pedidos: tx, pedidosLista: peds, prevMaisAntiga: pv || '', diasAtraso: pv ? hoje - pv : ''
+                qtd: o.qtd, alocado: escopo ? alocEsc : o.alocado, sobra: o.qtd - o.alocado, linhas: escopo ? linEsc : o.linhas, pedidos: tx, pedidosLista: peds, pedidosDetalhe: [...detalhe.values()], prevMaisAntiga: pv || '', diasAtraso: pv ? hoje - pv : ''
             });
         });
         const opsAProgramar = ordenarIndices(opp0.length, [[opp0.map(o => o.prevMaisAntiga === '' ? 99999999 : o.prevMaisAntiga), 1], [opp0.map(o => o.op), 1]]).map((i, n) => ({ prioridade: n + 1, ...opp0[i] }));
