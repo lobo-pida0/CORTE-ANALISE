@@ -24,6 +24,7 @@ function inicializarEventosUI() {
         wireEvento('btnFecharConsoleDebug', 'click', () => { toggleConsoleDebug(false); });
         wireEvento('btnCopiarConsoleDebug', 'click', () => { copiarLogsConsoleDebug(); });
         wireEvento('btnLimparConsoleDebug', 'click', () => { limparLogsConsoleDebug(); });
+        wireEvento('btnEspacoConsoleDebug', 'click', () => { relatarEspacoNavegador(); });
         wireEvento('ordenarPedidosPendentes-chegada', 'click', () => { ordenarPedidosPendentesPorData(); });
         wireEvento('btnPesquisarPedido', 'click', () => { pesquisarPedido(); });
         wireEvento('inputPesquisaPedido', 'keyup', (e) => { if (e.key === 'Enter') pesquisarPedido(); });

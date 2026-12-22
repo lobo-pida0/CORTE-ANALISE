@@ -863,22 +863,15 @@ function pedidosPorOPDoResultadoAP(R, hoje) {
 }
 function obterAtrasoPorOPGuardado() { try { return JSON.parse(localStorage.getItem('atrasoPorOP') || 'null') || { mapa: {}, em: '' }; } catch (e) { return { mapa: {}, em: '' }; } }
 function obterAtrasoPorOP() { return obterAtrasoPorOPGuardado().mapa || {}; }
-// A lista de pedidos por OP é bem maior que o mapa de dias: fica na memória da página e numa chave separada do
-// localStorage (se não couber, o mapa de dias continua funcionando e a janela busca a lista na nuvem).
+// A lista de pedidos por OP é grande (~300 KB) e não precisa ficar no navegador (o espaço do localStorage é pouco):
+// fica só na memória da página, e a janela do duplo clique busca na nuvem quando a página ainda não tem.
 let _pedidosPorOPMemoria = null;
-function obterPedidosPorOPGuardado() {
-    if (_pedidosPorOPMemoria) return _pedidosPorOPMemoria;
-    try { const p = JSON.parse(localStorage.getItem('atrasoPorOPPedidos') || 'null'); if (p) _pedidosPorOPMemoria = p; } catch (e) { /* ignora */ }
-    return _pedidosPorOPMemoria;
-}
+try { localStorage.removeItem('atrasoPorOPPedidos'); } catch (e) { /* ignora */ }   // cópia antiga, de quando ia para o navegador
+function obterPedidosPorOPGuardado() { return _pedidosPorOPMemoria; }
 function obterPedidosDaOPAtraso(chave) { const p = obterPedidosPorOPGuardado(); return p ? (p[chave] || []) : null; }   // null = ainda não tem o detalhe
 function guardarAtrasoPorOP(mapa, em, pedidos) {
     try { localStorage.setItem('atrasoPorOP', JSON.stringify({ mapa, em })); } catch (e) { /* sem espaço: segue sem */ }
-    if (pedidos) {
-        _pedidosPorOPMemoria = pedidos;
-        try { localStorage.setItem('atrasoPorOPPedidos', JSON.stringify(pedidos)); }
-        catch (e) { try { localStorage.removeItem('atrasoPorOPPedidos'); } catch (e2) { /* ignora */ } registrarLogDebug('log', ['Pedidos por OP: não couberam no navegador — ficam só na memória (e na nuvem).']); }
-    }
+    if (pedidos) _pedidosPorOPMemoria = pedidos;
 }
 // Busca só a lista de pedidos na nuvem (para a janela do duplo clique, quando ainda não tem aqui).
 async function carregarPedidosPorOPDaNuvem() {
