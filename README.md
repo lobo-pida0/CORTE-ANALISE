@@ -54,7 +54,7 @@ tests/                  testes automáticos (ver tests/README.md)
 `busca-pedido.js`, `sugestao-sequencia.js` (sequenciamento FIFO), `agrupamento-referencia.js`, `meta-corte.js`, `painel-grade.js`,
 `ritmo-gargalo.js`.
 
-### Aba REPOSIÇÃO (`js/corte/reposicao-estoque.js`, só admin)
+### Aba REPOSIÇÃO (`js/corte/reposicao-estoque.js`, admin monta; liberados só consultam)
 Importa o relatório **SALDO_ESTOQUE_POR_REFERENCIA** e mostra o que mais precisa repor, para montar a **fila de corte de
 reposição**. Linhas com a descrição começando por **"CORTE"** ficam de fora.
 - **Disponível** = Estoque Físico − Pendente Pedido + Qt OP Local · **Cobertura** = Disponível ÷ Média de vendas/mês.
@@ -64,6 +64,9 @@ reposição**. Linhas com a descrição começando por **"CORTE"** ficam de fora
   (o que sai muito e está sem cobertura vem primeiro). Também dá para ordenar só por cobertura ou só por volume.
 - O saldo importado fica no IndexedDB do navegador (banco `corte-pro-reposicao`; no localStorage não cabe). A fila (ordem, quantidade editável, ✔ cortado) fica no localStorage (`reposicaoFilaCorte`); mostra as OPs da referência que
   já estão no caminho do corte (da Sincronização). Exporta Excel e imprime.
+- **Nuvem:** o admin publica o saldo (ao importar) e a fila + configuração (a cada ajuste) na tabela `reposicao_publicada`
+  (`supabase/reposicao-publicada.sql`). Quem tem `ve_reposicao = true` em `papeis_usuario` vê a aba e a mesma fila, só
+  para consulta (sem botões de mexer; filtros e Excel funcionam). A regra também está no banco (RLS).
 
 ### js/costura
 `sequenciamento-costura.js`, `cronograma-costura.js`, `busca-sequencia-costura.js`, `calendario-producao.js`
@@ -141,6 +144,7 @@ tabela `papeis_usuario` (pelo e-mail):
 | `admin` | tudo |
 | `usuario` | Prioridades, KPI, Sequência da costura, Urgências, Produção por grupo, Preparação (importa planilhas) |
 | `sequencia` | Sequência da costura, KPI, Plano da costura, Produção por grupo |
+| `analise` | só a Análise de Pedidos (todas as visões, só consulta) |
 | `tv` — e qualquer conta **sem papel** | só o **modo TV** (Fila Geral em tela cheia, atualiza a cada 3 min) |
 
 Na nuvem, o papel `sequencia` só grava o que usa (plano, eficiência, movimentações do KPI, ordem do enfesto,
@@ -148,6 +152,9 @@ OPs removidas, destino, metadados); OPs, pedidos, grade, prioridades e POR_OP s�
 (`supabase/sequencia-so-grava-o-que-usa.sql`).
 As regras de gravação ficam separadas em inclui/altera/apaga (não "FOR ALL"), para cada leitura checar uma regra só
 (`supabase/rls-desempenho.sql`). Ao criar tabela nova, siga o mesmo modelo e use `(select papel_atual())`.
+
+Liberações por pessoa (colunas de `papeis_usuario`): `ve_analise_pedidos` (aba Análise de Pedidos), `ve_reposicao` (aba
+REPOSIÇÃO, só consulta) e `ve_kpi_completo` (KPI POR SETOR para o papel sequencia).
 
 Para dar acesso a alguém: crie a conta em Supabase → Authentication → Users e cadastre o e-mail em `papeis_usuario`.
 - **`vercel.json` define os cabeçalhos de segurança** (CSP e outros). Se acrescentar uma biblioteca ou serviço

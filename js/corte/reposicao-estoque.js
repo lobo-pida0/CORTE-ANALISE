@@ -80,8 +80,11 @@ function lerLinhasReposicao(linhas) {
     return { itens, ignoradosCorte: ignorados, periodo };
 }
 
-function obterConfigReposicao() { return Object.assign({}, CONFIG_PADRAO_REPOSICAO, lerJSONLocal(CHAVE_CONFIG_REPOSICAO, {})); }
-function salvarConfigReposicao(cfg) { try { localStorage.setItem(CHAVE_CONFIG_REPOSICAO, JSON.stringify(cfg)); } catch (e) { /* ignora */ } }
+// Quem não é admin (liberação ve_reposicao) só consulta: vê o saldo, a fila e a configuração que o admin publicou.
+const ehAdminReposicao = () => !!(typeof sessaoAdminAtual !== 'undefined' && sessaoAdminAtual && papelUsuarioAtual === 'admin');
+const reposicaoNuvem = { fila: null, config: null, por: '', em: null };   // o que veio da nuvem (só para quem consulta)
+function obterConfigReposicao() { return Object.assign({}, CONFIG_PADRAO_REPOSICAO, ehAdminReposicao() ? lerJSONLocal(CHAVE_CONFIG_REPOSICAO, {}) : (reposicaoNuvem.config || {})); }
+function salvarConfigReposicao(cfg) { if (!ehAdminReposicao()) return; try { localStorage.setItem(CHAVE_CONFIG_REPOSICAO, JSON.stringify(cfg)); } catch (e) { /* ignora */ } agendarPublicacaoFilaReposicao(); }
 let baseReposicaoMemoria = null;
 function obterBaseReposicao() { return baseReposicaoMemoria; }
 function definirBaseReposicao(base) { baseReposicaoMemoria = base; }
@@ -98,7 +101,8 @@ async function salvarBaseReposicaoIDB(base) {
 }
 // Lê o saldo guardado (uma vez por página). Aproveita e tira do localStorage uma cópia antiga, se houver.
 async function carregarBaseReposicao() {
-    if (baseReposicaoMemoria) return baseReposicaoMemoria;
+    if (!ehAdminReposicao()) return carregarReposicaoDaNuvem();
+    if (baseReposicaoMemoria) { sincronizarReposicaoComNuvem(); return baseReposicaoMemoria; }
     try {
         const db = await abrirIDBReposicao();
         const base = await new Promise((ok, erro) => { const r = db.transaction('kv').objectStore('kv').get('base'); r.onsuccess = () => ok(r.result || null); r.onerror = () => erro(r.error); });
@@ -108,12 +112,79 @@ async function carregarBaseReposicao() {
         const antiga = lerJSONLocal(CHAVE_BASE_REPOSICAO, null);
         if (antiga) { if (!baseReposicaoMemoria) { baseReposicaoMemoria = antiga; await salvarBaseReposicaoIDB(antiga); } localStorage.removeItem(CHAVE_BASE_REPOSICAO); }
     } catch (e) { /* ignora */ }
+    sincronizarReposicaoComNuvem();
     return baseReposicaoMemoria;
 }
-function obterFilaReposicao() { const f = lerJSONLocal(CHAVE_FILA_REPOSICAO, []); return Array.isArray(f) ? f : []; }
+function obterFilaReposicao() {
+    const f = ehAdminReposicao() ? lerJSONLocal(CHAVE_FILA_REPOSICAO, []) : reposicaoNuvem.fila;
+    return Array.isArray(f) ? f : [];
+}
 function salvarFilaReposicao(fila) {
+    if (!ehAdminReposicao()) return;
     try { localStorage.setItem(CHAVE_FILA_REPOSICAO, JSON.stringify(fila)); }
     catch (e) { showToast('<i class="fas fa-triangle-exclamation"></i> Não coube a fila no navegador: ' + escHtml(e.message), true); }
+    agendarPublicacaoFilaReposicao();
+}
+
+// ---------------- NUVEM (tabela reposicao_publicada) ----------------
+// Linha 'base' = saldo importado (grande, só muda na importação); linha 'fila' = fila de corte + configuração.
+async function publicarReposicaoNuvem(parte) {
+    if (!supabaseClient || !ehAdminReposicao()) return;
+    const base = baseReposicaoMemoria; if (parte === 'base' && !base) return;
+    const linha = parte === 'base'
+        ? { id: 'base', dados: base, importado_em: base.importadoEm || null }
+        : { id: 'fila', dados: { fila: lerJSONLocal(CHAVE_FILA_REPOSICAO, []), config: lerJSONLocal(CHAVE_CONFIG_REPOSICAO, {}) }, importado_em: base ? base.importadoEm || null : null };
+    try {
+        const { error } = await supabaseClient.from('reposicao_publicada').upsert({ ...linha, atualizado_em: new Date().toISOString(), atualizado_por: sessaoAdminAtual.user.email.split('@')[0].toUpperCase() });
+        if (error) throw error;
+        registrarLogDebug('log', [`[NUVEM] Reposição (${parte}) publicada.`]);
+    } catch (e) {
+        registrarLogDebug('error', ['Reposição: falha ao publicar na nuvem: ' + e.message]);
+        showToast('<i class="fas fa-triangle-exclamation"></i> Salvou aqui, mas não consegui publicar a reposição na nuvem — quem só consulta ainda vê a versão anterior.', true);
+    }
+}
+let timerPublicarFilaReposicao = null;
+function agendarPublicacaoFilaReposicao() { clearTimeout(timerPublicarFilaReposicao); timerPublicarFilaReposicao = setTimeout(() => publicarReposicaoNuvem('fila'), 1500); }
+// Admin: se a nuvem não tem o saldo que está aqui (ou a fila está diferente), publica — vale também para o saldo importado antes de existir a nuvem.
+let reposicaoSincronizada = false;
+async function sincronizarReposicaoComNuvem() {
+    if (reposicaoSincronizada || !supabaseClient || !ehAdminReposicao() || !baseReposicaoMemoria) return;
+    reposicaoSincronizada = true;
+    try {
+        const { data, error } = await supabaseClient.from('reposicao_publicada').select('id, importado_em, dados').eq('id', 'fila').maybeSingle();
+        if (error) throw error;
+        const { data: cab } = await supabaseClient.from('reposicao_publicada').select('importado_em').eq('id', 'base').maybeSingle();
+        if (!cab || cab.importado_em !== (baseReposicaoMemoria.importadoEm || null)) await publicarReposicaoNuvem('base');
+        const filaAqui = JSON.stringify({ fila: lerJSONLocal(CHAVE_FILA_REPOSICAO, []), config: lerJSONLocal(CHAVE_CONFIG_REPOSICAO, {}) });
+        if (!data || JSON.stringify(data.dados) !== filaAqui) await publicarReposicaoNuvem('fila');
+    } catch (e) { reposicaoSincronizada = false; registrarLogDebug('error', ['Reposição: não consegui conferir a nuvem: ' + e.message]); }
+}
+// Quem só consulta: baixa o que o admin publicou. O saldo (grande) só é baixado de novo quando o admin importar outro.
+async function carregarReposicaoDaNuvem() {
+    if (!supabaseClient || !sessaoAdminAtual) return baseReposicaoMemoria;
+    try {
+        const { data: linhas, error } = await supabaseClient.from('reposicao_publicada').select('id, importado_em, atualizado_em, atualizado_por');
+        if (error) throw error;
+        const cab = Object.fromEntries((linhas || []).map(l => [l.id, l]));
+        if (cab.base && (!baseReposicaoMemoria || baseReposicaoMemoria.importadoEm !== cab.base.importado_em)) {
+            const { data, error: e2 } = await supabaseClient.from('reposicao_publicada').select('dados').eq('id', 'base').single();
+            if (e2) throw e2;
+            baseReposicaoMemoria = data.dados;
+        }
+        if (cab.fila) {
+            const { data, error: e3 } = await supabaseClient.from('reposicao_publicada').select('dados').eq('id', 'fila').single();
+            if (e3) throw e3;
+            reposicaoNuvem.fila = (data.dados && data.dados.fila) || []; reposicaoNuvem.config = (data.dados && data.dados.config) || {};
+        }
+        const ult = [cab.base, cab.fila].filter(Boolean).sort((a, b) => String(b.atualizado_em).localeCompare(String(a.atualizado_em)))[0];
+        reposicaoNuvem.por = ult ? ult.atualizado_por || '' : ''; reposicaoNuvem.em = ult ? ult.atualizado_em : null;
+        // "OPs já no caminho do corte" vem das OPs publicadas (quem só usa a Análise de Pedidos não baixa elas sozinho)
+        if ((typeof bancoDadosOPs === 'undefined' || !bancoDadosOPs || !bancoDadosOPs.length) && typeof buscarTodasLinhasSupabase === 'function') {
+            const ops = await buscarTodasLinhasSupabase('ops');
+            if (ops && ops.length) { bancoDadosOPs = ops.map(linhaSupabaseParaOP); cacheGruposPorReferencia = null; }
+        }
+    } catch (e) { registrarLogDebug('error', ['Reposição: não consegui baixar da nuvem: ' + e.message]); }
+    return baseReposicaoMemoria;
 }
 
 // Calcula cobertura, nível, quanto cortar e a curva ABC de cada item. Também sem tela.
@@ -186,6 +257,7 @@ function importarSaldoReposicao(ev) {
             catch (err) { registrarLogDebug('error', ['Reposição: não consegui guardar o saldo no navegador: ' + err.message]); showToast('<i class="fas fa-triangle-exclamation"></i> O saldo foi lido, mas não consegui guardá-lo no navegador: ao recarregar a página, importe de novo.', true); }
             registrarAtualizacao('reposicaoEstoque'); atualizarIndicadoresDeAtualizacao();
             renderizarReposicao();
+            publicarReposicaoNuvem('base').then(() => publicarReposicaoNuvem('fila'));   // quem só consulta passa a ver este saldo
             showToast(`<i class="fas fa-check-double"></i> Saldo importado: ${fmtRep(res.itens.length)} referências${res.ignoradosCorte.length ? ` (${res.ignoradosCorte.length} com "CORTE" na descrição ficaram de fora)` : ''}.`);
         } catch (err) {
             console.error('Erro ao importar saldo de estoque:', err);
@@ -277,6 +349,7 @@ function renderizarReposicao() {
     const base = obterBaseReposicao();
     if (!base || !Array.isArray(base.itens) || !base.itens.length) {
         if (info) info.textContent = '';
+        if (!ehAdminReposicao()) { raiz.innerHTML = `<div class="ap-vazio"><i class="fas fa-boxes-stacked" style="font-size:28px; opacity:.6;"></i><p><strong>O admin ainda não publicou o saldo de estoque.</strong></p><p style="font-size:12px; color:var(--texto-secundario);">Quando ele importar o relatório, a reposição e a fila de corte aparecem aqui.</p></div>`; return; }
         raiz.innerHTML = `<div class="ap-vazio"><i class="fas fa-boxes-stacked" style="font-size:28px; opacity:.6;"></i>
             <p><strong>Importe o relatório SALDO_ESTOQUE_POR_REFERENCIA</strong> (botão IMPORTAR SALDO acima).</p>
             <p style="font-size:12px; color:var(--texto-secundario);">O sistema calcula a cobertura de cada referência (estoque − pendente + OP ÷ média de vendas), mostra o que mais precisa repor e você monta a fila de corte de reposição na ordem que quiser. Linhas com "CORTE" no começo da descrição ficam de fora.</p></div>`;
@@ -287,7 +360,7 @@ function renderizarReposicao() {
     const ranking = rankingReposicao(calc, cfg);
     const fila = obterFilaReposicao(), naFila = new Set(fila.map(f => f.ref));
     const ehAdmin = !!(sessaoAdminAtual && papelUsuarioAtual === 'admin');
-    if (info) info.textContent = `${base.arquivo || 'planilha'} · importado ${formatarTempoRelativoRep(base.importadoEm)}${base.periodo ? ' · vendas de ' + base.periodo : ''}`;
+    if (info) info.textContent = `${base.arquivo || 'planilha'} · importado ${formatarTempoRelativoRep(base.importadoEm)}${base.periodo ? ' · vendas de ' + base.periodo : ''}${!ehAdmin && reposicaoNuvem.em ? ` · fila atualizada ${formatarTempoRelativoRep(reposicaoNuvem.em)}${reposicaoNuvem.por ? ' por ' + reposicaoNuvem.por : ''} (só consulta)` : ''}`;
 
     const contNivel = [0, 0, 0]; let pecas = 0;
     ranking.forEach(i => { contNivel[i.nivel]++; pecas += i.aCortar; });
@@ -349,7 +422,7 @@ function renderizarReposicao() {
             <td class="imprimir-esconder">${naFila.has(i.ref) ? '<span class="pill" style="background:var(--cor-fila); color:white;">NA FILA</span>' : (ehAdmin ? `<button class="btn" data-rep-add="${escHtml(i.ref)}" style="margin:0; padding:3px 9px; background:var(--cor-fila); color:white;"><i class="fas fa-plus"></i> FILA</button>` : '')}</td>
         </tr>`).join('');
 
-    const sel = (id, opcoes, valor, rot) => `<label>${rot}<select id="${id}">${opcoes.map(([v, t]) => `<option value="${escHtml(v)}"${String(valor) === String(v) ? ' selected' : ''}>${escHtml(t)}</option>`).join('')}</select></label>`;
+    const sel = (id, opcoes, valor, rot) => `<label>${rot}<select id="${id}"${ehAdmin ? '' : ' disabled'}>${opcoes.map(([v, t]) => `<option value="${escHtml(v)}"${String(valor) === String(v) ? ' selected' : ''}>${escHtml(t)}</option>`).join('')}</select></label>`;
     raiz.innerHTML = `
         <div class="ap-cartoes">
             ${cartao('RUPTURA', fmtRep(contNivel[0]), 'pedido maior que estoque + OP', 'var(--cor-alerta)')}
@@ -360,11 +433,11 @@ function renderizarReposicao() {
         </div>
 
         <div class="ap-filtros">
-            <label title="Quantos meses de venda o estoque + OPs deve cobrir">COBERTURA ALVO (meses)<input type="number" id="repAlvo" min="0.5" step="0.5" value="${cfg.alvoMeses}" style="width:90px;"></label>
-            <label title="Abaixo disso a referência é considerada de pouca saída e só aparece se estiver em ruptura">VENDA MÍNIMA (pçs/mês)<input type="number" id="repMediaMin" min="0" step="5" value="${cfg.mediaMin}" style="width:90px;"></label>
-            <label title="Arredonda a sugestão para cima (ex.: múltiplos de 10)">ARREDONDAR<input type="number" id="repArred" min="1" step="1" value="${cfg.arredondar}" style="width:70px;"></label>
+            <label title="Quantos meses de venda o estoque + OPs deve cobrir">COBERTURA ALVO (meses)<input type="number" id="repAlvo" ${ehAdmin ? '' : 'disabled'} min="0.5" step="0.5" value="${cfg.alvoMeses}" style="width:90px;"></label>
+            <label title="Abaixo disso a referência é considerada de pouca saída e só aparece se estiver em ruptura">VENDA MÍNIMA (pçs/mês)<input type="number" id="repMediaMin" ${ehAdmin ? '' : 'disabled'} min="0" step="5" value="${cfg.mediaMin}" style="width:90px;"></label>
+            <label title="Arredonda a sugestão para cima (ex.: múltiplos de 10)">ARREDONDAR<input type="number" id="repArred" ${ehAdmin ? '' : 'disabled'} min="1" step="1" value="${cfg.arredondar}" style="width:70px;"></label>
             ${sel('repOrdem', [['prioridade', 'Prioridade (falta + giro)'], ['urgencia', 'Urgência (menor cobertura)'], ['volume', 'Volume (mais peças a cortar)']], cfg.ordem, 'ORDENAR POR')}
-            <label style="flex-direction:row; align-items:center; gap:6px; padding-bottom:6px;" title="Usa o Estoque Mínimo da planilha quando ele for maior que a cobertura alvo"><input type="checkbox" id="repUsarMin" ${cfg.usarMinimo ? 'checked' : ''}> RESPEITAR ESTOQUE MÍNIMO</label>
+            <label style="flex-direction:row; align-items:center; gap:6px; padding-bottom:6px;" title="Usa o Estoque Mínimo da planilha quando ele for maior que a cobertura alvo"><input type="checkbox" id="repUsarMin" ${ehAdmin ? '' : 'disabled'} ${cfg.usarMinimo ? 'checked' : ''}> RESPEITAR ESTOQUE MÍNIMO</label>
         </div>
 
         <div class="secao ap-secao" id="secaoFilaReposicao">
