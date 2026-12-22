@@ -197,6 +197,8 @@ function renderizarSequenciamentoCostura() {
 
     // As marcações ficam só na tela; a tabela é redesenhada sozinha (recarga da nuvem a cada 3 min,
     // mudança de pessoas etc.), então guarda as OPs marcadas antes e marca de novo depois.
+    const tipoPlanoSeq = typeof tipoPlanoDoGrupoSelecionado === 'function' ? tipoPlanoDoGrupoSelecionado() : 'costura';
+    let planosAnteriores = new Map(); try { if (typeof mapaPlanosAnterioresSeq === 'function') planosAnteriores = mapaPlanosAnterioresSeq(tipoPlanoSeq); } catch (e) { /* sem planos */ }
     const marcadasAntes = new Set([...document.querySelectorAll('#seqCostListaOPs .check-imprimir-seq:checked')].map(c => c.dataset.id));
     $('seqCostListaOPs').innerHTML = filaComResultado.map((op, indice) => {
         const tempoTexto = op.tempoCostura === null
@@ -250,7 +252,8 @@ function renderizarSequenciamentoCostura() {
         const semTempoNoGrupo = grupo === 'ENFESTO' || grupo === 'ETIQUETACAO' || !op.dataInicioProducao;   // sem previsão (OP sem tempo) também não apaga
         return separador + `<tr data-seq-chave="${chaveLinha}" title="Clique 2 vezes para ver os pedidos que esta OP atende" style="${(comecaHoje || semTempoNoGrupo) ? '' : 'opacity:0.6;'}">
             <td><input type="checkbox" class="check-imprimir-seq" data-id="${chaveLinha}"${marcadasAntes.has(chaveLinha) ? ' checked' : ''}></td>
-            <td>${setasHtml}<strong>${op.op}</strong></td>
+            <td>${setasHtml}<strong>${op.op}</strong>${(() => { const pl = planosAnteriores.get(montarChaveOP(op.ciclo, op.op)); if (!pl) return '';
+                return ` <button type="button" class="alerta-plano-seq" data-plano-op="${chaveLinha}" title="Estava no plano de ${formatarDiaISOBR(pl[0].dia)}${pl.length > 1 ? ` (e em mais ${pl.length - 1} plano(s))` : ''} e continua na fila — clique para ver">!</button>`; })()}</td>
             <td><span style="color:${situacaoCor}; font-weight:700; font-size:11px;">${op.situacaoCostura}</span></td>
             <td>${op.prioridade ?? '—'}</td>
             <td>${dataFinalizacaoHtml}</td>
@@ -300,6 +303,32 @@ function abrirPedidosDaOPSequencia(opId, ciclo, jaBuscou) {
             <div style="font-size:12px; color:var(--texto-secundario); margin-bottom:10px;">${escHtml(op.descRef || '')}${op.cor ? ' · ' + escHtml(op.cor) : ''}${op.qtd ? ' · ' + Number(op.qtd).toLocaleString('pt-BR') + ' peças' : ''} · Dias atraso da OP: ${htmlDiasAtrasoOP(op.diasAtraso ?? null)} (o pedido mais atrasado que ela atende)</div>
             <div style="overflow:auto;">${corpo}</div>
             <div style="font-size:11px; color:var(--texto-secundario); margin-top:8px;">Da Análise de Pedidos: pedidos com falta de estoque que recebem peças desta OP. Nec. Fat. = Necessidade de Faturamento (ou Prev. Fat. quando não tem).</div>
+        </div>`;
+    $('modalPedidosDaOP').style.display = 'flex';
+}
+
+const formatarDiaISOBR = iso => { if (!iso) return '—'; const [a, m, d] = String(iso).slice(0, 10).split('-'); return `${d}/${m}/${a}`; };
+// Clique no ⚠ da OP → em quais planos (dias anteriores) ela entrou e quanto saiu em cada dia.
+function abrirPlanosAnterioresDaOP(opId, ciclo) {
+    const tipo = typeof tipoPlanoDoGrupoSelecionado === 'function' ? tipoPlanoDoGrupoSelecionado() : 'costura';
+    const lista = (typeof mapaPlanosAnterioresSeq === 'function' ? mapaPlanosAnterioresSeq(tipo) : new Map()).get(montarChaveOP(ciclo, opId)) || [];
+    const op = (montarFilaSequenciamentoCostura($('seqCostGrupo').value) || []).find(o => String(o.op) === String(opId) && String(o.ciclo || '') === String(ciclo || '')) || { op: opId };
+    const DIAS_SEMANA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+    const diaSemana = iso => { const [a, m, d] = iso.split('-').map(Number); return DIAS_SEMANA[new Date(a, m - 1, d).getDay()]; };
+    const txtSaiu = x => x.saiu === null ? '<span style="color:var(--texto-secundario);">sem conferência ainda</span>'
+        : x.saiu <= 0 ? '<strong style="color:var(--cor-alerta);">não saiu nada</strong>'
+        : `<strong style="color:#E07B39;">${x.saiu.toLocaleString('pt-BR')}</strong> (parcial)`;
+    $('modalPedidosDaOP').innerHTML = `
+        <div class="modal-card" style="width:620px; max-width:94vw; border-top:5px solid #E07B39; max-height:85vh; display:flex; flex-direction:column;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; border-bottom:2px solid var(--borda-cor); padding-bottom:10px;">
+                <h2 style="margin:0; color:var(--texto-cor); display:flex; align-items:center; gap:10px; font-size:16px;"><i class="fas fa-triangle-exclamation" style="color:#E07B39;"></i> OP ${escHtml(String(opId))} — ESTAVA NO PLANO E NÃO FOI FEITA</h2>
+                <button onclick="fecharModais()" class="modal-fechar-btn"><i class="fas fa-times"></i></button>
+            </div>
+            <div style="font-size:12px; color:var(--texto-secundario); margin-bottom:10px;">${escHtml(op.descRef || '')}${op.cor ? ' · ' + escHtml(op.cor) : ''} · continua na Sequência (${escHtml(op.situacaoCostura || '')}).</div>
+            <div style="overflow:auto;">${lista.length ? `<table class="tabela-dados" style="width:100%;"><thead><tr><th>PLANO DO DIA</th><th class="num">PEÇAS PLANEJADAS</th><th>SAÍDA NESSE DIA</th></tr></thead><tbody>
+                ${lista.map(x => `<tr><td><strong>${formatarDiaISOBR(x.dia)}</strong> <span style="color:var(--texto-secundario); font-size:11px;">(${diaSemana(x.dia)})</span></td><td class="num">${(x.qtd || 0).toLocaleString('pt-BR')}</td><td>${txtSaiu(x)}</td></tr>`).join('')}
+                </tbody></table>` : '<div style="padding:16px; color:var(--texto-secundario);">Essa OP não está em nenhum plano de dias anteriores.</div>'}</div>
+            <div style="font-size:11px; color:var(--texto-secundario); margin-top:8px;">Planos salvos com o botão SALVAR NO PLANO (${escHtml(typeof nomePlanoDoTipo === 'function' ? nomePlanoDoTipo(tipo).replace('plano de hoje', 'plano da costura') : tipo)}). A saída vem da conferência do plano (aba PLANO).</div>
         </div>`;
     $('modalPedidosDaOP').style.display = 'flex';
 }

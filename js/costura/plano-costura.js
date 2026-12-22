@@ -133,6 +133,23 @@ function compararPlanoCostura(dia, tipo) {
     };
 }
 
+// ---- OPs de planos de DIAS ANTERIORES que continuam na Sequência (não foram feitas): ⚠ na lista da Sequência.
+// Devolve Map "ciclo-OP" → [{ dia, qtd, saiu }] (o plano mais recente primeiro). saiu = peças que saíram no dia do plano
+// pela conferência (null = dia ainda sem conferência: relatório não importado).
+function mapaPlanosAnterioresSeq(tipo) {
+    const hoje = hojeISOLocalPlanoCostura(), planos = obterPlanosCostura(tipo), mapa = new Map();
+    Object.keys(planos).filter(d => d < hoje).sort().reverse().forEach(dia => {
+        const pl = planos[dia]; if (!pl || !Array.isArray(pl.ops)) return;
+        let conf = null; try { conf = compararPlanoCostura(dia, tipo); } catch (e) { /* sem dados de conferência */ }
+        const saidaPorOP = conf && conf.estado === 'conferido' ? new Map(conf.itens.map(x => [chaveOPPlanoCostura(x), x.saiu])) : null;
+        pl.ops.forEach(o => {
+            const k = chaveOPPlanoCostura(o);
+            (mapa.get(k) || mapa.set(k, []).get(k)).push({ dia, qtd: o.qtd || 0, saiu: saidaPorOP ? (saidaPorOP.get(k) || 0) : null });
+        });
+    });
+    return mapa;
+}
+
 // ---- botão SALVAR NO PLANO (aba SEQUÊNCIA): grava de uma vez as OPs marcadas, no plano de HOJE (soma ao que já estava).
 function opEstaNoPlanoCostura(op, ciclo, dia) {
     const k = montarChaveOP(ciclo, op);

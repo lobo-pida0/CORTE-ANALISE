@@ -1408,3 +1408,8 @@ body.modo-analise #toggleSidebarPrioridades-2, body.modo-analise #btnMenuMaisOpc
 #avisoDefasagemKPI .selo-data-dado.selo-data-velho { background:#E07B39; color:#fff; border-color:#E07B39; }
 .prep-selo-data .selo-data-dado { background:var(--bg-painel); color:var(--texto-cor); border:1px solid var(--borda-cor); }
 .prep-selo-data .selo-data-dado.selo-data-velho { background:#E07B39; color:#fff; border-color:#E07B39; }
+
+/* ⚠ na OP da Sequência que estava num plano de dia anterior e continua na fila */
+.alerta-plano-seq { border: 0; background: #E07B39; color: #fff; border-radius: 50%; width: 20px; height: 20px; padding: 0; margin-left: 6px; font-size: 13px; font-weight: 900; line-height: 20px; text-align: center; cursor: pointer; vertical-align: middle; }
+.alerta-plano-seq:hover { filter: brightness(1.1); }
+@media print { .alerta-plano-seq { display: none; } }

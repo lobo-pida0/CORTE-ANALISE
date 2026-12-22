@@ -111,7 +111,7 @@ function inicializarEventosUI() {
         wireEvento('inputSaldoReposicao', 'change', importarSaldoReposicao);
         executarSeguro('ligar eventos da análise de pedidos', ligarEventosAnalisePedidos);
         wireEvento('abrirAba-aba-kpi', 'click', (event) => { abrirAba(event, 'aba-kpi'); renderizarGraficoKPI(); carregarEfCosturaDaNuvem(); carregarEfAcabDaNuvem(); });
-        wireEvento('abrirAba-aba-seq-costura', 'click', (event) => { abrirAba(event, 'aba-seq-costura'); renderizarSequenciamentoCostura(); carregarEfCosturaDaNuvem().then(() => atualizarEficienciaSeqCostura()); carregarCalendarioProducaoDaNuvem(); renderizarOpsRemovidasSeqCostura(); renderizarOpsOcultasSeqCostura(); carregarOpsRemovidasSeqCosturaDaNuvem(); carregarOrdemManualEnfestoDaNuvem(); if (typeof carregarAtrasoPorOPDaNuvem === 'function') carregarAtrasoPorOPDaNuvem(); });
+        wireEvento('abrirAba-aba-seq-costura', 'click', (event) => { abrirAba(event, 'aba-seq-costura'); renderizarSequenciamentoCostura(); carregarEfCosturaDaNuvem().then(() => atualizarEficienciaSeqCostura()); carregarCalendarioProducaoDaNuvem(); renderizarOpsRemovidasSeqCostura(); renderizarOpsOcultasSeqCostura(); carregarOpsRemovidasSeqCosturaDaNuvem(); carregarOrdemManualEnfestoDaNuvem(); if (typeof carregarAtrasoPorOPDaNuvem === 'function') carregarAtrasoPorOPDaNuvem(); if (typeof carregarPlanosCosturaDaNuvem === 'function') carregarPlanosCosturaDaNuvem().then(() => renderizarSequenciamentoCostura()); });
         wireEvento('abrirAba-aba-preparacao', 'click', (event) => { abrirAba(event, 'aba-preparacao'); renderizarPreparacao(); carregarUrgentesPreparacaoDaNuvem(); });
         wireEvento('inputPorOPPreparacao', 'change', () => { processarPorOPPreparacao(); });
         wireEvento('inputTemposPreparacao', 'change', () => { importarTemposPreparacao(); });
@@ -133,6 +133,10 @@ function inicializarEventosUI() {
         wireEvento('btnGerenciarDiasExtras', 'click', () => { renderizarModalDiasExtras(); $('modalDiasExtras').style.display = 'flex'; });
         wireEvento('checkTudoSeqCostura', 'change', (e) => { $$('.check-imprimir-seq').forEach(cb => cb.checked = e.target.checked); });
         wireEvento('btnPlanoSeqCostura', 'click', () => { adicionarMarcadasAoPlanoCostura(); });
+        wireEvento('seqCostListaOPs', 'click', (e) => {   // ⚠ da OP que estava em plano anterior → quando entrou no plano
+            const b = e.target.closest('.alerta-plano-seq'); if (!b) return;
+            const [op, ciclo] = b.dataset.planoOp.split('|'); abrirPlanosAnterioresDaOP(op, ciclo);
+        });
         wireEvento('seqCostListaOPs', 'dblclick', (e) => {   // duplo clique na OP → pedidos que ela atende
             if (e.target.closest('button, input, a')) return;
             const tr = e.target.closest('tr[data-seq-chave]'); if (!tr) return;

@@ -89,6 +89,9 @@ andamento" sempre antes de "Aguardando"; o empate segue a ordem antiga (data lim
 Duplo clique na OP da Sequência abre os **pedidos que ela atende** (pedido, cliente, Nec. Fat., dias de atraso e peças
 desta OP para cada um), o mais atrasado primeiro. A lista vem da Análise de Pedidos, junto com os dias de atraso
 (coluna `pedidos` de `atraso_por_op`, `supabase/atraso-por-op-pedidos.sql`).
+OP que estava num **plano de dia anterior** (SALVAR NO PLANO) e continua na Sequência ganha um **!** laranja ao lado do número;
+clicando, mostra em quais dias ela entrou no plano, as peças planejadas e quanto saiu no dia (conferência do plano).
+Vale o plano do tipo do grupo (costura, acabamento ou enfesto). A Sequência baixa os planos da nuvem ao abrir.
 Sequência e Preparação mostram de quando é o POR_OP ("POR_OP: dd/mm hh:mm"), em laranja se não for de hoje.
 A data é gravada na importação e publicada em `metadados_sistema` (id `porop`) para o papel sequência.
 
