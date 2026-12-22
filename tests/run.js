@@ -537,6 +537,15 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
       $('seqCostGrupo').value = grupoBak; renderizarSequenciamentoCostura();
       return [comAlerta, tituloAlerta.includes(br(dia(-1))) && /mais 1 plano/.test(tituloAlerta), JSON.stringify(dias) === JSON.stringify([br(dia(-1)) + '|40', br(dia(-3)) + '|50'])];
     }), [['8501|211'], true, true]);
+    igual('botão ESPAÇO do console: lista o que ocupa o navegador, maior primeiro; pedidos por OP não vão mais para o navegador', await p.evaluate(() => {
+      localStorage.setItem('__testeGrande', 'x'.repeat(200000));
+      $('btnEspacoConsoleDebug').click();
+      const u = usoEspacoNavegador(), logs = $('corpoConsoleDebug').textContent;
+      guardarAtrasoPorOP({ '211-1': 1 }, new Date().toISOString(), { '211-1': [{ pedido: 'X' }] });
+      const r = [u.itens[0].chave, u.itens[0].kb >= 390, /ESPAÇO DO NAVEGADOR/.test(logs) && /__testeGrande/.test(logs), localStorage.getItem('atrasoPorOPPedidos') === null, (obterPedidosDaOPAtraso('211-1') || []).length];
+      localStorage.removeItem('__testeGrande'); _pedidosPorOPMemoria = null; localStorage.removeItem('atrasoPorOP');
+      return r;
+    }), ['__testeGrande', true, true, true, 1]);
     igual('Sequência da CALÇA em ordem de DIAS ATRASO (Em andamento antes de Aguardando; maior atraso primeiro, "—" no fim)', await p.evaluate(() => {
       const bak = localStorage.getItem('porOPCosturaDetalhado'), bakA = localStorage.getItem('atrasoPorOP');
       const op = (n, local, fin) => ({ op: n, ciclo: '211', local, ref: '', descRef: 'CALCA', cor: '', diasLocal: 1, tipoProduto: '', prioridade: 99, qtd: 10, minutosCostura: 10, dataFinalizacao: fin });

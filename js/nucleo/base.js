@@ -456,6 +456,20 @@ let ultimoAvisoEspacoCheio = 0;
     Storage.prototype.__protegidoCortePro = true;
 })();
 
+// 💾 O que está ocupando o espaço do navegador (localStorage), as maiores chaves primeiro — botão ESPAÇO do console.
+// O navegador guarda texto em UTF-16 (2 bytes por caractere): o limite de ~5 MB dá uns 2,5 milhões de caracteres.
+function usoEspacoNavegador() {
+    const itens = [];
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); itens.push({ chave: k, kb: Math.round(((k.length + (localStorage.getItem(k) || '').length) * 2) / 1024) }); }
+    itens.sort((a, b) => b.kb - a.kb);
+    return { totalKb: itens.reduce((t, x) => t + x.kb, 0), itens };
+}
+function relatarEspacoNavegador() {
+    const u = usoEspacoNavegador(), mb = kb => (kb / 1024).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+    registrarLogDebug('log', [`ESPAÇO DO NAVEGADOR: ${mb(u.totalKb)} MB usados (limite ~5 MB) em ${u.itens.length} itens. Maiores: ` + u.itens.slice(0, 12).map(x => `${x.chave} ${mb(x.kb)} MB`).join(' · ')]);
+    return u;
+}
+
 // 📦 Carrega um script da internet só quando for usar (ex: ExcelJS, que só
 // serve pra BAIXAR Excel — não precisa pesar na abertura da página).
 // Devolve true se carregou, false se falhou (sem internet, CDN fora, bloqueio).
