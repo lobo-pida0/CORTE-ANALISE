@@ -27,6 +27,7 @@ registrarLogDebug('log', ['[NUVEM v2] window.supabase = ' + (typeof window.supab
 let sessaoAdminAtual = null; // guarda a sessão do usuário logado (null = visitante)
 let papelUsuarioAtual = null; // 'admin', 'usuario', 'sequencia' ou 'tv' — só tem valor quando sessaoAdminAtual existe
 let veAnalisePedidosAtual = false; // liberação individual (coluna ve_analise_pedidos em papeis_usuario) — admin sempre vê
+let veReposicaoAtual = false;     // liberação individual (coluna ve_reposicao): vê a aba REPOSIÇÃO publicada pelo admin (só consulta)
 let veKpiCompletoAtual = false;    // liberação individual (coluna ve_kpi_completo): o papel 'sequencia' vê também o KPI POR SETOR (corte)
 
 // Converte uma OP do formato usado no sistema (bancoDadosOPs) pro formato de
@@ -96,7 +97,7 @@ const PAPEIS_CONHECIDOS = ['admin', 'usuario', 'sequencia', 'tv', 'remessa', 'an
 const papelSoAnalise = () => papelUsuarioAtual === 'remessa' || papelUsuarioAtual === 'analise';   // só usam a Análise de Pedidos
 const precisaDadosGeraisNuvem = () => !!sessaoAdminAtual && papelUsuarioAtual !== 'admin' && !papelSoAnalise();
 async function verificarPapelUsuario() {
-    papelUsuarioAtual = null; veAnalisePedidosAtual = false; veKpiCompletoAtual = false;
+    papelUsuarioAtual = null; veAnalisePedidosAtual = false; veKpiCompletoAtual = false; veReposicaoAtual = false;
     if (!sessaoAdminAtual || !supabaseClient) return;
     try {
         const email = sessaoAdminAtual.user.email;
@@ -105,6 +106,7 @@ async function verificarPapelUsuario() {
         papelUsuarioAtual = data && PAPEIS_CONHECIDOS.includes(data.papel) ? data.papel : 'tv';
         veAnalisePedidosAtual = papelUsuarioAtual === 'admin' || !!(data && data.ve_analise_pedidos);
         veKpiCompletoAtual = !!(data && data.ve_kpi_completo);
+        veReposicaoAtual = papelUsuarioAtual === 'admin' || !!(data && data.ve_reposicao);
         if (!data) registrarLogDebug('log', [`A conta ${email} não está cadastrada em papeis_usuario — entrou só com acesso ao modo TV.`]);
     } catch (e) {
         registrarLogDebug('error', ['Não consegui checar o papel do usuário, liberando só o modo TV: ' + e.message]);
@@ -170,6 +172,7 @@ function abaLiberadaAgora(idAba) {
     if (!sessaoAdminAtual) return false;   // sem login não vê nenhuma aba (fica na tela de login)
     if (papelUsuarioAtual === 'admin') return true;
     if (idAba === 'aba-analise-pedidos') return veAnalisePedidosAtual && papelUsuarioAtual !== 'tv';   // liberação por pessoa, não por papel
+    if (idAba === 'aba-reposicao') return veReposicaoAtual && papelUsuarioAtual !== 'tv';   // liberação por pessoa (só consulta o que o admin publicou)
     if (papelSoAnalise()) return false;   // só a Análise de Pedidos (remessa: e lá dentro só as remessas; analise: todas as visões)
     if (papelUsuarioAtual === 'usuario') return ABAS_LIBERADAS_PARA_USUARIO.includes(idAba);
     if (papelUsuarioAtual === 'sequencia') return ABAS_LIBERADAS_PARA_SEQUENCIA.includes(idAba);

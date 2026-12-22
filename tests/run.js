@@ -1165,6 +1165,43 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
     return f;
   }), ['X2:40']);
 
+  igual('reposição: aba liberada para admin e para quem tem ve_reposicao; o resto não vê', await p.evaluate(() => {
+    const vel = [sessaoAdminAtual, papelUsuarioAtual, veReposicaoAtual, veAnalisePedidosAtual], r = [];
+    sessaoAdminAtual = sessaoAdminAtual || { user: { email: 'x@x' } };
+    for (const [papel, lib] of [['admin', true], ['analise', true], ['analise', false], ['usuario', false], ['sequencia', true], ['tv', true]]) { papelUsuarioAtual = papel; veReposicaoAtual = lib; veAnalisePedidosAtual = papel === 'analise'; r.push(papel + ':' + abaLiberadaAgora('aba-reposicao') + ':' + abaLiberadaAgora('aba-analise-pedidos')); }
+    [sessaoAdminAtual, papelUsuarioAtual, veReposicaoAtual, veAnalisePedidosAtual] = vel; return r;
+  }), ['admin:true:true', 'analise:true:true', 'analise:false:true', 'usuario:false:false', 'sequencia:true:false', 'tv:false:false']);
+  igual('reposição: admin publica saldo e fila na nuvem; quem só consulta vê a mesma fila, sem botões de mexer', await p.evaluate(async () => {
+    const vel = [sessaoAdminAtual, papelUsuarioAtual, veReposicaoAtual, supabaseClient, bancoDadosOPs];
+    const nuvem = {}, upserts = [];
+    const fake = { from: t => ({
+      upsert: l => { upserts.push(l.id); nuvem[l.id] = JSON.parse(JSON.stringify(l)); return Promise.resolve({ error: null }); },
+      select: cols => {
+        const linhas = () => Object.values(nuvem);
+        const q = { eq: (c, v) => ({ maybeSingle: () => Promise.resolve({ data: nuvem[v] || null, error: null }), single: () => Promise.resolve({ data: nuvem[v], error: null }) }),
+          then: (ok, er) => Promise.resolve({ data: linhas(), error: null }).then(ok, er), range: () => Promise.resolve({ data: [], error: null }) };
+        return q;
+      } }) };
+    supabaseClient = fake; sessaoAdminAtual = { user: { email: 'chefe@x' } }; papelUsuarioAtual = 'admin'; veReposicaoAtual = true;
+    ['reposicaoFilaCorte', 'reposicaoEstoqueConfig'].forEach(k => localStorage.removeItem(k));
+    definirBaseReposicao({ importadoEm: '2026-12-22T10:00:00.000Z', arquivo: 'saldo.xlsx', itens: lerLinhasReposicao([['Referência', 'Descrição', 'Qt Vendas', 'Estoque Físico', 'Média Vendas'], ['X1', 'A', 100, 0, 50], ['X2', 'B', 100, 0, 20]]).itens });
+    reposicaoSincronizada = false; await sincronizarReposicaoComNuvem();
+    adicionarNaFilaReposicao(['X2', 'X1']); await new Promise(ok => setTimeout(ok, 1700));
+    const publicouFila = nuvem.fila && nuvem.fila.dados.fila.map(f => f.ref).join(','), porAdmin = nuvem.fila && nuvem.fila.atualizado_por;
+    // agora a Luana (papel analise + ve_reposicao), em outro navegador: nada local
+    const filaAdmin = localStorage.getItem('reposicaoFilaCorte'); localStorage.removeItem('reposicaoFilaCorte');
+    definirBaseReposicao(null); papelUsuarioAtual = 'analise'; sessaoAdminAtual = { user: { email: 'luana@x' } }; bancoDadosOPs = [];
+    await carregarBaseReposicao(); abrirAba(null, 'aba-reposicao'); renderizarReposicao();
+    const raiz = document.getElementById('reposicaoConteudo');
+    const viu = obterFilaReposicao().map(f => f.ref).join(','), base = (obterBaseReposicao() || { itens: [] }).itens.length;
+    const semBotoes = !raiz.querySelector('[data-rep-add], [data-rep-mover], [data-rep-qtd], #btnRepAuto, #btnRepLimpar'), cfgTravada = document.getElementById('repAlvo').disabled;
+    const info = document.getElementById('reposicaoInfo').textContent;
+    adicionarNaFilaReposicao(['X1']); const naoMexeu = obterFilaReposicao().length;   // exigirAdmin barra
+    [sessaoAdminAtual, papelUsuarioAtual, veReposicaoAtual, supabaseClient, bancoDadosOPs] = vel;
+    definirBaseReposicao(null); reposicaoNuvem.fila = null; reposicaoNuvem.config = null; ['reposicaoFilaCorte', 'reposicaoEstoqueConfig', 'reposicaoFilaCortados'].forEach(k => localStorage.removeItem(k));
+    return [upserts.includes('base'), publicouFila, porAdmin, viu, base, semBotoes, cfgTravada, /só consulta/.test(info) && /CHEFE/.test(info), naoMexeu];
+  }), [true, 'X2,X1', 'CHEFE', 'X2,X1', 2, true, true, true, 2]);
+
   // ---------- 11. Fumaça: todas as abas abrem sem erro ----------
   const abas = await p.evaluate(() => [...document.querySelectorAll('[id^=aba-]')].map(e => e.id));
   for (const a of abas) { try { await p.evaluate(id => abrirAba(null, id), a); } catch (e) { falhas.push('abrir aba ' + a + ': ' + e.message.slice(0, 100)); } }
