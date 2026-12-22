@@ -84,6 +84,8 @@ DIAS ATRASO é calculada pelo sistema na Análise de Pedidos, igual à aba OPs A
 (hoje − data do pedido mais antigo que ela atende). O admin publica só o número por OP na tabela `atraso_por_op`
 (`supabase/atraso-por-op.sql`), para o papel sequência também ver. Sem análise, usa a coluna "Dias atraso" da Sincronização.
 A coluna DIAS ATRASO aparece em todos os grupos da Sequência e na Preparação, no lugar do antigo MÊS DESTINO.
+A Sequência de todos os grupos é ordenada pelos DIAS ATRASO (o mais atrasado primeiro, sem atraso no fim), com "Em
+andamento" sempre antes de "Aguardando"; o empate segue a ordem antiga (data limite/finalização e prioridade).
 Sequência e Preparação mostram de quando é o POR_OP ("POR_OP: dd/mm hh:mm"), em laranja se não for de hoje.
 A data é gravada na importação e publicada em `metadados_sistema` (id `porop`) para o papel sequência.
 

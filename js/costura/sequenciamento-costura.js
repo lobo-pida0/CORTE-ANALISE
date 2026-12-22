@@ -777,13 +777,14 @@ function montarFilaSequenciamentoCostura(chaveGrupo) {
             .map(op => ({ ...op, situacaoCostura: 'Aguardando', campoTempo: grupo.campoTempo }))
             .sort(compararPrioridadeCostura)
         : [];
-    let filaCompleta = [...emAndamento, ...aguardando].map(completarOPComAtraso);
-    if (chaveGrupo !== 'ENFESTO') return filaCompleta;
-    // Enfesto: ordem automática pelos DIAS ATRASO (o mais atrasado primeiro; sem atraso "—" no fim).
-    // Empate fica na ordem de prioridade de antes (sort é estável). As setas (ordem manual) continuam valendo por cima.
+    // Ordem de todos os grupos: DIAS ATRASO (o mais atrasado primeiro; sem atraso "—" no fim), "Em andamento" sempre antes
+    // de "Aguardando". Empate fica na ordem de prioridade/data finalização de antes (sort é estável).
     const atraso = op => (op.diasAtraso === null || op.diasAtraso === undefined || op.diasAtraso === '') ? -Infinity : Number(op.diasAtraso);
-    filaCompleta = filaCompleta.sort((x, y) => atraso(y) - atraso(x)).map(completarEnfestoComSincronizacao);
-    return aplicarOrdemManualEnfesto(filaCompleta);
+    const porAtraso = lista => lista.map(completarOPComAtraso).sort((x, y) => atraso(y) - atraso(x));
+    let filaCompleta = [...porAtraso(emAndamento), ...porAtraso(aguardando)];
+    if (chaveGrupo !== 'ENFESTO') return filaCompleta;
+    // Enfesto: as setas (ordem manual) continuam valendo por cima.
+    return aplicarOrdemManualEnfesto(filaCompleta.map(completarEnfestoComSincronizacao));
 }
 
 

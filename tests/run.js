@@ -474,6 +474,17 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
       if (bakA) localStorage.setItem('atrasoPorOP', bakA); else localStorage.removeItem('atrasoPorOP');
       return [mapa, semAnalise, comAnalise];
     }), [{ '211-7101': 30, '611-7102': -4 }, { '7101': 5, '7102': null }, { '7101': 30, '7102': null }]);
+    igual('Sequência da CALÇA em ordem de DIAS ATRASO (Em andamento antes de Aguardando; maior atraso primeiro, "—" no fim)', await p.evaluate(() => {
+      const bak = localStorage.getItem('porOPCosturaDetalhado'), bakA = localStorage.getItem('atrasoPorOP');
+      const op = (n, local, fin) => ({ op: n, ciclo: '211', local, ref: '', descRef: 'CALCA', cor: '', diasLocal: 1, tipoProduto: '', prioridade: 99, qtd: 10, minutosCostura: 10, dataFinalizacao: fin });
+      localStorage.setItem('porOPCosturaDetalhado', JSON.stringify([op('8101', 'PNP COST INF CALCA', '2026-12-01T12:00:00Z'), op('8102', 'PNP COST INF CALCA', '2026-12-20T12:00:00Z'),
+        op('8201', 'PNP AGUARD DEFINICAO COST INF', '2026-11-01T12:00:00Z'), op('8202', 'PNP AGUARD DEFINICAO COST INF', '2026-12-30T12:00:00Z'), op('8203', 'PNP AGUARD DEFINICAO COST INF', null), op('8204', 'PNP AGUARD DEFINICAO COST INF', '2026-12-10T12:00:00Z')]));
+      guardarAtrasoPorOP({ '211-8101': 2, '211-8102': 20, '211-8201': 4, '211-8202': 41, '211-8203': 15 }, new Date().toISOString());
+      const fila = montarFilaSequenciamentoCostura('CALCA').map(o => o.situacaoCostura[0] + ':' + o.op);
+      if (bak) localStorage.setItem('porOPCosturaDetalhado', bak); else localStorage.removeItem('porOPCosturaDetalhado');
+      if (bakA) localStorage.setItem('atrasoPorOP', bakA); else localStorage.removeItem('atrasoPorOP');
+      return fila;
+    }), ['E:8102', 'E:8101', 'A:8202', 'A:8203', 'A:8201', 'A:8204']);
     igual('Sequência do ENFESTO em ordem de DIAS ATRASO (maior primeiro, "—" no fim)', await p.evaluate(() => {
       const bak = localStorage.getItem('porOPCosturaDetalhado'), bakA = localStorage.getItem('atrasoPorOP'), bakO = localStorage.getItem('ordemManualEnfesto');
       const op = (n, local) => ({ op: n, ciclo: '211', local, ref: '', descRef: 'X', cor: '', diasLocal: 1, tipoProduto: '', prioridade: 1, qtd: 1, minutosCostura: null, dataFinalizacao: null });
