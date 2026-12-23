@@ -106,15 +106,16 @@ function opsVemAiSequencia(chaveGrupo) {
         .map(o => ({ ...o, diasAtraso: atraso(o) }))
         .sort((a, b) => (b.et - a.et) || ((b.diasAtraso ?? -1e9) - (a.diasAtraso ?? -1e9)));   // mais perto da costura primeiro
 }
-function htmlLinhasVemAiSequencia(chaveGrupo) {
+function htmlLinhasVemAiSequencia(chaveGrupo, marcadas, planosAnteriores) {
     const ops = opsVemAiSequencia(chaveGrupo); if (!ops || !ops.length) return '';
     const fmt = v => Math.round(v || 0).toLocaleString('pt-BR'), esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
     const nomeEtapa = e => (ETAPAS_ENTRADA_COSTURA.find(([n]) => n === e) || [e, ''])[1];
     const pecas = ops.reduce((t, o) => t + o.qtd, 0);
     const sep = `<tr class="seq-vem-ai-sep"><td colspan="14"><i class="fas fa-truck-ramp-box"></i> VEM AÍ — ainda antes de "aguardando definição": <strong>${ops.length} OP(s) · ${fmt(pecas)} peças</strong>
-        <span style="font-weight:400;">(filtros do quadro "O que vem para a costura interna", abaixo; não entram na previsão nem no plano)</span></td></tr>`;
+        <span style="font-weight:400;">(filtros do quadro "O que vem para a costura interna", abaixo; não entram na previsão — marque para salvar no plano)</span></td></tr>`;
     return sep + ops.map(o => `<tr class="seq-vem-ai" data-seq-chave="${esc(o.op)}|${esc(o.ciclo)}" title="Clique 2 vezes para ver os pedidos que esta OP atende">
-        <td></td><td><strong>${esc(o.op)}</strong></td>
+        <td><input type="checkbox" class="check-imprimir-seq" data-id="${esc(o.op)}|${esc(o.ciclo)}"${marcadas && marcadas.has(`${o.op}|${o.ciclo}`) ? ' checked' : ''} title="Marcar para salvar no plano"></td>
+        <td><strong>${esc(o.op)}</strong>${(() => { const pl = planosAnteriores && planosAnteriores.get(`${o.ciclo}-${o.op}`); return pl ? ` <button type="button" class="alerta-plano-seq" data-plano-op="${esc(o.op)}|${esc(o.ciclo)}" title="Estava no plano de ${pl[0].dia.split('-').reverse().join('/')} e ainda não chegou na costura — clique para ver">!</button>` : ''; })()}</td>
         <td><span style="font-size:11px; font-weight:700; color:var(--cor-historico);">Vem: ${esc(nomeEtapa(o.et))}</span><br><span style="font-size:10px; color:var(--texto-secundario);">${esc(o.local)}</span></td>
         <td>—</td><td>—</td>
         <td class="num">${typeof htmlDiasAtrasoOP === 'function' ? htmlDiasAtrasoOP(o.diasAtraso) : '—'}</td>

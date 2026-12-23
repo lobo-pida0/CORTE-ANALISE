@@ -97,7 +97,9 @@ Análise de Pedidos (só locais PNP; remessa 611 fora), publicados em `atraso_po
 produção" da Fila de Corte: INT = interna; oficina, MS e distribuição externa só aparecem com "Todos").
 Na tabela da Sequência (Calça, Camisa, Malha e Jaqueta/Gandola/Parka), embaixo das OPs do grupo, uma linha separadora
 "VEM AÍ" lista as OPs do mesmo grupo que ainda vêm (com os filtros do quadro), da mais perto da costura para a mais longe.
-Elas não entram na previsão nem no plano, e não saem na impressão.
+Elas não entram na previsão e não saem na impressão, mas podem ser **marcadas e salvas no plano** (o "marcar todas" só marca a fila).
+**DIA DO PLANO** (ao lado de SALVAR NO PLANO): escolhe em que dia as OPs marcadas entram no plano (padrão hoje), para programar a
+semana. Na aba PLANO dá para tirar OPs do plano de hoje e dos dias futuros.
 OP que estava num **plano de dia anterior** (SALVAR NO PLANO) e continua na Sequência ganha um **!** laranja ao lado do número;
 clicando, mostra em quais dias ela entrou no plano, as peças planejadas e quanto saiu no dia (conferência do plano).
 Vale o plano do tipo do grupo (costura, acabamento ou enfesto). A Sequência baixa os planos da nuvem ao abrir.

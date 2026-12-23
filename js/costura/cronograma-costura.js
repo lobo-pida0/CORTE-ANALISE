@@ -163,6 +163,7 @@ function atualizarEficienciaSeqCostura() {
 function renderizarSequenciamentoCostura() {
     if (!$('seqCostListaOPs')) return;
     const grupo = $('seqCostGrupo') ? $('seqCostGrupo').value : 'CALCA';
+    if ($('seqCostDiaPlano') && !$('seqCostDiaPlano').value && typeof hojeISOLocalPlanoCostura === 'function') $('seqCostDiaPlano').value = hojeISOLocalPlanoCostura();   // DIA DO PLANO começa em hoje
     atualizarEficienciaSeqCostura();
     const fila = montarFilaSequenciamentoCostura(grupo);
     const minutosDisponiveis = minutosDisponiveisDiaCostura();
@@ -192,7 +193,9 @@ function renderizarSequenciamentoCostura() {
     renderizarResumoAtrasosPorGrupo();
 
     // OPs do grupo que ainda vêm (da distribuição para trás) — embaixo da fila, separadas por uma linha
-    const linhasVemAi = typeof htmlLinhasVemAiSequencia === 'function' ? htmlLinhasVemAiSequencia(grupo) : '';
+    const marcadasVemAi = new Set([...document.querySelectorAll('#seqCostListaOPs tr.seq-vem-ai .check-imprimir-seq:checked')].map(c => c.dataset.id));
+    let planosAntVemAi = new Map(); try { if (typeof mapaPlanosAnterioresSeq === 'function') planosAntVemAi = mapaPlanosAnterioresSeq(typeof tipoPlanoDoGrupoSelecionado === 'function' ? tipoPlanoDoGrupoSelecionado() : 'costura'); } catch (e) { /* sem planos */ }
+    const linhasVemAi = typeof htmlLinhasVemAiSequencia === 'function' ? htmlLinhasVemAiSequencia(grupo, marcadasVemAi, planosAntVemAi) : '';
     if (!filaComResultado.length) {
         $('seqCostListaOPs').innerHTML = `<tr><td colspan="14" style="text-align:center; padding:20px; color:var(--texto-secundario);">Nenhuma OP encontrada pra esse grupo.</td></tr>` + linhasVemAi;
         return;
