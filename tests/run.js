@@ -572,6 +572,24 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
         r2.quadro['Camisa'][14].pecas, r2.quadro['Camisa'][13].pecas, r2.quadro['Jaqueta/Gandola/Parka'][15].pecas,
         /TOTAL QUE VEM/.test(tela) && /JÁ AGUARDANDO/.test(tela) && /105 peças vindo · 1 linha\(s\) fora do filtro/.test(tela)];
     }), [['7001:15:12', '7002:20:10', '7003:40:14', '7004:7:15', '7005:9:16', '7008:30:13'], 4, 15, 20, 40, 0, 0, 9, 0, 30, 7, true]);
+    igual('Sequência: embaixo das OPs do grupo, uma linha separadora e as OPs que VÊM AÍ (mesmo grupo e filtros do quadro)', await p.evaluate(() => {
+      const bak = localStorage.getItem('porOPCosturaDetalhado'), grupoBak = $('seqCostGrupo').value, vel = _entradaCosturaMemoria, filtroVel = { ...filtroEntradaCostura };
+      localStorage.setItem('porOPCosturaDetalhado', JSON.stringify([{ op: '7101', ciclo: '211', local: 'PNP AGUARD DEFINICAO COST INF', ref: '', descRef: 'CALCA A', cor: '', diasLocal: 1, tipoProduto: '', prioridade: 99, qtd: 10, minutosCostura: 10, dataFinalizacao: null }]));
+      _entradaCosturaMemoria = entradaCosturaDaOcupacaoAP([
+        { empresa: '1', ciclo: '211', op: '7201', descRef: 'CORTE CALCA MASC', cor: 'AZ', qtd: 30, local: 'PNP SEPARAR PECAS / UNIR CORPO E PTS', diasLocal: 2 },
+        { empresa: '1', ciclo: '211', op: '7202', descRef: 'CORTE CALCA FEM', cor: 'PT', qtd: 12, local: 'PNP DISTRIBUICAO INT', diasLocal: 1 },
+        { empresa: '1', ciclo: '111', op: '7203', descRef: 'CORTE CALCA UNX', cor: 'CZ', qtd: 99, local: 'PNP INT AGUARD. DISTRIBUICAO', diasLocal: 5 },
+        { empresa: '1', ciclo: '211', op: '7204', descRef: 'CORTE CAMISA SOC', cor: 'BR', qtd: 8, local: 'PNP CORTE', diasLocal: 1 }]);
+      abrirAba(null, 'aba-seq-costura'); $('seqCostGrupo').value = 'CALCA'; renderizarSequenciamentoCostura();
+      const ordem = () => [...document.querySelectorAll('#seqCostListaOPs tr')].map(tr => tr.classList.contains('seq-vem-ai-sep') ? 'SEP' : (tr.dataset.seqChave || '').split('|')[0]);
+      const todos = ordem(), sep = document.querySelector('#seqCostListaOPs .seq-vem-ai-sep').textContent.replace(/\s+/g, ' ');
+      $('entradaCosturaCiclos').value = 'pedido'; $('entradaCosturaCiclos').dispatchEvent(new Event('change'));
+      const soPedido = ordem();
+      Object.assign(filtroEntradaCostura, filtroVel); _entradaCosturaMemoria = vel;
+      if (bak) localStorage.setItem('porOPCosturaDetalhado', bak); else localStorage.removeItem('porOPCosturaDetalhado');
+      $('seqCostGrupo').value = grupoBak; renderizarSequenciamentoCostura();
+      return [todos, /3 OP\(s\) · 141 peças/.test(sep), soPedido];
+    }), [['7101', 'SEP', '7202', '7203', '7201'], true, ['7101', 'SEP', '7202', '7201']]);
     igual('Sequência da CALÇA em ordem de DIAS ATRASO (Em andamento antes de Aguardando; maior atraso primeiro, "—" no fim)', await p.evaluate(() => {
       const bak = localStorage.getItem('porOPCosturaDetalhado'), bakA = localStorage.getItem('atrasoPorOP');
       const op = (n, local, fin) => ({ op: n, ciclo: '211', local, ref: '', descRef: 'CALCA', cor: '', diasLocal: 1, tipoProduto: '', prioridade: 99, qtd: 10, minutosCostura: 10, dataFinalizacao: fin });

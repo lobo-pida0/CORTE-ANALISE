@@ -191,8 +191,10 @@ function renderizarSequenciamentoCostura() {
 
     renderizarResumoAtrasosPorGrupo();
 
+    // OPs do grupo que ainda vêm (da distribuição para trás) — embaixo da fila, separadas por uma linha
+    const linhasVemAi = typeof htmlLinhasVemAiSequencia === 'function' ? htmlLinhasVemAiSequencia(grupo) : '';
     if (!filaComResultado.length) {
-        $('seqCostListaOPs').innerHTML = `<tr><td colspan="14" style="text-align:center; padding:20px; color:var(--texto-secundario);">Nenhuma OP encontrada pra esse grupo.</td></tr>`;
+        $('seqCostListaOPs').innerHTML = `<tr><td colspan="14" style="text-align:center; padding:20px; color:var(--texto-secundario);">Nenhuma OP encontrada pra esse grupo.</td></tr>` + linhasVemAi;
         return;
     }
 
@@ -271,7 +273,7 @@ function renderizarSequenciamentoCostura() {
                 <button class="btn somente-admin tambem-usuario tambem-sequencia" style="padding:3px 7px; background:var(--cor-alerta);" onclick="removerOPDaSequenciaCostura('${op.op}', '${op.ciclo || ''}')" title="Remover essa OP da sequência (não volta nem reimportando)"><i class="fas fa-trash"></i></button>
             </td>
         </tr>`;
-    }).join('');
+    }).join('') + linhasVemAi;
 
     if ($('btnOrdemAutomaticaEnfesto')) $('btnOrdemAutomaticaEnfesto').style.display = (grupo === 'ENFESTO' && obterOrdemManualEnfesto().length) ? '' : 'none';
     if ($('dicaArrastarEnfesto')) $('dicaArrastarEnfesto').style.display = (grupo === 'ENFESTO') ? '' : 'none';

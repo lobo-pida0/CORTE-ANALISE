@@ -58,7 +58,7 @@ function renderizarEntradaCostura() {
     const lista = typeof obterEntradaCostura === 'function' ? obterEntradaCostura() : null;
     if (!lista) {
         raiz.innerHTML = '<div style="padding:14px; font-size:12px; color:var(--texto-secundario);">Ainda não tenho os locais das OPs. Eles vêm da <strong>Análise de Pedidos</strong> (base POR OP &amp; GRADE): aparecem aqui depois que o admin abrir a Análise com as bases atualizadas.</div>';
-        if (typeof carregarEntradaCosturaDaNuvem === 'function' && !renderizarEntradaCostura._buscou) { renderizarEntradaCostura._buscou = true; carregarEntradaCosturaDaNuvem().then(l => { if (l) renderizarEntradaCostura(); }); }
+        if (typeof carregarEntradaCosturaDaNuvem === 'function' && !renderizarEntradaCostura._buscou) { renderizarEntradaCostura._buscou = true; carregarEntradaCosturaDaNuvem().then(l => { if (l) { if (typeof renderizarSequenciamentoCostura === 'function') renderizarSequenciamentoCostura(); else renderizarEntradaCostura(); } }); }
         return;
     }
     const localProd = typeof obterLocalProducaoPorOP === 'function' ? obterLocalProducaoPorOP() : new Map();
@@ -90,6 +90,35 @@ function renderizarEntradaCostura() {
             <tbody>${linhas}</tbody><tfoot><tr><td><strong>TOTAL</strong></td>${ETAPAS_ENTRADA_COSTURA.map(([e]) => `<td class="num"><strong>${fmt(totEtapa(e))}</strong></td>`).join('')}<td class="num"><strong>${fmt(totalGeral)}</strong></td><td></td></tr></tfoot></table></div>
         <div style="padding:6px 14px; font-size:11px; color:var(--texto-secundario);">Locais e etapas da Análise de Pedidos (POR OP &amp; GRADE), só locais PNP; remessas 611 ficam de fora. Destino = "local de produção" da Fila de Corte (INT = interna). "Distribuição externa" e OPs com destino de oficina ou MS só aparecem com DESTINO = Todos. Abra um grupo para ver as OPs.</div>
         ${detalhes}`;
-    const sel = (id, campo) => { const e = document.getElementById(id); if (e) e.onchange = () => { filtroEntradaCostura[campo] = e.value; renderizarEntradaCostura(); }; };
+    const sel = (id, campo) => { const e = document.getElementById(id); if (e) e.onchange = () => { filtroEntradaCostura[campo] = e.value; if (typeof renderizarSequenciamentoCostura === 'function') renderizarSequenciamentoCostura(); else renderizarEntradaCostura(); }; };
     sel('entradaCosturaCiclos', 'ciclos'); sel('entradaCosturaDestino', 'destino');
+}
+
+// ---- "VEM AÍ" na tabela da Sequência: embaixo das OPs que já estão em aguardando definição / em costura do grupo,
+// uma linha separadora e as OPs do mesmo grupo que ainda vêm (as do quadro acima, com os mesmos filtros).
+const GRUPO_SEQ_PARA_ENTRADA = { CALCA: 'Calça', CAMISA: 'Camisa', MALHA: 'Malha', JAQUETA_GANDOLA_PARKA: 'Jaqueta/Gandola/Parka' };
+function opsVemAiSequencia(chaveGrupo) {
+    const g = GRUPO_SEQ_PARA_ENTRADA[chaveGrupo]; if (!g) return null;
+    const lista = typeof obterEntradaCostura === 'function' ? obterEntradaCostura() : null; if (!lista) return null;
+    const localProd = typeof obterLocalProducaoPorOP === 'function' ? obterLocalProducaoPorOP() : new Map();
+    const atraso = o => typeof diasAtrasoDaOP === 'function' ? diasAtrasoDaOP(o.op, o.ciclo) : null;
+    return montarEntradaCostura(lista, localProd, filtroEntradaCostura).ops.filter(o => o.grupo === g)
+        .map(o => ({ ...o, diasAtraso: atraso(o) }))
+        .sort((a, b) => (b.et - a.et) || ((b.diasAtraso ?? -1e9) - (a.diasAtraso ?? -1e9)));   // mais perto da costura primeiro
+}
+function htmlLinhasVemAiSequencia(chaveGrupo) {
+    const ops = opsVemAiSequencia(chaveGrupo); if (!ops || !ops.length) return '';
+    const fmt = v => Math.round(v || 0).toLocaleString('pt-BR'), esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const nomeEtapa = e => (ETAPAS_ENTRADA_COSTURA.find(([n]) => n === e) || [e, ''])[1];
+    const pecas = ops.reduce((t, o) => t + o.qtd, 0);
+    const sep = `<tr class="seq-vem-ai-sep"><td colspan="14"><i class="fas fa-truck-ramp-box"></i> VEM AÍ — ainda antes de "aguardando definição": <strong>${ops.length} OP(s) · ${fmt(pecas)} peças</strong>
+        <span style="font-weight:400;">(filtros do quadro "O que vem para a costura interna", abaixo; não entram na previsão nem no plano)</span></td></tr>`;
+    return sep + ops.map(o => `<tr class="seq-vem-ai" data-seq-chave="${esc(o.op)}|${esc(o.ciclo)}" title="Clique 2 vezes para ver os pedidos que esta OP atende">
+        <td></td><td><strong>${esc(o.op)}</strong></td>
+        <td><span style="font-size:11px; font-weight:700; color:var(--cor-historico);">Vem: ${esc(nomeEtapa(o.et))}</span><br><span style="font-size:10px; color:var(--texto-secundario);">${esc(o.local)}</span></td>
+        <td>—</td><td>—</td>
+        <td class="num">${typeof htmlDiasAtrasoOP === 'function' ? htmlDiasAtrasoOP(o.diasAtraso) : '—'}</td>
+        <td class="num" style="color:${(o.dias || 0) >= 3 ? 'var(--cor-alerta)' : 'var(--texto-cor)'};">${o.dias ?? '—'}</td>
+        <td>${esc(String(o.desc).replace(/^CORTE\s+/i, ''))}</td><td style="white-space:nowrap;">${esc(o.cor) || '—'}</td>
+        <td class="num">${fmt(o.qtd)}</td><td class="num">—</td><td class="num">—</td><td style="text-align:center;">—</td><td></td></tr>`).join('');
 }
