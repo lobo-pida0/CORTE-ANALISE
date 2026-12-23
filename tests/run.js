@@ -546,6 +546,32 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
       localStorage.removeItem('__testeGrande'); _pedidosPorOPMemoria = null; localStorage.removeItem('atrasoPorOP');
       return r;
     }), ['__testeGrande', true, true, true, 1]);
+    igual('O que vem para a costura interna: etapas 9-15 dos locais PNP, por grupo; filtros de ciclo e destino; etapa 16 = já aguardando', await p.evaluate(() => {
+      const oc = [
+        { empresa: '1', ciclo: '211', op: '7001', ref: 'R1', descRef: 'CORTE CALCA MASC CARGO', cor: 'AZ', tam: 'M', qtd: 10, local: 'PNP PREP PARTES INF', diasLocal: 2 },
+        { empresa: '1', ciclo: '211', op: '7001', ref: 'R1', descRef: 'CORTE CALCA MASC CARGO', cor: 'AZ', tam: 'G', qtd: 5, local: 'PNP PREP PARTES INF', diasLocal: 4 },
+        { empresa: '1', ciclo: '211', op: '7002', ref: 'R2', descRef: 'CORTE CAMISA POLO MASC MC MALHA', cor: 'BR', tam: 'M', qtd: 20, local: 'PNP CORTE', diasLocal: 1 },
+        { empresa: '1', ciclo: '111', op: '7003', ref: 'R3', descRef: 'CORTE CAMISA MASC ML SARJA', cor: 'CZ', tam: 'M', qtd: 40, local: 'PNP INT AGUARD. DISTRIBUICAO', diasLocal: 9 },
+        { empresa: '1', ciclo: '211', op: '7004', ref: 'R4', descRef: 'CORTE JAQUETA UNX', cor: 'PT', tam: 'G', qtd: 7, local: 'PNP DISTRIBUICAO EXT', diasLocal: 1 },
+        { empresa: '1', ciclo: '211', op: '7005', ref: 'R5', descRef: 'CORTE CALCA FEM', cor: 'AZ', tam: 'P', qtd: 9, local: 'PNP AGUARD DEFINICAO COST INF', diasLocal: 1 },
+        { empresa: '2', ciclo: '611', op: '7006', ref: 'R6', descRef: 'CORTE CALCA FEM', cor: 'AZ', tam: 'P', qtd: 99, local: 'PNP CORTE', diasLocal: 1 },
+        { empresa: '2', ciclo: '211', op: '7007', ref: 'R7', descRef: 'CORTE CAMISA', cor: 'AZ', tam: 'P', qtd: 50, local: 'SLV COST SUP CEL 1', diasLocal: 1 },
+        { empresa: '1', ciclo: '211', op: '7008', ref: 'R8', descRef: 'CORTE CAMISA SOC', cor: 'AZ', tam: 'P', qtd: 30, local: 'PNP SEPARAR PECAS / UNIR CORPO E PTS', diasLocal: 1 },
+      ];
+      const lista = entradaCosturaDaOcupacaoAP(oc);
+      const prod = new Map([['7008', 'JULIO']]);   // 7008 vai para oficina externa
+      const r1 = montarEntradaCostura(lista, prod, { ciclos: 'todos', destino: 'interna' });
+      const r2 = montarEntradaCostura(lista, prod, { ciclos: 'pedido', destino: 'todos' });
+      // tela
+      const vel = _entradaCosturaMemoria; _entradaCosturaMemoria = lista;
+      abrirAba(null, 'aba-seq-costura'); renderizarEntradaCostura();
+      const tela = $('entradaCosturaConteudo').textContent.replace(/\s+/g, ' ');
+      _entradaCosturaMemoria = vel; renderizarEntradaCostura();
+      return [lista.map(o => o.op + ':' + o.qtd + ':' + o.et).sort(), lista.find(o => o.op === '7001').dias,
+        r1.quadro['Calça'][12].pecas, r1.quadro['Malha'][10].pecas, r1.quadro['Camisa'][14].pecas, r1.quadro['Camisa'][13].pecas, r1.quadro['Jaqueta/Gandola/Parka'].total.pecas, r1.jaNaFila['Calça'],
+        r2.quadro['Camisa'][14].pecas, r2.quadro['Camisa'][13].pecas, r2.quadro['Jaqueta/Gandola/Parka'][15].pecas,
+        /TOTAL QUE VEM/.test(tela) && /JÁ AGUARDANDO/.test(tela) && /105 peças vindo · 1 linha\(s\) fora do filtro/.test(tela)];
+    }), [['7001:15:12', '7002:20:10', '7003:40:14', '7004:7:15', '7005:9:16', '7008:30:13'], 4, 15, 20, 40, 0, 0, 9, 0, 30, 7, true]);
     igual('Sequência da CALÇA em ordem de DIAS ATRASO (Em andamento antes de Aguardando; maior atraso primeiro, "—" no fim)', await p.evaluate(() => {
       const bak = localStorage.getItem('porOPCosturaDetalhado'), bakA = localStorage.getItem('atrasoPorOP');
       const op = (n, local, fin) => ({ op: n, ciclo: '211', local, ref: '', descRef: 'CALCA', cor: '', diasLocal: 1, tipoProduto: '', prioridade: 99, qtd: 10, minutosCostura: 10, dataFinalizacao: fin });

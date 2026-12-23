@@ -868,6 +868,33 @@ function obterAtrasoPorOP() { return obterAtrasoPorOPGuardado().mapa || {}; }
 let _pedidosPorOPMemoria = null;
 try { localStorage.removeItem('atrasoPorOPPedidos'); } catch (e) { /* ignora */ }   // cópia antiga, de quando ia para o navegador
 function obterPedidosPorOPGuardado() { return _pedidosPorOPMemoria; }
+// O que vem para a COSTURA INTERNA (PNP): OPs nos locais PNP da etapa 9 (enfesto) à 16 (aguard. definição costura), da
+// ocupação da Análise de Pedidos — uma linha por OP + local (somando a grade). Fica na memória e vai para a nuvem junto
+// com os dias de atraso (coluna entrada_costura), para a Sequência de quem não vê a Análise.
+let _entradaCosturaMemoria = null;
+function entradaCosturaDaOcupacaoAP(ocupacao, cfg) {
+    const etapa = new Map(((cfg && cfg.etapas) || MotorAnalisePedidos.CONFIG_PADRAO.etapas).map(([l, p]) => [String(l).trim().toUpperCase(), Number(p)]));
+    const m = new Map();
+    for (const o of ocupacao || []) {
+        const local = String(o.local || '').trim().toUpperCase(), et = etapa.get(local);
+        if (et === undefined || et < 9 || et > 16 || !local.startsWith('PNP') || String(o.ciclo) === '611') continue;
+        const k = `${o.ciclo}-${o.op}|${local}`;
+        const a = m.get(k) || { op: String(o.op), ciclo: String(o.ciclo || ''), emp: String(o.empresa || ''), ref: o.ref || '', desc: o.descRef || '', cor: o.cor || '', local, et, qtd: 0, dias: null };
+        a.qtd += Number(o.qtd) || 0; if (o.diasLocal != null && (a.dias === null || o.diasLocal > a.dias)) a.dias = Number(o.diasLocal);
+        m.set(k, a);
+    }
+    return [...m.values()];
+}
+function obterEntradaCostura() { return _entradaCosturaMemoria; }
+async function carregarEntradaCosturaDaNuvem() {
+    if (_entradaCosturaMemoria || !supabaseClient || !sessaoAdminAtual) return _entradaCosturaMemoria;
+    try {
+        const { data, error } = await supabaseClient.from('atraso_por_op').select('entrada_costura, gerado_em').eq('id', 'atual').maybeSingle();
+        if (error) throw error;
+        if (data && Array.isArray(data.entrada_costura)) _entradaCosturaMemoria = data.entrada_costura;
+    } catch (e) { registrarLogDebug('error', ['[NUVEM] Falha ao buscar o que vem para a costura: ' + e.message]); }
+    return _entradaCosturaMemoria;
+}
 function obterPedidosDaOPAtraso(chave) { const p = obterPedidosPorOPGuardado(); return p ? (p[chave] || []) : null; }   // null = ainda não tem o detalhe
 function guardarAtrasoPorOP(mapa, em, pedidos) {
     try { localStorage.setItem('atrasoPorOP', JSON.stringify({ mapa, em })); } catch (e) { /* sem espaço: segue sem */ }
@@ -890,8 +917,10 @@ function atualizarAtrasoPorOPDaAnalise() {
     const R = (Number(estadoAP.posDe) <= 0 && Number(estadoAP.posAte) >= 99) ? estadoAP.resultado
         : MotorAnalisePedidos.calcular(estadoAP.pedidosEfetivos || estadoAP.pedidos, estadoAP.ocupacao, { ...estadoAP.cfgCalc, posicaoDe: 0, posicaoAte: 99 }, hojeSerialAP());
     const mapa = mapaAtrasoDoResultadoAP(R), pedidos = pedidosPorOPDoResultadoAP(R, hojeSerialAP());
+    const entrada = entradaCosturaDaOcupacaoAP(estadoAP.ocupacao, estadoAP.cfgCalc);
     if (!Object.keys(mapa).length) return;
-    const antes = obterAtrasoPorOPGuardado(), mudou = JSON.stringify(antes.mapa || {}) !== JSON.stringify(mapa) || JSON.stringify(obterPedidosPorOPGuardado()) !== JSON.stringify(pedidos);
+    const entradaMudou = JSON.stringify(_entradaCosturaMemoria) !== JSON.stringify(entrada); _entradaCosturaMemoria = entrada;
+    const antes = obterAtrasoPorOPGuardado(), mudou = entradaMudou || JSON.stringify(antes.mapa || {}) !== JSON.stringify(mapa) || JSON.stringify(obterPedidosPorOPGuardado()) !== JSON.stringify(pedidos);
     if (!mudou && antes.em) return;
     const em = new Date().toISOString();
     guardarAtrasoPorOP(mapa, em, pedidos);
@@ -900,7 +929,8 @@ function atualizarAtrasoPorOPDaAnalise() {
         _publicacaoAtrasoAP = setTimeout(async () => {
             try {
                 const por = String((sessaoAdminAtual.user && sessaoAdminAtual.user.email) || '').split('@')[0].toUpperCase();
-                let { error } = await supabaseClient.from('atraso_por_op').upsert({ id: 'atual', mapa, pedidos, gerado_em: em, atualizado_por: por }, { onConflict: 'id' });
+                let { error } = await supabaseClient.from('atraso_por_op').upsert({ id: 'atual', mapa, pedidos, entrada_costura: entrada, gerado_em: em, atualizado_por: por }, { onConflict: 'id' });
+                if (error && /entrada_costura/i.test(error.message || '')) ({ error } = await supabaseClient.from('atraso_por_op').upsert({ id: 'atual', mapa, pedidos, gerado_em: em, atualizado_por: por }, { onConflict: 'id' }));   // banco sem a coluna ainda
                 if (error && /pedidos/i.test(error.message || '')) ({ error } = await supabaseClient.from('atraso_por_op').upsert({ id: 'atual', mapa, gerado_em: em, atualizado_por: por }, { onConflict: 'id' }));   // banco sem a coluna ainda
                 if (error) throw error;
             } catch (e) { registrarLogDebug('error', ['[NUVEM] Falha ao publicar os dias de atraso por OP: ' + e.message]); }

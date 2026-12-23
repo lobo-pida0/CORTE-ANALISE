@@ -69,7 +69,7 @@ reposição**. Linhas com a descrição começando por **"CORTE"** ficam de fora
   para consulta (sem botões de mexer; filtros e Excel funcionam). A regra também está no banco (RLS).
 
 ### js/costura
-`sequenciamento-costura.js`, `cronograma-costura.js`, `busca-sequencia-costura.js`, `calendario-producao.js`
+`sequenciamento-costura.js`, `cronograma-costura.js`, `busca-sequencia-costura.js`, `calendario-producao.js`, `entrada-costura.js`
 (feriados e dias extras), `plano-costura.js`, `preparacao.js`, `producao-grupo.js`, `elaboracao-costura.js`.
 
 **Plano da costura** (`plano-costura.js`) tem três sub-abas: COSTURA, ACABAMENTO e ENFESTO. Em todas, o planejado
@@ -89,6 +89,12 @@ andamento" sempre antes de "Aguardando"; o empate segue a ordem antiga (data lim
 Duplo clique na OP da Sequência abre os **pedidos que ela atende** (pedido, cliente, Nec. Fat., dias de atraso e peças
 desta OP para cada um), o mais atrasado primeiro. A lista vem da Análise de Pedidos, junto com os dias de atraso
 (coluna `pedidos` de `atraso_por_op`, `supabase/atraso-por-op-pedidos.sql`).
+**O QUE VEM PARA A COSTURA INTERNA (PNP)** (`entrada-costura.js`, na aba Sequência): OPs da distribuição para trás
+(etapas 9 a 15: enfesto, corte, etiquetação, preparação/bordado/silk, separar peças, aguard. distribuição, distribuição), por
+grupo da costura e por etapa, com o que já está aguardando definição (16) ao lado. Locais e etapas vêm da ocupação da
+Análise de Pedidos (só locais PNP; remessa 611 fora), publicados em `atraso_por_op.entrada_costura`
+(`supabase/atraso-por-op-entrada-costura.sql`). Filtros: ciclos (pedido 211/811 ou estoque 111) e destino (o "local de
+produção" da Fila de Corte: INT = interna; oficina, MS e distribuição externa só aparecem com "Todos").
 OP que estava num **plano de dia anterior** (SALVAR NO PLANO) e continua na Sequência ganha um **!** laranja ao lado do número;
 clicando, mostra em quais dias ela entrou no plano, as peças planejadas e quanto saiu no dia (conferência do plano).
 Vale o plano do tipo do grupo (costura, acabamento ou enfesto). A Sequência baixa os planos da nuvem ao abrir.

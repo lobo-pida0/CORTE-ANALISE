@@ -801,6 +801,11 @@
             </div>
         </div>
 
+        <div class="secao" id="secaoEntradaCostura">
+            <div class="secao-header" style="background:var(--cor-historico);"><span><i class="fas fa-truck-ramp-box"></i> O QUE VEM PARA A COSTURA INTERNA (PNP) <span style="font-size:11px; font-weight:400; text-transform:none;">— da distribuição para trás, antes de "aguardando definição costura"</span></span></div>
+            <div class="secao-corpo" style="padding:0;" id="entradaCosturaConteudo"></div>
+        </div>
+
         <div style="display:flex; gap:var(--espaco-md); align-items:flex-start; flex-wrap:wrap;">
             <div class="secao somente-admin tambem-usuario" style="flex:1.3; min-width:320px;">
                 <div class="secao-header" style="background:var(--cor-historico);"><span><i class="fas fa-clock-rotate-left"></i> OPs REMOVIDAS</span><span id="seqCostContRemovidas">0</span></div>
@@ -1046,6 +1051,7 @@
         <!-- Calendário, cronograma da costura, fila de corte e gargalo -->
         <script defer src="js/costura/calendario-producao.js"></script>
         <script defer src="js/costura/cronograma-costura.js"></script>
+        <script defer src="js/costura/entrada-costura.js"></script>
         <script defer src="js/corte/fila-corte-tela.js"></script>
         <script defer src="js/corte/ritmo-gargalo.js"></script>
         <script defer src="js/costura/busca-sequencia-costura.js"></script>
