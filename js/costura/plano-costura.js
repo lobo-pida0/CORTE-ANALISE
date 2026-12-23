@@ -151,7 +151,16 @@ function mapaPlanosAnterioresSeq(tipo) {
     return mapa;
 }
 
-// ---- botão SALVAR NO PLANO (aba SEQUÊNCIA): grava de uma vez as OPs marcadas, no plano de HOJE (soma ao que já estava).
+// ---- botão SALVAR NO PLANO (aba SEQUÊNCIA): grava de uma vez as OPs marcadas no plano do DIA escolhido ao lado do botão
+// (padrão: hoje; dá para programar a semana), somando ao que já estava. Vale também para as OPs do VEM AÍ.
+function diaEscolhidoPlanoSeq() { const e = document.getElementById('seqCostDiaPlano'); return (e && /^\d{4}-\d{2}-\d{2}$/.test(e.value)) ? e.value : hojeISOLocalPlanoCostura(); }
+// OPs do VEM AÍ (ainda antes de "aguardando definição") do grupo da Sequência, no formato do plano
+function opsVemAiParaPlano(chaveGrupo) {
+    const ops = typeof opsVemAiSequencia === 'function' ? (opsVemAiSequencia(chaveGrupo) || []) : [];
+    const rot = GRUPOS_SEQUENCIAMENTO_COSTURA[chaveGrupo] ? GRUPOS_SEQUENCIAMENTO_COSTURA[chaveGrupo].rotulo : chaveGrupo;
+    const nomeEtapa = e => (typeof ETAPAS_ENTRADA_COSTURA !== 'undefined' ? (ETAPAS_ENTRADA_COSTURA.find(([n]) => n === e) || [e, ''])[1] : '');
+    return ops.map(o => ({ op: o.op, ciclo: o.ciclo || '', grupo: rot, local: 'Vem: ' + nomeEtapa(o.et), qtd: Math.round(o.qtd || 0), desc: String(o.desc || '').replace(/^CORTE\s+/i, ''), fin: '' }));
+}
 function opEstaNoPlanoCostura(op, ciclo, dia) {
     const k = montarChaveOP(ciclo, op);
     return TIPOS_PLANO.some(t => { const pl = obterPlanosCostura(t)[dia || hojeISOLocalPlanoCostura()]; return !!(pl && pl.ops.some(o => chaveOPPlanoCostura(o) === k)); });
@@ -171,11 +180,11 @@ async function adicionarMarcadasAoPlanoCostura() {
     if (!marcadas.length) { showToast('<i class="fas fa-triangle-exclamation"></i> Marque na lista as OPs que quer salvar no plano.', true); return; }
     const tipo = tipoPlanoDoGrupoSelecionado();   // grupo ACABAMENTO selecionado na Sequência → vai pro plano do acabamento
     const nomePlano = nomePlanoDoTipo(tipo);
-    const dia = hojeISOLocalPlanoCostura();
+    const dia = diaEscolhidoPlanoSeq(), diaTxt = dia === hojeISOLocalPlanoCostura() ? 'de hoje' : 'de ' + formatarChaveDataBR(dia);
     const planos = obterPlanosCostura(tipo);
     const atual = planos[dia] ? planos[dia].ops : [];
     const jaTem = new Set(atual.map(chaveOPPlanoCostura));
-    const disponiveis = opsDisponiveisPlanoCostura(tipo).flatMap(g => g.ops);
+    const disponiveis = [...opsDisponiveisPlanoCostura(tipo).flatMap(g => g.ops), ...(tipo === 'costura' && $('seqCostGrupo') ? opsVemAiParaPlano($('seqCostGrupo').value) : [])];
     const novas = [];
     marcadas.forEach(id => {
         const [op, ciclo] = id.split('|');
@@ -184,18 +193,20 @@ async function adicionarMarcadasAoPlanoCostura() {
         const item = disponiveis.find(o => chaveOPPlanoCostura(o) === k);
         if (item) { novas.push(item); jaTem.add(k); }
     });
-    if (!novas.length) { showToast(`<i class="fas fa-circle-info"></i> Essas OPs já estão no ${nomePlano} (ou o grupo não entra no plano).`, false, 3000); return; }
+    if (!novas.length) { showToast(`<i class="fas fa-circle-info"></i> Essas OPs já estão no ${nomePlano.replace('de hoje', diaTxt)} (ou o grupo não entra no plano).`, false, 3000); return; }
     planos[dia] = { ops: [...atual, ...novas], salvoEm: new Date().toISOString(), ...(tipo === 'enfesto' ? {} : { cap: capacidadeAtualPlanoCostura() }) };   // enfesto não tem tempo/capacidade   // pessoas/horas/eficiência usadas nesse dia
     salvarPlanosCostura(planos, tipo);
     document.querySelectorAll('.check-imprimir-seq:checked').forEach(c => { c.checked = false; });
     const tg = document.getElementById('checkTudoSeqCostura'); if (tg) tg.checked = false;
     renderizarPlanoCostura();
-    showToast(`<i class="fas fa-clipboard-check"></i> ${novas.length} OP(s) salvas no ${nomePlano} (total ${planos[dia].ops.length} OPs, ${planos[dia].ops.reduce((t, o) => t + o.qtd, 0).toLocaleString('pt-BR')} peças).`, false, 3500);
+    const plDia = tipo === 'costura' ? 'plano ' + diaTxt : nomePlano + ' ' + diaTxt;
+    const dt = $(cfgPlano(tipo).data); if (dt) { dt.value = dia; renderizarPlanoCostura(); }   // a aba PLANO já abre nesse dia
+    showToast(`<i class="fas fa-clipboard-check"></i> ${novas.length} OP(s) salvas no ${plDia} (total ${planos[dia].ops.length} OPs, ${planos[dia].ops.reduce((t, o) => t + o.qtd, 0).toLocaleString('pt-BR')} peças).`, false, 3500);
     await publicarPlanoCosturaNuvem(dia, tipo);
 }
-async function tirarOPDoPlanoCostura(op, ciclo, tipo) {
+async function tirarOPDoPlanoCostura(op, ciclo, tipo, diaPlano) {
     if (!exigirLogadoNaSequencia('montar o plano da costura')) return;
-    const dia = hojeISOLocalPlanoCostura();
+    const dia = /^\d{4}-\d{2}-\d{2}$/.test(diaPlano || '') ? diaPlano : hojeISOLocalPlanoCostura();
     const k = montarChaveOP(ciclo, op);
     const planos = obterPlanosCostura(tipo);
     const restantes = (planos[dia] ? planos[dia].ops : []).filter(o => chaveOPPlanoCostura(o) !== k);
@@ -219,7 +230,7 @@ function renderizarPlanoDoTipo(tipo) {
     if ($(C.data) && !$(C.data).value) $(C.data).value = dia;
     const plano = obterPlanosCostura(tipo)[dia];
     const atuais = mapaFinAtualPlanoCostura(tipo);
-    $(C.aviso).innerHTML = tipo === 'enfesto' ? `<i class="fas fa-circle-info"></i> Para montar o plano do enfesto, vá na aba <strong>SEQUÊNCIA</strong>, escolha o grupo <strong>ENFESTO</strong>, marque as OPs e clique em <strong>SALVAR NO PLANO</strong> (salva no plano de hoje). O plano de <strong>${formatarChaveDataBR(dia)}</strong> será conferido com o que saiu do <strong>PNP ENFESTO</strong> <strong>nesse mesmo dia</strong> (em peças), quando o relatório de movimentação do enfesto for importado no KPI.` : ehAcab ? `<i class="fas fa-circle-info"></i> Para montar o plano do acabamento, vá na aba <strong>SEQUÊNCIA</strong>, escolha o grupo <strong>ACABAMENTO</strong>, marque as OPs e clique em <strong>SALVAR NO PLANO</strong> (salva no plano de hoje). O plano de <strong>${formatarChaveDataBR(dia)}</strong> será conferido com o que saiu do <strong>PNP ACABAMENTO</strong> <strong>nesse mesmo dia</strong>, quando você importar o relatório de movimentação em KPI → Eficiência do acabamento.` : `<i class="fas fa-circle-info"></i> Para montar o plano, marque as OPs na aba <strong>SEQUÊNCIA</strong> e clique em <strong>SALVAR NO PLANO</strong> (ao lado de IMPRIMIR; salva no plano de hoje). O plano de <strong>${formatarChaveDataBR(dia)}</strong> será conferido com o que saiu da costura <strong>nesse mesmo dia</strong>, quando você importar o relatório de movimentação em KPI → Eficiência da costura. Vale a saída completa ou parcial.`;
+    $(C.aviso).innerHTML = tipo === 'enfesto' ? `<i class="fas fa-circle-info"></i> Para montar o plano do enfesto, vá na aba <strong>SEQUÊNCIA</strong>, escolha o grupo <strong>ENFESTO</strong>, marque as OPs e clique em <strong>SALVAR NO PLANO</strong> (salva no dia escolhido em DIA DO PLANO, padrão hoje). O plano de <strong>${formatarChaveDataBR(dia)}</strong> será conferido com o que saiu do <strong>PNP ENFESTO</strong> <strong>nesse mesmo dia</strong> (em peças), quando o relatório de movimentação do enfesto for importado no KPI.` : ehAcab ? `<i class="fas fa-circle-info"></i> Para montar o plano do acabamento, vá na aba <strong>SEQUÊNCIA</strong>, escolha o grupo <strong>ACABAMENTO</strong>, marque as OPs e clique em <strong>SALVAR NO PLANO</strong> (salva no dia escolhido em DIA DO PLANO, padrão hoje). O plano de <strong>${formatarChaveDataBR(dia)}</strong> será conferido com o que saiu do <strong>PNP ACABAMENTO</strong> <strong>nesse mesmo dia</strong>, quando você importar o relatório de movimentação em KPI → Eficiência do acabamento.` : `<i class="fas fa-circle-info"></i> Para montar o plano, marque as OPs na aba <strong>SEQUÊNCIA</strong> e clique em <strong>SALVAR NO PLANO</strong> (ao lado de IMPRIMIR; salva no dia escolhido em DIA DO PLANO, padrão hoje). O plano de <strong>${formatarChaveDataBR(dia)}</strong> será conferido com o que saiu da costura <strong>nesse mesmo dia</strong>, quando você importar o relatório de movimentação em KPI → Eficiência da costura. Vale a saída completa ou parcial.`;
     $(C.contador).innerHTML = plano ? `<strong>${plano.ops.length}</strong> OP(s) · <strong>${fmt(plano.ops.reduce((t, o) => t + o.qtd, 0))}</strong> peças no plano` + (plano.cap ? ` · ${htmlCapacidadePlanoCostura(plano)}` : '') : '';
     $(C.status).innerHTML = '';
     if (!plano) {
@@ -235,7 +246,7 @@ function renderizarPlanoDoTipo(tipo) {
                     <span style="min-width:150px; font-size:11px;" title="Data de finalização no dia em que a OP foi salva no plano">final.: ${htmlFinalizacaoPlanoCostura(o, atuais)}</span>
                     <span style="flex:1; color:var(--texto-secundario); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(String(o.desc).slice(0, 60))}</span>
                     <strong style="min-width:60px; text-align:right;">${fmt(o.qtd)}</strong>
-                    ${admin && dia === hojeISOLocalPlanoCostura() ? `<button type="button" class="btn" style="padding:2px 8px; font-size:11px; margin:0; background:var(--bg-card); color:var(--texto-cor); border:1px solid var(--borda-cor);" onclick="tirarOPDoPlanoCostura('${esc(o.op)}', '${esc(o.ciclo || '')}', '${tipo}')" title="Tirar essa OP do plano"><i class="fas fa-xmark"></i> TIRAR</button>` : ''}</div>`).join('')}</div>
+                    ${admin && dia >= hojeISOLocalPlanoCostura() ? `<button type="button" class="btn" style="padding:2px 8px; font-size:11px; margin:0; background:var(--bg-card); color:var(--texto-cor); border:1px solid var(--borda-cor);" onclick="tirarOPDoPlanoCostura('${esc(o.op)}', '${esc(o.ciclo || '')}', '${tipo}', '${dia}')" title="Tirar essa OP do plano desse dia"><i class="fas fa-xmark"></i> TIRAR</button>` : ''}</div>`).join('')}</div>
             </div>`).join('');
     }
     renderizarConferenciaPlanoCostura(tipo);

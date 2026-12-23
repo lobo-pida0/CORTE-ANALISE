@@ -590,6 +590,34 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
       $('seqCostGrupo').value = grupoBak; renderizarSequenciamentoCostura();
       return [todos, /3 OP\(s\) · 141 peças/.test(sep), soPedido];
     }), [['7101', 'SEP', '7202', '7203', '7201'], true, ['7101', 'SEP', '7202', '7201']]);
+    igual('Programação da semana: marca OPs da fila e do VEM AÍ, salva no plano do DIA escolhido e tira de um dia futuro', await p.evaluate(async () => {
+      const ls = cfgPlano('costura').ls, bakP = localStorage.getItem(ls), bak = localStorage.getItem('porOPCosturaDetalhado'), grupoBak = $('seqCostGrupo').value, vel = _entradaCosturaMemoria;
+      const velS = [sessaoAdminAtual, papelUsuarioAtual, supabaseClient];
+      sessaoAdminAtual = sessaoAdminAtual || { user: { email: 'x@x' } }; papelUsuarioAtual = 'admin'; supabaseClient = null;
+      localStorage.removeItem(ls);
+      localStorage.setItem('porOPCosturaDetalhado', JSON.stringify([{ op: '7301', ciclo: '211', local: 'PNP AGUARD DEFINICAO COST INF', ref: '', descRef: 'CALCA A', cor: '', diasLocal: 1, tipoProduto: '', prioridade: 99, qtd: 10, minutosCostura: 10, dataFinalizacao: null }]));
+      _entradaCosturaMemoria = entradaCosturaDaOcupacaoAP([{ empresa: '1', ciclo: '211', op: '7302', descRef: 'CORTE CALCA MASC', cor: 'AZ', qtd: 30, local: 'PNP SEPARAR PECAS / UNIR CORPO E PTS', diasLocal: 2 }]);
+      abrirAba(null, 'aba-seq-costura'); $('seqCostGrupo').value = 'CALCA'; $('seqCostDiaPlano').value = ''; renderizarSequenciamentoCostura();
+      const diaPadrao = $('seqCostDiaPlano').value === hojeISOLocalPlanoCostura();
+      // "marcar todas" não marca as do VEM AÍ
+      $('checkTudoSeqCostura').checked = true; $('checkTudoSeqCostura').dispatchEvent(new Event('change'));
+      const vemMarcadaPeloTodas = document.querySelector('#seqCostListaOPs tr.seq-vem-ai .check-imprimir-seq').checked;
+      document.querySelector('#seqCostListaOPs tr.seq-vem-ai .check-imprimir-seq').checked = true;
+      renderizarSequenciamentoCostura();   // a marcação do VEM AÍ continua depois de redesenhar
+      const continuaMarcada = document.querySelector('#seqCostListaOPs tr.seq-vem-ai .check-imprimir-seq').checked;
+      const d = new Date(); d.setDate(d.getDate() + 1); const amanha = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      $('seqCostDiaPlano').value = amanha;
+      await adicionarMarcadasAoPlanoCostura();
+      const pl = obterPlanosCostura('costura'), noDia = (pl[amanha] || { ops: [] }).ops.map(o => o.op + ':' + o.local + ':' + o.qtd), hoje = !!pl[hojeISOLocalPlanoCostura()];
+      await tirarOPDoPlanoCostura('7302', '211', 'costura', amanha);
+      const depois = (obterPlanosCostura('costura')[amanha] || { ops: [] }).ops.map(o => o.op);
+      [sessaoAdminAtual, papelUsuarioAtual, supabaseClient] = velS; _entradaCosturaMemoria = vel; $('seqCostDiaPlano').value = '';
+      $('checkTudoSeqCostura').checked = false;
+      if (bakP) localStorage.setItem(ls, bakP); else localStorage.removeItem(ls);
+      if (bak) localStorage.setItem('porOPCosturaDetalhado', bak); else localStorage.removeItem('porOPCosturaDetalhado');
+      $('seqCostGrupo').value = grupoBak; renderizarSequenciamentoCostura();
+      return [diaPadrao, vemMarcadaPeloTodas, continuaMarcada, noDia, hoje, depois];
+    }), [true, false, true, ['7301:Aguardando:10', '7302:Vem: Separar peças:30'], false, ['7301']]);
     igual('Sequência da CALÇA em ordem de DIAS ATRASO (Em andamento antes de Aguardando; maior atraso primeiro, "—" no fim)', await p.evaluate(() => {
       const bak = localStorage.getItem('porOPCosturaDetalhado'), bakA = localStorage.getItem('atrasoPorOP');
       const op = (n, local, fin) => ({ op: n, ciclo: '211', local, ref: '', descRef: 'CALCA', cor: '', diasLocal: 1, tipoProduto: '', prioridade: 99, qtd: 10, minutosCostura: 10, dataFinalizacao: fin });
