@@ -130,6 +130,7 @@ function compararPlanoCostura(dia, tipo) {
         pct: prog ? Math.round(cumprido / prog * 100) : 0,
         qtdCompletas: itens.filter(x => x.status === 'completa').length, qtdParciais: itens.filter(x => x.status === 'parcial').length, qtdNao: itens.filter(x => x.status === 'nao').length,
         pecasExtras: extras.reduce((t, x) => t + x.saiu, 0),
+        pecasSaiuPlano: itens.reduce((t, x) => t + x.saiu, 0),   // tudo que saiu das OPs do plano (inclusive o que passou do programado)
     };
 }
 
@@ -263,8 +264,14 @@ function renderizarConferenciaPlanoCostura(tipo) {
             <td style="font-size:11px; color:var(--texto-secundario);">${esc(x.grupo)} · ${esc(String(x.desc).slice(0, 40))}</td>
             <td style="white-space:nowrap; font-size:11px;">${htmlFinalizacaoPlanoCostura(x, atuais)}</td><td style="text-align:right;">${fmt(x.qtd)}</td><td style="text-align:right;">${fmt(x.saiu)}</td>
             <td><span style="color:${sel[x.status][1]}; font-weight:700; font-size:11px;">${sel[x.status][0]}</span>${x.status === 'parcial' ? ` <span style="font-size:11px; color:var(--texto-secundario);">faltam ${fmt(x.qtd - x.saiu)}</span>` : ''}</td></tr>`).join('');
-        const extras = r.extras.length ? `<div style="font-size:11px; font-weight:700; color:var(--texto-secundario); margin:10px 0 4px;">SAÍRAM SEM ESTAR NO PLANO (${r.extras.length} OPs · ${fmt(r.pecasExtras)} peças)</div>
+        const listaExtras = r.extras.length ? `<div style="font-size:11px; font-weight:700; color:var(--texto-secundario); margin:10px 0 4px;">SAÍRAM SEM ESTAR NO PLANO (${r.extras.length} OPs · ${fmt(r.pecasExtras)} peças)</div>
             <div style="font-size:12px; line-height:1.8;">${r.extras.slice(0, 40).map(x => `<span class="pill" style="background:var(--bg-card); border:1px solid var(--borda-cor); color:var(--texto-cor);">${esc(x.chave)} · ${fmt(x.saiu)}</span>`).join(' ')}${r.extras.length > 40 ? ' …' : ''}</div>` : '';
+        // Total feito no dia = tudo que saiu das OPs do plano + o que saiu fora do plano
+        const totalDia = `<div class="plano-total-dia" title="Saída do dia: o que saiu das OPs do plano (mesmo acima do programado) somado ao que saiu de OPs que não estavam no plano">
+            <div style="font-size:11px; font-weight:700; color:var(--texto-secundario);">TOTAL FEITO NO DIA</div>
+            <div style="font-size:12px; color:var(--texto-secundario);">${fmt(r.pecasSaiuPlano)} do plano + ${fmt(r.pecasExtras)} fora do plano</div>
+            <div style="font-size:20px; font-weight:900; color:var(--texto-cor);">${fmt(r.pecasSaiuPlano + r.pecasExtras)} <span style="font-size:12px; font-weight:700;">peças</span></div></div>`;
+        const extras = `<div style="display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap;"><div style="flex:1; min-width:240px;">${listaExtras}</div>${totalDia}</div>`;
         return `<details ${i === 0 ? 'open' : ''} style="border:1px solid var(--borda-cor); border-left:4px solid ${cor}; border-radius:8px; padding:8px 12px; margin-bottom:8px; background:var(--bg-painel);">
             <summary style="cursor:pointer; font-size:12px; display:flex; gap:14px; flex-wrap:wrap; align-items:center;">${cab}
                 ${r.plano.cap ? `<span style="color:var(--texto-secundario);">${htmlCapacidadePlanoCostura(r.plano)}</span>` : ''}
