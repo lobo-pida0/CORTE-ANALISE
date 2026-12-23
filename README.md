@@ -95,6 +95,9 @@ grupo da costura e por etapa, com o que já está aguardando definição (16) ao
 Análise de Pedidos (só locais PNP; remessa 611 fora), publicados em `atraso_por_op.entrada_costura`
 (`supabase/atraso-por-op-entrada-costura.sql`). Filtros: ciclos (pedido 211/811 ou estoque 111) e destino (o "local de
 produção" da Fila de Corte: INT = interna; oficina, MS e distribuição externa só aparecem com "Todos").
+Na tabela da Sequência (Calça, Camisa, Malha e Jaqueta/Gandola/Parka), embaixo das OPs do grupo, uma linha separadora
+"VEM AÍ" lista as OPs do mesmo grupo que ainda vêm (com os filtros do quadro), da mais perto da costura para a mais longe.
+Elas não entram na previsão nem no plano, e não saem na impressão.
 OP que estava num **plano de dia anterior** (SALVAR NO PLANO) e continua na Sequência ganha um **!** laranja ao lado do número;
 clicando, mostra em quais dias ela entrou no plano, as peças planejadas e quanto saiu no dia (conferência do plano).
 Vale o plano do tipo do grupo (costura, acabamento ou enfesto). A Sequência baixa os planos da nuvem ao abrir.
