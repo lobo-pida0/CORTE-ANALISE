@@ -229,14 +229,19 @@ async function importarAnalisePedidos(input) {
 
 // ---------- desenho ----------
 function infoBasesAP() {
-    const m = estadoAP.meta || {}, f = x => x ? `${escHtml(x.arquivo)} · ${fmtNAP(x.linhas)} linhas · ${new Date(x.em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : '<em>não importada</em>';
+    const m = estadoAP.meta || {};
     const quando = x => new Date(x).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
     const nuvem = { verificando: '<i class="fas fa-spinner fa-spin"></i> conferindo a nuvem…', publicando: '<i class="fas fa-spinner fa-spin"></i> publicando…',
         erro: '<span style="color:var(--cor-alerta);">sem conexão com a nuvem — mostrando a última cópia deste computador</span>',
         falhou: '<span style="color:var(--cor-alerta);">publicação falhou</span>', vazia: 'nada publicado ainda' }[estadoAP.nuvem]
         || (m.publicadoEm ? `publicado ${quando(m.publicadoEm)}${m.publicadoPor ? ' por ' + escHtml(m.publicadoPor) : ''}` : 'não publicado');
-    const botaoPublicar = ehAdminAP() && estadoAP.pedidos && estadoAP.ocupacao ? ' <button class="btn" id="apBtnPublicar" style="padding:3px 9px; font-size:11px;"><i class="fas fa-cloud-arrow-up"></i> PUBLICAR NA NUVEM</button>' : '';
-    return `<div class="ap-bases"><span><strong>BASE PEDIDOS:</strong> ${f(m.pedidos)}</span><span><strong>BASE OCUPAÇÃO:</strong> ${f(m.ocupacao)}</span><span><strong>SALDO FÍSICO:</strong> ${m.saldo ? f(m.saldo) : '<em>não importado (opcional — habilita a simulação)</em>'}</span><span><strong>SALDO POR REFERÊNCIA:</strong> ${m.saldoRef ? f(m.saldoRef) : '<em>não importado (opcional — base do ABASTECIMENTO por referência)</em>'}</span><span><strong>NUVEM:</strong> ${nuvem}${botaoPublicar}</span></div>`;
+    // Só o horário da publicação na tela (pedido do usuário); o detalhe das bases fica no "passar o mouse".
+    // O botão PUBLICAR NA NUVEM só aparece quando precisa (a importação já publica sozinha): falhou ou ainda não publicado.
+    const precisaPublicar = ['falhou', 'vazia'].includes(estadoAP.nuvem) || (!m.publicadoEm && estadoAP.nuvem !== 'verificando' && estadoAP.nuvem !== 'publicando');
+    const botaoPublicar = ehAdminAP() && estadoAP.pedidos && estadoAP.ocupacao && precisaPublicar ? ' <button class="btn" id="apBtnPublicar" style="padding:3px 9px; font-size:11px;"><i class="fas fa-cloud-arrow-up"></i> PUBLICAR NA NUVEM</button>' : '';
+    const txtF = x => x ? `${x.arquivo} · ${fmtNAP(x.linhas)} linhas · ${quando(x.em)}` : 'não importada';
+    const detalhe = `BASE PEDIDOS: ${txtF(m.pedidos)}\nBASE OCUPAÇÃO: ${txtF(m.ocupacao)}\nSALDO FÍSICO: ${m.saldo ? txtF(m.saldo) : 'não importado'}\nSALDO POR REFERÊNCIA: ${m.saldoRef ? txtF(m.saldoRef) : 'não importado'}`;
+    return `<div class="ap-bases" title="${escHtml(detalhe)}"><span><strong>ATUALIZADO:</strong> ${nuvem}${botaoPublicar}</span></div>`;
 }
 function renderizarAnalisePedidos() {
     const el = $('apConteudo'); if (!el) return;
@@ -265,11 +270,7 @@ function renderizarAnalisePedidos() {
     const aviso = R.locaisSemEtapa.length && ehAdminAP() ? `<div class="ap-alerta"><i class="fas fa-triangle-exclamation"></i> ${R.locaisSemEtapa.length} local(is) da BASE OCUPAÇÃO sem etapa cadastrada (contam como posição 0, gastos por último): ${escHtml(R.locaisSemEtapa.slice(0, 6).join(', '))}${R.locaisSemEtapa.length > 6 ? '…' : ''} — ajuste em <a href="#" data-ir-visao="config">CONFIGURAÇÃO</a>.</div>` : '';
     const Rv = resultadoDaVisaoAP(R);
     const html = { painel: () => htmlPainelAP(Rv), alocacao: () => htmlAlocacaoAP(Rv), faltas: () => htmlFaltasAP(Rv), ops: () => htmlOPsAP(Rv), consulta: htmlConsultaAP, comparacao: htmlComparacaoAP, fechados: htmlFechadosAP, quase: htmlQuaseAP, ordem: htmlOrdemAP, gargalo: htmlGargaloLocalAP, abastecer: htmlAbastecerAP, atrasados: htmlAtrasadosAP, remessas: htmlRemessasAP }[estadoAP.visao] || htmlPainelAP;
-    const sim = estadoAP.simulacao;
-    const notaModo = modo === 'simulacao'
-        ? `<div class="ap-modo-nota simulacao"><i class="fas fa-flask"></i> <strong>Simulação:</strong> o saldo físico (todas as empresas somadas) foi redistribuído entre <strong>todos</strong> os pedidos pendentes pela <strong>Necessidade Fat.</strong> (ou Prev. Fat.; empate pela ordem do ERP), ignorando o "Fecha Físico" do ERP. O que continua faltando vai para as OPs na mesma ordem. ${sim.resumo.skusEstimados ? `${fmtNAP(sim.resumo.skusEstimados)} produto(s) fora do relatório de saldo usaram o Fecha Físico do ERP como estimativa.` : ''} <a href="#" data-ir-visao="comparacao">Ver o que muda em relação ao ERP →</a></div>`
-        : `<div class="ap-modo-nota"><i class="fas fa-building"></i> <strong>ERP:</strong> falta de estoque calculada pelo ERP (estoque reservado pela Chegada → Prioridade → Inclusão), OPs distribuídas pela Necessidade Fat. — igual à planilha original.</div>`;
-    el.innerHTML = notaModo + aviso + htmlFiltroGlobalAP() + html(R);
+    el.innerHTML = aviso + htmlFiltroGlobalAP() + html(R);   // a nota da Simulação/ERP saiu da tela (pedido do usuário)
     Object.keys(tabelasAP).forEach(id => { if ($('apTab-' + id)) desenharTabelaAP(id); });
 }
 
@@ -321,9 +322,6 @@ function htmlAlocacaoAP(R) {
             ${cartaoAP('PEÇAS DESCOBERTAS', fmtNAP(i.pecasDescobertas), 'precisam de OP nova', 'var(--cor-alerta)')}
             ${cartaoAP('PEÇAS DE OP SOBRANDO', fmtNAP(i.pecasOPSobrando), 'nas OPs que atendem estes itens', 'var(--cor-roxo)')}
         </div>
-        <p class="ap-nota"><strong>Regra:</strong> pedidos mais atrasados recebem primeiro. As OPs são gastas na ordem: etapa mais avançada → locais prioritários → ciclos preferenciais (${escHtml(cfg.ciclosPreferenciais)}) → Em Andamento → Ag. Liberação → entrada mais antiga.
-        Casando por Referência + ${cfg.considerarCor ? 'Cor + ' : ''}Tam · pedidos bloqueados ${cfg.incluirBloqueados ? '<strong>incluídos</strong>' : 'fora'} ·
-        peças não alocáveis: ${fmtNAP(i.pecasBloqueadasCicloLocal)} (ciclo + local) e ${fmtNAP(i.pecasBloqueadasEmpresaCiclo)} (empresa + ciclo).</p>
         ${blocoTabelaAP('alocacao', 'ALOCAÇÃO POR LINHA DE PEDIDO (ordem de prioridade)', tabelasAP.alocacao.cols, R.alocacao, 'var(--cor-fila)')}
         ${blocoTabelaAP('resumoOP', 'RESUMO POR OP', tabelasAP.resumoOP.cols, R.resumoOP, 'var(--cor-historico)')}
         ${(() => {
