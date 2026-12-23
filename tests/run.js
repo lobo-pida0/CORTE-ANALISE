@@ -876,8 +876,10 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
         CORTE: { g: { op: '903', ciclo: '211', data: d, qtd: 30 } },
       }));
       const r = compararPlanoCostura(d, 'enfesto');
-      return [r.estado, r.itens.map(x => [x.op, x.status, x.saiu]).sort(), r.pct, r.extras.map(x => [x.chave, x.saiu])];
-    }), ['conferido', [['901', 'completa', 100], ['902', 'parcial', 20], ['903', 'nao', 0]], 63, [['211-999', 12]]]);
+      abrirAba(null, 'aba-plano-costura'); abrirSubabaPlano('enfesto'); renderizarPlanoCostura();
+      const quadro = document.querySelector('#planoEnfConferencia .plano-total-dia'), txt = quadro ? quadro.textContent.replace(/\s+/g, ' ') : '';
+      return [r.estado, r.itens.map(x => [x.op, x.status, x.saiu]).sort(), r.pct, r.extras.map(x => [x.chave, x.saiu]), r.pecasSaiuPlano + r.pecasExtras, /120 do plano \+ 12 fora do plano/.test(txt) && /132 peças/.test(txt)];
+    }), ['conferido', [['901', 'completa', 100], ['902', 'parcial', 20], ['903', 'nao', 0]], 63, [['211-999', 12]], 132, true]);
     igual('sub-aba ENFESTO mostra o plano e a conferência; id na nuvem enf-AAAA-MM-DD sem misturar', await p.evaluate(async () => {
       abrirAba(null, 'aba-plano-costura'); abrirSubabaPlano('enfesto');
       const v = [getComputedStyle($('subaba-plano-enfesto')).display !== 'none', getComputedStyle($('subaba-plano-acabamento')).display === 'none', /901/.test($('planoEnfLista').innerText), /63% cumprido/.test($('planoEnfConferencia').innerText)];
