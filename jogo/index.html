@@ -2152,7 +2152,7 @@ function updAltar(dt){const A=st.altar;if(!A)return;A.t+=dt;if(A.t>=A.life){st.a
  const d=Math.hypot(st.pl.x-A.x,st.pl.y-A.y);if(d>85)A.out=true;
  if(A.t>1.8&&A.out&&d<44&&st.mode==='play'){A.out=false;if(altCan())openAltar();else num(A.x,A.y-60,'Precisa de 2 armas do mesmo nível','#ffe58a',true)}}
 function openAltar(){st.mode='altar';altSel=null;SFX.summon();renderAltar();show('altar')}
-function closeAltar(){if(st.mode!=='altar')return;show(null);st.mode='play';last=performance.now();st.pl.iframe=Math.max(st.pl.iframe,1);gearKey='';hud()}
+function closeAltar(){if(st.mode!=='altar')return;show(null);st.mode='play';last=performance.now();st.pl.iframe=Math.max(st.pl.iframe,.34);gearKey='';hud()}
 function renderAltar(){
  const ks=Object.keys(st.weapons),z=altSel?sq(altSel):0,pp=altSel?altPartners(altSel):[];
  $('altT').textContent=altSel?'Quem será sacrificada?':'Altar do sacrifício';
@@ -2322,7 +2322,7 @@ function updCall(dt){const C=st.call;if(!C)return;C.t+=dt;if(C.t>=C.life){st.cal
 function openCall(){st.mode='call';SFX.reveal(1);const o=readSave();
  $('callM').textContent=`Você pode guardar esta partida (onda ${st.wave}, nível ${st.lvl}) e voltar depois, neste mesmo aparelho. Se a lanterna se apagar, o save é perdido.`+(o&&o.at!==st.saveId?` Isso substitui a partida salva na onda ${o.run.wave}.`:'');
  show('call');setTimeout(()=>{if(matchMedia('(pointer:fine)').matches)$('callN').focus({preventScroll:true})},50)}
-function closeCall(){if(st.mode!=='call')return;show(null);st.mode='play';last=performance.now();st.pl.iframe=Math.max(st.pl.iframe,1)}
+function closeCall(){if(st.mode!=='call')return;show(null);st.mode='play';last=performance.now();st.pl.iframe=Math.max(st.pl.iframe,.34)}
 $('callN').onclick=closeCall;
 $('callS').onclick=()=>{if(st.mode!=='call')return;
  for(const m of st.gems){if(m.loot)takeLoot(m);else if(m.shard){meta.shards++;st.shardsGot++}else if(!m.heart&&!m.chest)st.xp+=m.val*S.xp}saveMeta();st.gems=[];S=stats();
@@ -2351,7 +2351,7 @@ function updAnim(dt){const A=st.anim,pl=st.pl;if(!A)return;A.t+=dt;const T=A.t;s
     st.rings.push({x:pl.x,y:pl.y+10,r:300,t:0,max:.7,c:'232,224,255'},{x:pl.x,y:pl.y+10,r:170,t:0,max:.5,c:'255,230,150'});st.booms.push({x:pl.x,y:pl.y+8,r:120,t:0})}
    if(st.flash>0)st.flash=Math.max(0,st.flash-dt*1.8)}
   if(st.crater)st.crater.t+=dt;
-  if(T>=2.9){st.anim=null;resize();st.flash=0;st.mode='play';$('hud').hidden=false;gearKey='';hud();pl.iframe=2;st.calmT=st.t+4;st.trapT=8;banner('De volta à mata',`Onda ${st.wave} · nível ${st.lvl}`);SFX.wave()}
+  if(T>=2.9){st.anim=null;resize();st.flash=0;st.mode='play';$('hud').hidden=false;gearKey='';hud();pl.iframe=.3;st.calmT=st.t+4;st.trapT=8;banner('De volta à mata',`Onda ${st.wave} · nível ${st.lvl}`);SFX.wave()}
  }
 }
 /* herói durante o chamado (puxado de costas para o chão, balançando) e o pouso (joelho e punho no chão) */
