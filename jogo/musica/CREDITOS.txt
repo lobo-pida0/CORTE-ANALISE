@@ -1,0 +1,15 @@
+Músicas gravadas do Lanterna da Mata
+
+Todas compostas por "nene" e publicadas no OpenGameArt sob licença CC0 (domínio público).
+Os arquivos foram convertidos para MP3 e tiveram o volume equilibrado.
+
+- rock-loop.mp3 (ondas 6 a 9)
+  "Fight for Better Future [Rock/Metal]": https://opengameart.org/content/fight-for-better-future-rockmetal
+- rei-abertura.mp3 / rei-loop.mp3 (Rei Lodo, ondas 5, 15, 25...)
+  "Boss Battle #8 Metal": https://opengameart.org/content/boss-battle-8-metal
+- arvore-abertura.mp3 / arvore-loop.mp3 (Árvore Anciã, ondas 10, 30, 50...)
+  "Boss Battle #9 [Metal]": https://opengameart.org/content/boss-battle-9-metal
+- eclipse-abertura.mp3 / eclipse-loop.mp3 (Olho do Eclipse, ondas 20, 40, 60...)
+  "Boss Battle #2 [Symphonic Metal]": https://opengameart.org/content/boss-battle-2-symphonic-metal
+
+Licença CC0: https://creativecommons.org/publicdomain/zero/1.0/
