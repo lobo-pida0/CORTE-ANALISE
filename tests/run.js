@@ -664,6 +664,17 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
       $('seqCostGrupo').value = grupoBak; $('seqCostDiaPlano').value = ''; renderizarSequenciamentoCostura();
       return [so_plano, um, semTempo, estourou];
     }), [['ok', true], ['ok', true], true, ['estourou', true, true]]);
+    igual('Sequência do ACABAMENTO: mostra PNP ACABAMENTO e PNP ACABAMENTO TERCEIROS juntos (terceiros com selo)', await p.evaluate(() => {
+      const bak = localStorage.getItem('porOPCosturaDetalhado'), grupoBak = $('seqCostGrupo').value;
+      const op = (n, local) => ({ op: n, ciclo: '211', local, ref: '', descRef: 'CAMISA ' + n, cor: '', diasLocal: 1, tipoProduto: '', prioridade: 99, qtd: 5, minutosCostura: 0, minutosAcabamento: 10, dataFinalizacao: null });
+      localStorage.setItem('porOPCosturaDetalhado', JSON.stringify([op('7501', 'PNP ACABAMENTO'), op('7502', 'PNP ACABAMENTO TERCEIROS'), op('7503', 'PNP COST SUP CAMISA')]));
+      const fila = montarFilaSequenciamentoCostura('ACABAMENTO').map(o => o.op).sort();
+      abrirAba(null, 'aba-seq-costura'); $('seqCostGrupo').value = 'ACABAMENTO'; renderizarSequenciamentoCostura();
+      const selo = !!document.querySelector('#seqCostListaOPs tr[data-seq-chave="7502|211"] .pill') && !document.querySelector('#seqCostListaOPs tr[data-seq-chave="7501|211"] .pill');
+      if (bak) localStorage.setItem('porOPCosturaDetalhado', bak); else localStorage.removeItem('porOPCosturaDetalhado');
+      $('seqCostGrupo').value = grupoBak; renderizarSequenciamentoCostura();
+      return [fila, selo];
+    }), [['7501', '7502'], true]);
     igual('Sequência da CALÇA em ordem de DIAS ATRASO (Em andamento antes de Aguardando; maior atraso primeiro, "—" no fim)', await p.evaluate(() => {
       const bak = localStorage.getItem('porOPCosturaDetalhado'), bakA = localStorage.getItem('atrasoPorOP');
       const op = (n, local, fin) => ({ op: n, ciclo: '211', local, ref: '', descRef: 'CALCA', cor: '', diasLocal: 1, tipoProduto: '', prioridade: 99, qtd: 10, minutosCostura: 10, dataFinalizacao: fin });

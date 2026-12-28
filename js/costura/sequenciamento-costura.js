@@ -59,7 +59,7 @@ const GRUPOS_SEQUENCIAMENTO_COSTURA = {
         rotulo: 'Acabamento',
         // Setor mais simples — um local só, sem fila de espera separada
         // (confirmado com o usuário) e sem subdivisão por tipo de peça.
-        emAndamento: 'PNP ACABAMENTO', filtroEmAndamento: null,
+        emAndamento: ['PNP ACABAMENTO', 'PNP ACABAMENTO TERCEIROS'], filtroEmAndamento: null,   // terceiros junto (pedido do usuário)
         aguardando: null, filtroAguardando: null,
         campoTempo: 'minutosAcabamento',
     },
@@ -460,7 +460,7 @@ function processarPorOPCostura() {
             // guardar tudo passava do limite; só os locais relevantes cabe
             // numa fração do espaço).
             const locaisRelevantes = new Set(
-                Object.values(GRUPOS_SEQUENCIAMENTO_COSTURA).flatMap(g => [g.emAndamento, g.aguardando]).filter(Boolean)
+                Object.values(GRUPOS_SEQUENCIAMENTO_COSTURA).flatMap(g => [g.emAndamento, g.aguardando].flat()).filter(Boolean)
             );
             // OPs removidas ficam de fora pra sempre, mesmo reimportando —
             // é assim que se limpa o "lixo" (OP que não existe mais, ou
@@ -583,10 +583,10 @@ function renderizarOpsOcultasSeqCostura() {
         </tr>`).join('');
 }
 
-function obterOPsPorLocalCostura(local, filtro) {
-    const ocultas = obterOpsOcultasSeqCostura();
+function obterOPsPorLocalCostura(local, filtro) {   // local: um nome ou uma lista de locais (ex.: acabamento + acabamento terceiros)
+    const ocultas = obterOpsOcultasSeqCostura(), locais = new Set([].concat(local));
     return obterPorOPCosturaDetalhado().filter(op =>
-        op.local === local && (!filtro || filtro(op)) && !ocultas[chaveOPCostura(op.op, op.ciclo)]
+        locais.has(op.local) && (!filtro || filtro(op)) && !ocultas[chaveOPCostura(op.op, op.ciclo)]
     );
 }
 
