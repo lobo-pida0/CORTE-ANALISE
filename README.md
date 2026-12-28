@@ -103,6 +103,8 @@ semana. Na aba PLANO dá para tirar OPs do plano de hoje e dos dias futuros.
 **Barra de capacidade** (ao lado do SALVAR NO PLANO): ao marcar OPs, soma o TEMPO (MIN) delas, mais o que já está no plano do
 DIA DO PLANO para o grupo, e compara com os MINUTOS DISPONÍVEIS NO DIA. Verde até 80%, laranja até 100% e vermelha quando passa.
 OP sem tempo (ou do VEM AÍ) só entra na contagem.
+Na **Preparação**, a mesma barra fica no quadro de resumo do grupo: soma o Tempo (qtd × min/peça) das OPs marcadas nas janelas
+e compara com o disponível por dia (pessoas × min/pessoa/dia). As marcações não se perdem quando a tela redesenha.
 OP que estava num **plano de dia anterior** (SALVAR NO PLANO) e continua na Sequência ganha um **!** laranja ao lado do número;
 clicando, mostra em quais dias ela entrou no plano, as peças planejadas e quanto saiu no dia (conferência do plano).
 Vale o plano do tipo do grupo (costura, acabamento ou enfesto). A Sequência baixa os planos da nuvem ao abrir.

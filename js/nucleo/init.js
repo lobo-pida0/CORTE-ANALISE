@@ -136,6 +136,7 @@ function inicializarEventosUI() {
         wireEvento('btnPlanoSeqCostura', 'click', () => { adicionarMarcadasAoPlanoCostura(); });
         wireEvento('seqCostListaOPs', 'change', (e) => { if (e.target.classList.contains('check-imprimir-seq')) atualizarBarraCapacidadeSeq(); });   // barra de capacidade
         wireEvento('seqCostDiaPlano', 'change', () => { atualizarBarraCapacidadeSeq(); });
+        wireEvento('preparacaoConteudo', 'change', (e) => { if (e.target.classList.contains('check-prep')) atualizarBarraCapacidadePrep(); });   // barra de capacidade da Preparação
         wireEvento('seqCostListaOPs', 'click', (e) => {   // ⚠ da OP que estava em plano anterior → quando entrou no plano
             const b = e.target.closest('.alerta-plano-seq'); if (!b) return;
             const [op, ciclo] = b.dataset.planoOp.split('|'); abrirPlanosAnterioresDaOP(op, ciclo);

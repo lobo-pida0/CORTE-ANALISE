@@ -1436,3 +1436,6 @@ body.modo-analise #toggleSidebarPrioridades-2, body.modo-analise #btnMenuMaisOpc
 .seq-capacidade-marca { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--texto-cor); transform: translateX(-1px); }
 .seq-capacidade-rodape { margin-top: 4px; font-size: 11px; color: var(--texto-secundario); }
 @media print { .seq-capacidade { display: none; } }
+
+/* Preparação: a barra de capacidade ocupa a linha inteira do quadro de resumo do grupo */
+#aba-preparacao .prep-resumo .prep-capacidade-barra { grid-column: 1 / -1; max-width: none; margin-top: 2px; }
