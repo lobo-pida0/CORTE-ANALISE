@@ -407,7 +407,7 @@ const PS={
  brasa:{n:'Passo de brasa',c:'#ff8f3a',m:3,late:1,d:'Você deixa um rastro de fogo por onde anda. Mais forte a cada nível.'},
  trovao:{n:'Esquiva trovejante',c:'#8fd8ff',m:3,late:1,d:'A esquiva solta uma onda de choque que fere e empurra.'},
  final:{n:'Golpe final',c:'#ff3a6a',m:3,late:1,d:'Inimigos comuns com menos de 8% de vida morrem na hora (+8% por nível).'},
- cadeia:{n:'Reação em cadeia',c:'#ff8f5a',m:3,late:1,d:'+10% de chance de o inimigo explodir ao morrer.'},
+ cadeia:{n:'Reação em cadeia',c:'#ff8f5a',m:3,late:1,d:'+10% de chance de o inimigo, ao morrer, atordoar por 1,2 s os que estão em volta.'},
  barreira:{n:'Casca de luz',c:'#ffe58a',m:3,late:1,d:'Bloqueia um golpe inteiro a cada 16 segundos (-4 s por nível).'},
  cacador:{n:'Caçador de gigantes',c:'#ffd84a',m:4,late:1,d:'+15% de dano em chefes e inimigos de elite.'},
  geada:{n:'Toque de geada',c:'#bfe3ff',m:3,late:1,d:'Seus golpes têm +8% de chance de deixar o inimigo lento.'},
@@ -877,7 +877,7 @@ function kill(e){
   banner('Chefe derrotado!',sh?'+1 troca e um Estilhaço de lua!':'+1 troca de opções');
  }else{
   gem(e.x,e.y,e.xp);
-  if(st.passives.cadeia&&Math.random()<.1*st.passives.cadeia&&st.shots.length<140)st.shots.push({k:'boom2',x:e.x,y:e.y,t:.15,rad:70*S.area,dmg:(30+st.lvl*3)*S.dmg,col:'#ff8f5a'});
+  if(st.passives.cadeia&&Math.random()<.1*st.passives.cadeia){const rr=70*S.area;near(e.x,e.y,rr+30,o=>{if(o!==e&&!BOSS.has(o.type)&&o.type!=='wseg'&&(o.x-e.x)**2+(o.y-e.y)**2<(rr+o.r)**2){o.stunT=Math.max(o.stunT||0,st.t+1.2);burst(o.x,o.y-o.r,'#ffe066',3,70,3)}});st.rings.push({x:e.x,y:e.y,r:rr,t:0,max:.45,c:'255,143,90'})}
   if(e.elite&&Math.random()<.1+.06*(st.passives.trevo||0))dropLoot(e.x,e.y,'elite',e.bio);
   if(Math.random()<(e.elite?.35:1/160))st.gems.push({x:e.x+8,y:e.y,val:0,heart:1,v:0});
   if(e.type==='mother')for(let i=0;i<3;i++){const a=i/3*TAU+R(0,1);addEnemy('mini',e.x+Math.cos(a)*14,e.y+Math.sin(a)*14).kx=Math.cos(a)*160}
