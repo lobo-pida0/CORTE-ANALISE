@@ -330,6 +330,30 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
         const topo = document.querySelector('#prepJanela-SUP-0 tbody tr').dataset.prepLinha === ult;
         localStorage.setItem('urgentesPreparacao', vel || '[]'); return topo;
       }), true);
+      igual('Preparação: barra de capacidade soma o Tempo das OPs marcadas, mantém a marcação ao redesenhar e avisa quando passa do dia', await p.evaluate(() => {
+        const g = GRUPOS_PREPARACAO.find(x => x.chave === subabaPreparacao) || GRUPOS_PREPARACAO[0], j = g.janelas.find(x => x.tempo) || g.janelas[0];
+        const velT = temposPreparacaoCache, velP = localStorage.getItem('pessoasPreparacao'), velM = localStorage.getItem('minPessoaPreparacao');
+        temposPreparacaoCache = {}; obterOPsPreparacao().forEach(o => { temposPreparacaoCache[`${o.ciclo}-${o.op}`] = { [normLocalPrep(j.tempo || 'X')]: 2 }; });
+        localStorage.setItem('pessoasPreparacao', JSON.stringify({ [g.chave]: 1 })); localStorage.setItem('minPessoaPreparacao', '100');   // 100 min/dia
+        renderizarPreparacao();
+        const el = () => $('prepCapacidadeSelecao'), txt = () => el().textContent.replace(/\s+/g, ' ');
+        const antes = /Marque OPs/.test(txt());
+        const cbs = [...document.querySelectorAll('#preparacaoConteudo .check-prep:not(:disabled)')].filter(c => parseFloat(c.dataset.tempo) > 0);
+        if (cbs.length < 2) return 'sem OPs com tempo: ' + cbs.length;
+        const soma = (parseFloat(cbs[0].dataset.tempo) || 0) + (parseFloat(cbs[1].dataset.tempo) || 0);
+        cbs[0].checked = true; cbs[0].dispatchEvent(new Event('change', { bubbles: true }));
+        cbs[1].checked = true; cbs[1].dispatchEvent(new Event('change', { bubbles: true }));
+        const marcadas = /2 marcada/.test(txt()) && txt().includes(Math.round(soma).toLocaleString('pt-BR') + ' min');
+        renderizarPreparacao();   // redesenha: continua marcada
+        const continua = document.querySelectorAll('#preparacaoConteudo .check-prep:checked:not(:disabled)').length === 2 && /2 marcada/.test(txt());
+        const nivel = el().dataset.nivel, esperado = soma > 100 ? 'estourou' : (soma >= 80 ? 'cheio' : 'ok');
+        document.querySelectorAll('#preparacaoConteudo .check-prep').forEach(c => { if (!c.disabled) c.checked = false; });
+        temposPreparacaoCache = velT;
+        if (velP) localStorage.setItem('pessoasPreparacao', velP); else localStorage.removeItem('pessoasPreparacao');
+        if (velM) localStorage.setItem('minPessoaPreparacao', velM); else localStorage.removeItem('minPessoaPreparacao');
+        renderizarPreparacao();
+        return [antes, marcadas, continua, nivel === esperado];
+      }), [true, true, true, true]);
       igual('setas: com filtro "só partes" ou OP nova, a ordem manual continua valendo e OP fora da lista vai pro fim', await p.evaluate(() => {
         const todas = obterOrdemPrep(); todas['PNP PREP PARTES SUP'] = todas['PNP PREP PARTES SUP'].slice(0, 1); salvarOrdemPrepLocal(todas);   // só a 1ª está "guardada"
         renderizarPreparacao(); const lin = Array.from(document.querySelectorAll('#prepJanela-SUP-0 tbody tr')).map(tr => tr.dataset.prepLinha);

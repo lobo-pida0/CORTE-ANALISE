@@ -395,6 +395,7 @@ function renderizarPreparacao() {
     const htmlPlano = plano.length ? `<div class="secao" style="margin-bottom:12px;"><div class="secao-header" style="background:var(--cor-despacho);"><span><i class="fas fa-clipboard-check"></i> PLANO DE HOJE (${dataBRPrep(hoje)})</span><span>${plano.length} OP(s) · ${plano.reduce((t, o) => t + (o.qtd || 0), 0).toLocaleString('pt-BR')} peças</span></div>
         <div class="secao-corpo" style="padding:0;"><table class="tabela-dados"><tbody>${plano.map(o => `<tr><td><strong>${escPrep(o.op)}</strong></td><td>ciclo ${escPrep(o.ciclo)}</td><td>${escPrep(o.grupoRotulo)} · ${escPrep(o.janelaRotulo)}</td><td>${escPrep(o.descRef)}</td><td>final.: ${dataBRPrep(o.fin)}</td><td style="text-align:right;">${o.qtd}</td><td><button class="btn btn-perigo" style="padding:2px 8px;" onclick="tirarOPDoPlanoPreparacao('${escPrep(chaveOPPrep(o))}')" title="Tirar do plano"><i class="fas fa-xmark"></i></button></td></tr>`).join('')}</tbody></table></div></div>` : '';
 
+    const marcadasPrep = new Set([...alvo.querySelectorAll('.check-prep:checked:not(:disabled)')].map(c => c.dataset.linha));   // não perde a marcação ao redesenhar
     const gSel = GRUPOS_PREPARACAO.find(g => g.chave === subabaPreparacao) || GRUPOS_PREPARACAO[0];
     const htmlSubabas = `<div class="subabas-programacao">${GRUPOS_PREPARACAO.map(g => { const q = ops.filter(o => g.janelas.some(j => normLocalPrep(j.local) === o.local)).length; return `<button class="subaba-btn${g === gSel ? ' ativo' : ''}" onclick="abrirSubabaPreparacao('${g.chave}')">${escPrep(g.rotulo)} (${q})</button>`; }).join('')}</div>`;
     const htmlGrupos = [gSel].map(g => {
@@ -408,7 +409,7 @@ function renderizarPreparacao() {
             // colunas que ficam todas vazias nesta janela não aparecem (Local prod. e Dias atraso dependem de outras importações)
             const colLocalProd = lista.some(o => o.localProd || localProdFila.get(o.op)), colAtraso = lista.some(o => atrasoDe(o) !== null);
             const linhas = lista.map((o, ilinha) => { const urg = urgentes.has(chaveOPPrep(o)); return `<tr data-prep-linha="${escPrep(chaveLinhaPrep(o))}" style="${noPlano.has(chaveOPPrep(o)) ? 'opacity:.55;' : ''}${urg ? 'background:rgba(193,68,78,.14);' : ''}">
-                <td><input type="checkbox" class="check-prep" data-chave="${escPrep(chaveOPPrep(o))}" ${noPlano.has(chaveOPPrep(o)) ? 'checked disabled' : ''}></td>
+                <td><input type="checkbox" class="check-prep" data-chave="${escPrep(chaveOPPrep(o))}" data-linha="${escPrep(chaveLinhaPrep(o))}" data-tempo="${colTempo && tp(o) ? (o.qtd || 0) * tp(o) : ''}" data-pecas="${o.qtd || 0}" ${noPlano.has(chaveOPPrep(o)) ? 'checked disabled' : (marcadasPrep.has(chaveLinhaPrep(o)) ? 'checked' : '')}></td>
                 <td class="data-limite-costura-esconde-impressao" style="white-space:nowrap; padding:0 2px;"><span style="display:inline-flex; flex-direction:column; gap:1px; vertical-align:middle;"><button class="btn somente-admin tambem-usuario prep-seta" style="padding:0 4px; font-size:9px; line-height:1.4; background:var(--cor-historico); ${ilinha > 0 ? '' : 'opacity:.25;'}" ${ilinha > 0 ? '' : 'disabled'} onclick="moverOPPreparacao('${escPrep(chaveLinhaPrep(o))}', '${escPrep(localJ)}', -1)" title="Mover pra cima"><i class="fas fa-caret-up"></i></button><button class="btn somente-admin tambem-usuario prep-seta" style="padding:0 4px; font-size:9px; line-height:1.4; background:var(--cor-historico); ${ilinha < lista.length - 1 ? '' : 'opacity:.25;'}" ${ilinha < lista.length - 1 ? '' : 'disabled'} onclick="moverOPPreparacao('${escPrep(chaveLinhaPrep(o))}', '${escPrep(localJ)}', 1)" title="Mover pra baixo"><i class="fas fa-caret-down"></i></button></span></td>
                 <td style="text-align:center;"><i class="fas fa-fire prep-urg${urg ? ' ativa' : ''}" style="cursor:pointer; color:${urg ? 'var(--cor-alerta)' : 'var(--borda-cor)'};" onclick="alternarUrgentePreparacao('${escPrep(chaveOPPrep(o))}')" title="${urg ? 'Tirar urgência' : 'Marcar como urgente'}"></i></td>
                 <td style="white-space:nowrap;"><strong>${escPrep(o.op)}</strong>${o.parte ? ' <span class="pill selo-parte" title="Esta linha é uma PARTE da OP (não a OP inteira)">PARTE</span>' : ''}<div style="font-size:10px; color:var(--texto-secundario);">ciclo ${escPrep(o.ciclo)}</div>${htmlOutrasMetades(o)}</td>
@@ -432,7 +433,8 @@ function renderizarPreparacao() {
                 <label><i class="fas fa-people-group"></i> Pessoas no grupo <input type="number" min="0" step="0.5" value="${pessoasGrupo || ''}" placeholder="0" onchange="definirPessoasPreparacao('${g.chave}', this.value)"></label>
                 <label title="Minutos de trabalho por pessoa por dia (padrão 528 = 8h48, o mesmo da Eficiência da Costura)"><i class="fas fa-clock"></i> min/pessoa/dia <input type="number" min="1" value="${minPessoa}" onchange="definirMinPessoaPreparacao(this.value)"></label>
                 ${pessoasGrupo && temTempos && g.janelas.length > 1 ? '<small>Em cada janela: dias do grupo inteiro só nela.</small>' : ''}
-            </div></div>`;
+            </div>
+            <div id="prepCapacidadeSelecao" class="seq-capacidade prep-capacidade-barra" data-disp="${dispDiaG}" title="Soma o Tempo (qtd × min/peça) das OPs marcadas nas janelas deste grupo e compara com o disponível por dia (pessoas × min/pessoa/dia)"></div></div>`;
         return `<div class="secao" style="margin-bottom:12px;"><div class="secao-header" style="background:var(--cor-primaria);"><span><i class="fas fa-layer-group"></i> ${escPrep(g.rotulo)}</span><span>${todas.length} OP(s) · ${todas.reduce((t, o) => t + (o.qtd || 0), 0).toLocaleString('pt-BR')} peças</span></div>
             <div class="secao-corpo" style="display:grid; grid-template-columns:1fr; gap:14px; align-items:start;">${barraPessoas}${janelas}</div></div>`;
     }).join('');
@@ -442,6 +444,7 @@ function renderizarPreparacao() {
     const rolagemJanelas = {}; alvo.querySelectorAll('[id^="prepJanela-"]').forEach(j => { const r = j.querySelector('.prep-rolagem'); if (r) rolagemJanelas[j.id] = r.scrollTop; });
     const scrollPagina = window.scrollY, tinhaConteudo = alvo.childElementCount > 0;
     alvo.innerHTML = htmlSubabas + htmlFiltroTipo + htmlPlano + htmlGrupos;
+    atualizarBarraCapacidadePrep();
     if (tinhaConteudo) {
         Object.entries(rolagemJanelas).forEach(([id, topo]) => { const j = document.getElementById(id), r = j && j.querySelector('.prep-rolagem'); if (r) r.scrollTop = topo; });
         window.scrollTo(window.scrollX, scrollPagina);
@@ -482,3 +485,29 @@ function imprimirJanelaPreparacao(idJanela) {
     imprimirSecao(idJanela);
 }
 window.addEventListener('afterprint', () => { document.querySelectorAll('.prep-sem-limite').forEach(d => d.classList.remove('prep-sem-limite')); });
+
+// ---- Barra de CAPACIDADE do dia (no quadro de resumo do grupo): ao marcar OPs nas janelas, soma o Tempo delas
+// (qtd × min/peça) e compara com o disponível por dia do grupo (pessoas × min/pessoa/dia). Mesma barra da Sequência.
+function calcularCapacidadeSelecaoPrep() {
+    const el = $('prepCapacidadeSelecao'), disp = el ? parseFloat(el.dataset.disp) || 0 : 0;
+    const marcadas = [...document.querySelectorAll('#preparacaoConteudo .check-prep:checked:not(:disabled)')];
+    let min = 0, semTempo = 0, pecas = 0;
+    marcadas.forEach(cb => { const t = parseFloat(cb.dataset.tempo); if (isFinite(t) && t > 0) min += t; else semTempo++; pecas += parseFloat(cb.dataset.pecas) || 0; });
+    return { disp, marcadas: marcadas.length, min, semTempo, pecas };
+}
+function atualizarBarraCapacidadePrep() {
+    const el = $('prepCapacidadeSelecao'); if (!el) return;
+    const r = calcularCapacidadeSelecaoPrep();
+    if (!r.marcadas) { el.dataset.nivel = ''; el.innerHTML = `<span class="seq-capacidade-dica"><i class="fas fa-gauge-high"></i> ${r.disp ? `Marque OPs nas janelas para ver se cabem no dia (${fmtMinPrep(r.disp)} disponíveis)` : 'Informe as pessoas do grupo para ver a capacidade do dia'}</span>`; return; }
+    const fmt = v => Math.round(v).toLocaleString('pt-BR');
+    const pct = r.disp > 0 ? r.min / r.disp * 100 : Infinity;
+    const nivel = !r.disp || pct > 100 ? 'estourou' : (pct >= 80 ? 'cheio' : 'ok');
+    const larg = r.disp > 0 ? Math.min(100, r.min / Math.max(r.disp, r.min) * 100) : 100;
+    const marcaCap = r.min > r.disp && r.disp > 0 ? r.disp / r.min * 100 : 100;
+    const sobra = r.disp - r.min;
+    el.dataset.nivel = nivel;
+    el.innerHTML = `<div class="seq-capacidade-topo"><span><strong>${fmtMinPrep(r.min) === '—' ? '0min' : fmtMinPrep(r.min)}</strong> de ${r.disp ? fmtMinPrep(r.disp) : '— (informe as pessoas)'} <strong>(${isFinite(pct) ? fmt(pct) : '—'}%)</strong></span>
+            <span class="seq-capacidade-status">${!r.disp ? '' : nivel === 'estourou' ? `<i class="fas fa-triangle-exclamation"></i> PASSOU ${fmtMinPrep(-sobra)}` : `sobram ${fmtMinPrep(sobra) === '—' ? '0min' : fmtMinPrep(sobra)}`}</span></div>
+        <div class="seq-capacidade-trilho"><div class="seq-capacidade-sel" style="width:${larg}%;"></div><div class="seq-capacidade-marca" style="left:${marcaCap}%;"></div></div>
+        <div class="seq-capacidade-rodape">${r.marcadas} marcada(s) · ${fmt(r.pecas)} peças · ${fmt(r.min)} min${r.semTempo ? ` · <span title="OPs sem tempo por peça (importe os TEMPOS): não somam minutos">${r.semTempo} sem tempo</span>` : ''}</div>`;
+}
