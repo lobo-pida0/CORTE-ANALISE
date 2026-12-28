@@ -261,7 +261,7 @@ function renderizarSequenciamentoCostura() {
             <td><input type="checkbox" class="check-imprimir-seq" data-id="${chaveLinha}" data-tempo="${op.tempoCostura ?? ''}" data-pecas="${Math.round(op.qtd || 0)}"${marcadasAntes.has(chaveLinha) ? ' checked' : ''}></td>
             <td>${setasHtml}<strong>${op.op}</strong>${(() => { const pl = planosAnteriores.get(montarChaveOP(op.ciclo, op.op)); if (!pl) return '';
                 return ` <button type="button" class="alerta-plano-seq" data-plano-op="${chaveLinha}" title="Estava no plano de ${formatarDiaISOBR(pl[0].dia)}${pl.length > 1 ? ` (e em mais ${pl.length - 1} plano(s))` : ''} e continua na fila — clique para ver">!</button>`; })()}</td>
-            <td><span style="color:${situacaoCor}; font-weight:700; font-size:11px;">${op.situacaoCostura}</span></td>
+            <td><span style="color:${situacaoCor}; font-weight:700; font-size:11px;">${op.situacaoCostura}</span>${/TERCEIROS/.test(op.local || '') ? '<br><span class="pill" style="font-size:9px; background:var(--cor-historico); color:white;" title="' + op.local + '">Acab. terceiros</span>' : ''}</td>
             <td>${op.prioridade ?? '—'}</td>
             <td>${dataFinalizacaoHtml}</td>
             <td class="num" title="Dias de atraso: hoje − data do pedido mais antigo que essa OP atende (Análise de Pedidos)">${htmlDiasAtrasoOP(op.diasAtraso)}</td>
