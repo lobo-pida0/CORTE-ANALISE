@@ -1422,3 +1422,17 @@ body.modo-analise #toggleSidebarPrioridades-2, body.modo-analise #btnMenuMaisOpc
 #seqCostListaOPs tr.seq-vem-ai td { background: var(--bg-painel); opacity: 0.85; font-style: italic; }
 #seqCostListaOPs tr.seq-vem-ai td strong { font-style: normal; }
 @media print { #seqCostListaOPs tr.seq-vem-ai, #seqCostListaOPs tr.seq-vem-ai-sep { display: none; } }
+
+/* Sequência: barra de capacidade do dia (OPs marcadas + já no plano × minutos disponíveis) */
+.seq-capacidade { flex: 1 1 340px; min-width: 280px; max-width: 640px; padding: 6px 12px; border: 1px solid var(--borda-cor); border-radius: 8px; background: var(--bg-card); font-size: 12px; align-self: center; }
+.seq-capacidade-dica { color: var(--texto-secundario); font-size: 12px; }
+.seq-capacidade-topo { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
+.seq-capacidade-trilho { position: relative; height: 12px; border-radius: 6px; background: var(--borda-cor); overflow: hidden; display: flex; }
+.seq-capacidade-plano { height: 100%; background: #8A9BA8; }
+.seq-capacidade-sel { height: 100%; background: var(--cor-despacho); transition: width .2s; }
+.seq-capacidade[data-nivel="cheio"] .seq-capacidade-sel { background: #E07B39; }
+.seq-capacidade[data-nivel="estourou"] .seq-capacidade-sel { background: var(--cor-alerta); }
+.seq-capacidade[data-nivel="estourou"] .seq-capacidade-status { color: var(--cor-alerta); font-weight: 800; }
+.seq-capacidade-marca { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--texto-cor); transform: translateX(-1px); }
+.seq-capacidade-rodape { margin-top: 4px; font-size: 11px; color: var(--texto-secundario); }
+@media print { .seq-capacidade { display: none; } }

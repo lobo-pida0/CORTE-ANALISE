@@ -618,6 +618,28 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
       $('seqCostGrupo').value = grupoBak; renderizarSequenciamentoCostura();
       return [diaPadrao, vemMarcadaPeloTodas, continuaMarcada, noDia, hoje, depois];
     }), [true, false, true, ['7301:Aguardando:10', '7302:Vem: Separar peças:30'], false, ['7301']]);
+    igual('Barra de capacidade: soma o tempo das OPs marcadas (+ o que já está no plano do dia) e avisa quando passa dos minutos do dia', await p.evaluate(() => {
+      const ls = cfgPlano('costura').ls, bakP = localStorage.getItem(ls), bak = localStorage.getItem('porOPCosturaDetalhado'), grupoBak = $('seqCostGrupo').value;
+      const capBak = ['seqCostPessoas', 'seqCostHoras', 'seqCostEficiencia'].map(id => $(id).value);
+      const op = (n, min) => ({ op: n, ciclo: '211', local: 'PNP AGUARD DEFINICAO COST INF', ref: '', descRef: 'CALCA ' + n, cor: '', diasLocal: 1, tipoProduto: '', prioridade: 99, qtd: 10, minutosCostura: min, dataFinalizacao: null });
+      localStorage.setItem('porOPCosturaDetalhado', JSON.stringify([op('7401', 300), op('7402', 500), op('7403', null), op('7404', 200)]));
+      const hoje = hojeISOLocalPlanoCostura();
+      localStorage.setItem(ls, JSON.stringify({ [hoje]: { ops: [{ op: '7404', ciclo: '211', grupo: 'Calça', local: 'Aguardando', qtd: 10, desc: 'x', fin: '' }], salvoEm: '' } }));
+      $('seqCostPessoas').value = '2'; $('seqCostHoras').value = '8'; $('seqCostEficiencia').value = '100';   // 960 min
+      abrirAba(null, 'aba-seq-costura'); $('seqCostGrupo').value = 'CALCA'; $('seqCostDiaPlano').value = hoje; renderizarSequenciamentoCostura();
+      const el = $('seqCapacidadeSelecao'), txt = () => el.textContent.replace(/\s+/g, ' ');
+      const so_plano = [el.dataset.nivel, /200 de 960 min/.test(txt())];
+      const marcar = id => { const cb = document.querySelector(`#seqCostListaOPs .check-imprimir-seq[data-id="${id}|211"]`); cb.checked = true; cb.dispatchEvent(new Event('change', { bubbles: true })); };
+      marcar('7401'); const um = [el.dataset.nivel, /500 de 960 min/.test(txt())];
+      marcar('7403'); const semTempo = /1 sem tempo/.test(txt());
+      marcar('7402'); const estourou = [el.dataset.nivel, /PASSOU 40 min/.test(txt()), /3 marcada/.test(txt())];
+      ['seqCostPessoas', 'seqCostHoras', 'seqCostEficiencia'].forEach((id, i) => { $(id).value = capBak[i]; });
+      document.querySelectorAll('#seqCostListaOPs .check-imprimir-seq').forEach(c => { c.checked = false; });
+      if (bakP) localStorage.setItem(ls, bakP); else localStorage.removeItem(ls);
+      if (bak) localStorage.setItem('porOPCosturaDetalhado', bak); else localStorage.removeItem('porOPCosturaDetalhado');
+      $('seqCostGrupo').value = grupoBak; $('seqCostDiaPlano').value = ''; renderizarSequenciamentoCostura();
+      return [so_plano, um, semTempo, estourou];
+    }), [['ok', true], ['ok', true], true, ['estourou', true, true]]);
     igual('Sequência da CALÇA em ordem de DIAS ATRASO (Em andamento antes de Aguardando; maior atraso primeiro, "—" no fim)', await p.evaluate(() => {
       const bak = localStorage.getItem('porOPCosturaDetalhado'), bakA = localStorage.getItem('atrasoPorOP');
       const op = (n, local, fin) => ({ op: n, ciclo: '211', local, ref: '', descRef: 'CALCA', cor: '', diasLocal: 1, tipoProduto: '', prioridade: 99, qtd: 10, minutosCostura: 10, dataFinalizacao: fin });

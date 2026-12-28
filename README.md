@@ -100,6 +100,9 @@ Na tabela da Sequência (Calça, Camisa, Malha e Jaqueta/Gandola/Parka), embaixo
 Elas não entram na previsão e não saem na impressão, mas podem ser **marcadas e salvas no plano** (o "marcar todas" só marca a fila).
 **DIA DO PLANO** (ao lado de SALVAR NO PLANO): escolhe em que dia as OPs marcadas entram no plano (padrão hoje), para programar a
 semana. Na aba PLANO dá para tirar OPs do plano de hoje e dos dias futuros.
+**Barra de capacidade** (ao lado do SALVAR NO PLANO): ao marcar OPs, soma o TEMPO (MIN) delas, mais o que já está no plano do
+DIA DO PLANO para o grupo, e compara com os MINUTOS DISPONÍVEIS NO DIA. Verde até 80%, laranja até 100% e vermelha quando passa.
+OP sem tempo (ou do VEM AÍ) só entra na contagem.
 OP que estava num **plano de dia anterior** (SALVAR NO PLANO) e continua na Sequência ganha um **!** laranja ao lado do número;
 clicando, mostra em quais dias ela entrou no plano, as peças planejadas e quanto saiu no dia (conferência do plano).
 Vale o plano do tipo do grupo (costura, acabamento ou enfesto). A Sequência baixa os planos da nuvem ao abrir.

@@ -198,6 +198,7 @@ function renderizarSequenciamentoCostura() {
     const linhasVemAi = typeof htmlLinhasVemAiSequencia === 'function' ? htmlLinhasVemAiSequencia(grupo, marcadasVemAi, planosAntVemAi) : '';
     if (!filaComResultado.length) {
         $('seqCostListaOPs').innerHTML = `<tr><td colspan="14" style="text-align:center; padding:20px; color:var(--texto-secundario);">Nenhuma OP encontrada pra esse grupo.</td></tr>` + linhasVemAi;
+        tempoSeqPorChave = new Map(); atualizarBarraCapacidadeSeq();
         return;
     }
 
@@ -257,7 +258,7 @@ function renderizarSequenciamentoCostura() {
         // Sem previsão (Enfesto/Etiquetação, ou OP sem tempo) → nunca "começa hoje"; ficava apagada. Aqui não apaga.
         const semTempoNoGrupo = grupo === 'ENFESTO' || grupo === 'ETIQUETACAO' || !op.dataInicioProducao;   // sem previsão (OP sem tempo) também não apaga
         return separador + `<tr data-seq-chave="${chaveLinha}" title="Clique 2 vezes para ver os pedidos que esta OP atende" style="${(comecaHoje || semTempoNoGrupo) ? '' : 'opacity:0.6;'}">
-            <td><input type="checkbox" class="check-imprimir-seq" data-id="${chaveLinha}"${marcadasAntes.has(chaveLinha) ? ' checked' : ''}></td>
+            <td><input type="checkbox" class="check-imprimir-seq" data-id="${chaveLinha}" data-tempo="${op.tempoCostura ?? ''}" data-pecas="${Math.round(op.qtd || 0)}"${marcadasAntes.has(chaveLinha) ? ' checked' : ''}></td>
             <td>${setasHtml}<strong>${op.op}</strong>${(() => { const pl = planosAnteriores.get(montarChaveOP(op.ciclo, op.op)); if (!pl) return '';
                 return ` <button type="button" class="alerta-plano-seq" data-plano-op="${chaveLinha}" title="Estava no plano de ${formatarDiaISOBR(pl[0].dia)}${pl.length > 1 ? ` (e em mais ${pl.length - 1} plano(s))` : ''} e continua na fila — clique para ver">!</button>`; })()}</td>
             <td><span style="color:${situacaoCor}; font-weight:700; font-size:11px;">${op.situacaoCostura}</span></td>
@@ -277,6 +278,8 @@ function renderizarSequenciamentoCostura() {
             </td>
         </tr>`;
     }).join('') + linhasVemAi;
+    tempoSeqPorChave = new Map(filaComResultado.map(op => [montarChaveOP(op.ciclo, op.op), op.tempoCostura]));
+    atualizarBarraCapacidadeSeq();
 
     if ($('btnOrdemAutomaticaEnfesto')) $('btnOrdemAutomaticaEnfesto').style.display = (grupo === 'ENFESTO' && obterOrdemManualEnfesto().length) ? '' : 'none';
     if ($('dicaArrastarEnfesto')) $('dicaArrastarEnfesto').style.display = (grupo === 'ENFESTO') ? '' : 'none';
@@ -337,4 +340,49 @@ function abrirPlanosAnterioresDaOP(opId, ciclo) {
             <div style="font-size:11px; color:var(--texto-secundario); margin-top:8px;">Planos salvos com o botão SALVAR NO PLANO (${escHtml(typeof nomePlanoDoTipo === 'function' ? nomePlanoDoTipo(tipo).replace('plano de hoje', 'plano da costura') : tipo)}). A saída vem da conferência do plano (aba PLANO).</div>
         </div>`;
     $('modalPedidosDaOP').style.display = 'flex';
+}
+
+// ---- Barra de CAPACIDADE do dia (ao lado do SALVAR NO PLANO): ao marcar OPs na lista, soma o TEMPO (MIN) delas e compara
+// com os MINUTOS DISPONÍVEIS NO DIA (pessoas × horas × eficiência). Entra também o que já está salvo no plano do DIA DO
+// PLANO para este grupo (para ver se a programação do dia estoura). OP sem tempo (ou do VEM AÍ) entra só na contagem.
+let tempoSeqPorChave = new Map();
+function calcularCapacidadeSelecaoSeq() {
+    const disp = minutosDisponiveisDiaCostura();
+    const marcadas = [...document.querySelectorAll('#seqCostListaOPs .check-imprimir-seq:checked')];
+    const chavesMarcadas = new Set(marcadas.map(cb => { const [op, ciclo] = cb.dataset.id.split('|'); return montarChaveOP(ciclo, op); }));
+    let min = 0, semTempo = 0, pecas = 0;
+    marcadas.forEach(cb => { const t = parseFloat(cb.dataset.tempo); if (isFinite(t)) min += t; else semTempo++; pecas += parseFloat(cb.dataset.pecas) || 0; });
+    // já no plano do dia escolhido, deste grupo (sem contar de novo as que estão marcadas)
+    let minPlano = 0, opsPlano = 0, semTempoPlano = 0;
+    try {
+        const grupo = $('seqCostGrupo') ? $('seqCostGrupo').value : '';
+        const tipo = typeof tipoPlanoDoGrupoSelecionado === 'function' ? tipoPlanoDoGrupoSelecionado() : 'costura';
+        const dia = typeof diaEscolhidoPlanoSeq === 'function' ? diaEscolhidoPlanoSeq() : '';
+        const rot = GRUPOS_SEQUENCIAMENTO_COSTURA[grupo] ? GRUPOS_SEQUENCIAMENTO_COSTURA[grupo].rotulo : '';
+        const plano = typeof obterPlanosCostura === 'function' ? obterPlanosCostura(tipo)[dia] : null;
+        (plano ? plano.ops : []).filter(o => !rot || (o.grupo || '') === rot).forEach(o => {
+            const k = chaveOPPlanoCostura(o); if (chavesMarcadas.has(k)) return;
+            opsPlano++; const t = tempoSeqPorChave.get(k);
+            if (t !== null && t !== undefined && isFinite(t)) minPlano += t; else semTempoPlano++;
+        });
+    } catch (e) { /* sem plano */ }
+    return { disp, marcadas: marcadas.length, min, semTempo, pecas, minPlano, opsPlano, semTempoPlano, total: min + minPlano };
+}
+function atualizarBarraCapacidadeSeq() {
+    const el = $('seqCapacidadeSelecao'); if (!el) return;
+    const r = calcularCapacidadeSelecaoSeq();
+    if (!r.marcadas && !r.opsPlano) { el.innerHTML = '<span class="seq-capacidade-dica"><i class="fas fa-gauge-high"></i> Marque OPs na lista para ver se cabem nos minutos do dia</span>'; el.dataset.nivel = ''; return; }
+    const fmt = v => Math.round(v).toLocaleString('pt-BR');
+    const pct = r.disp > 0 ? r.total / r.disp * 100 : (r.total > 0 ? Infinity : 0);
+    const nivel = pct > 100 ? 'estourou' : (pct >= 80 ? 'cheio' : 'ok');
+    const larg = v => r.disp > 0 ? Math.min(100, v / Math.max(r.disp, r.total) * 100) : 0;   // estourou: a barra inteira = total, e a marca de 100% fica onde termina a capacidade
+    const marcaCap = r.total > r.disp && r.disp > 0 ? r.disp / r.total * 100 : 100;
+    const dia = typeof diaEscolhidoPlanoSeq === 'function' ? diaEscolhidoPlanoSeq() : '';
+    const diaTxt = dia ? dia.split('-').reverse().join('/') : '';
+    const sobra = r.disp - r.total;
+    el.dataset.nivel = nivel;
+    el.innerHTML = `<div class="seq-capacidade-topo"><span><strong>${fmt(r.total)}</strong> de ${fmt(r.disp)} min <strong>(${isFinite(pct) ? fmt(pct) : '—'}%)</strong></span>
+            <span class="seq-capacidade-status">${nivel === 'estourou' ? `<i class="fas fa-triangle-exclamation"></i> PASSOU ${fmt(-sobra)} min` : `sobram ${fmt(sobra)} min`}</span></div>
+        <div class="seq-capacidade-trilho"><div class="seq-capacidade-plano" style="width:${larg(r.minPlano)}%;"></div><div class="seq-capacidade-sel" style="width:${larg(r.min)}%;"></div><div class="seq-capacidade-marca" style="left:${marcaCap}%;"></div></div>
+        <div class="seq-capacidade-rodape">${r.marcadas} marcada(s) · ${fmt(r.pecas)} peças · ${fmt(r.min)} min${r.semTempo ? ` · <span title="OPs sem tempo de costura (ou do VEM AÍ): não somam minutos">${r.semTempo} sem tempo</span>` : ''}${r.opsPlano ? ` · já no plano de ${diaTxt}: ${r.opsPlano} OP(s), ${fmt(r.minPlano)} min${r.semTempoPlano ? ` (${r.semTempoPlano} sem tempo)` : ''}` : ''}</div>`;
 }
