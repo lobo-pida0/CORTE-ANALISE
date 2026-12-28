@@ -132,8 +132,10 @@ function inicializarEventosUI() {
         wireEvento('seqCostBusca', 'input', () => { renderizarBuscaSequenciaCostura(); });
         wireEvento('btnGerenciarFeriados', 'click', () => { renderizarModalFeriados(); $('modalFeriados').style.display = 'flex'; });
         wireEvento('btnGerenciarDiasExtras', 'click', () => { renderizarModalDiasExtras(); $('modalDiasExtras').style.display = 'flex'; });
-        wireEvento('checkTudoSeqCostura', 'change', (e) => { $$('#seqCostListaOPs tr:not(.seq-vem-ai) .check-imprimir-seq').forEach(cb => cb.checked = e.target.checked); });   // as do VEM AÍ marca uma a uma
+        wireEvento('checkTudoSeqCostura', 'change', (e) => { $$('#seqCostListaOPs tr:not(.seq-vem-ai) .check-imprimir-seq').forEach(cb => cb.checked = e.target.checked); atualizarBarraCapacidadeSeq(); });   // as do VEM AÍ marca uma a uma
         wireEvento('btnPlanoSeqCostura', 'click', () => { adicionarMarcadasAoPlanoCostura(); });
+        wireEvento('seqCostListaOPs', 'change', (e) => { if (e.target.classList.contains('check-imprimir-seq')) atualizarBarraCapacidadeSeq(); });   // barra de capacidade
+        wireEvento('seqCostDiaPlano', 'change', () => { atualizarBarraCapacidadeSeq(); });
         wireEvento('seqCostListaOPs', 'click', (e) => {   // ⚠ da OP que estava em plano anterior → quando entrou no plano
             const b = e.target.closest('.alerta-plano-seq'); if (!b) return;
             const [op, ciclo] = b.dataset.planoOp.split('|'); abrirPlanosAnterioresDaOP(op, ciclo);

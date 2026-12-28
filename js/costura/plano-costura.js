@@ -198,6 +198,7 @@ async function adicionarMarcadasAoPlanoCostura() {
     salvarPlanosCostura(planos, tipo);
     document.querySelectorAll('.check-imprimir-seq:checked').forEach(c => { c.checked = false; });
     const tg = document.getElementById('checkTudoSeqCostura'); if (tg) tg.checked = false;
+    if (typeof atualizarBarraCapacidadeSeq === 'function') atualizarBarraCapacidadeSeq();   // as marcadas viram 'já no plano'
     renderizarPlanoCostura();
     const plDia = tipo === 'costura' ? 'plano ' + diaTxt : nomePlano + ' ' + diaTxt;
     const dt = $(cfgPlano(tipo).data); if (dt) { dt.value = dia; renderizarPlanoCostura(); }   // a aba PLANO já abre nesse dia
