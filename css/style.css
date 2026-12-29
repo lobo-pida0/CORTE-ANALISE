@@ -1450,3 +1450,7 @@ body.modo-analise #toggleSidebarPrioridades-2, body.modo-analise #btnMenuMaisOpc
 .plano-conf-tabela .plano-obs { width: 100%; box-sizing: border-box; padding: 3px 6px; font-size: 12px; border: 1px solid var(--borda-cor); border-radius: 4px; background: var(--bg-card); color: var(--texto-cor); }
 .plano-conf-tabela .plano-obs:not(:placeholder-shown) { border-color: var(--cor-historico); }
 @media print { .plano-conf-tabela .plano-obs { border: 0; padding: 0; } }
+
+/* Análise de Pedidos — configuração da prioridade por estado */
+.ap-cfg-estados-lista { max-height: 320px; overflow: auto; margin-top: 6px; }
+.ap-cfg-estados-lista td, .ap-cfg-estados-lista th { padding: 3px 8px; font-size: 12px; }

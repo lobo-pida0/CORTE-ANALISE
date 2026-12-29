@@ -135,9 +135,14 @@ const MotorAnalisePedidos = (() => {
         etapas: ETAPAS_PADRAO,                     // [[descrição do local, posição 0–19], ...]
         atrasoMinimo: 1,
         faixas: [['1-7 dias', 1], ['8-15 dias', 8], ['16-30 dias', 16], ['31-60 dias', 31], ['+60 dias', 61]],
-        posicaoDe: 0, posicaoAte: 19
+        posicaoDe: 0, posicaoAte: 19,
+        // PRIORIDADE POR ESTADO (teste): pedidos desses estados (UF por extenso, como vem no relatório PEDIDOS DE VENDA A FATURAR)
+        // passam na frente na fila do estoque (simulação) e das OPs, na ordem da lista; os outros estados vêm depois, como sempre.
+        prioridadeEstados: []
     };
 
+    // Posição do estado do pedido na lista de prioridade (0 = primeiro); fora da lista = depois de todos.
+    const rankEstadoDe = cfg => { const lista = ((cfg && cfg.prioridadeEstados) || []).map(up).filter(Boolean); return { ativo: lista.length > 0, rank: l => { const i = lista.indexOf(up(l && l.estado)); return i < 0 ? lista.length : i; } }; };
     const criteriosERP = ls => [[ls.map(d => d.chegada > 0 ? d.chegada : 99999), 1], [ls.map(d => d.prior), 1], [ls.map(d => d.inclusao > 0 ? d.inclusao : 99999), 1], [ls.map(d => d.pedido), 1]];
 
     // =====================================================================
@@ -156,15 +161,16 @@ const MotorAnalisePedidos = (() => {
         const disponivel = new Map([...estoque, ...estimados]);
         const total = new Map(disponivel);
         const copia = pedidos.map(l => ({ ...l, erpFecha: num(l.fechaFisico), erpFalta: num(l.faltaEstoque) }));
+        const rkE = rankEstadoDe(cfg);
         const fila = [];
         copia.forEach((l, i) => {
             const pend = num(l.pendente);
             l.fechaFisico = 0; l.faltaEstoque = pend > 0 ? pend : 0;
             if (txt(l.pedido) === '' || !(pend > 0)) return;
             if (eqi(l.situacao, 'Bloqueado') && !cfg.incluirBloqueados) return;
-            fila.push({ i, prev: dataDoPedido(l), chegada: num(l.chegada), prior: num(l.prior), inclusao: num(l.inclusao), pedido: l.pedido });
+            fila.push({ i, prev: dataDoPedido(l), chegada: num(l.chegada), prior: num(l.prior), inclusao: num(l.inclusao), pedido: l.pedido, rk: rkE.rank(l) });
         });
-        const ord = ordenarIndices(fila.length, [[fila.map(f => f.prev > 0 ? f.prev : 99999), 1], ...criteriosERP(fila)]);
+        const ord = ordenarIndices(fila.length, [...(rkE.ativo ? [[fila.map(f => f.rk), 1]] : []), [fila.map(f => f.prev > 0 ? f.prev : 99999), 1], ...criteriosERP(fila)]);   // estados prioritários primeiro (se houver)
         for (const j of ord) {
             const l = copia[fila[j].i], k = chaveSKU(l), pend = num(l.pendente);
             const tem = k ? (disponivel.get(k) || 0) : 0;
@@ -183,7 +189,7 @@ const MotorAnalisePedidos = (() => {
         const comparacao = ordemPed.map(k => porPed.get(k)).filter(a => a.pend > 0).map(a => {
             const erp100 = a.erp >= a.pend - 1e-9, sim100 = a.sim >= a.pend - 1e-9, dif = a.sim - a.erp;
             const mudanca = erp100 === sim100 ? (Math.abs(dif) < 1e-9 ? 'Igual' : (dif > 0 ? 'Ganha peças' : 'Perde peças')) : (sim100 ? 'Passa a fechar' : 'Deixa de fechar');
-            return { pedido: a.pedido, cliente: a.l.coligador ?? '', situacao: a.l.situacao, chegada: num(a.l.chegada) || '', prior: a.l.prior, prev: dataDoPedido(a.l),
+            return { pedido: a.pedido, cliente: a.l.coligador ?? '', estado: a.l.estado || '', situacao: a.l.situacao, chegada: num(a.l.chegada) || '', prior: a.l.prior, prev: dataDoPedido(a.l),
                 pendente: a.pend, erpFecha: a.erp, simFecha: a.sim, erpPct: a.erp / a.pend, simPct: a.sim / a.pend, diferenca: dif, itensMudam: a.itensMudam, mudanca, rsPendente: a.rs };
         });
         const conta = m => comparacao.filter(c => c.mudanca === m).length;
@@ -217,7 +223,7 @@ const MotorAnalisePedidos = (() => {
         return ordem.map(k => porPed.get(k)).filter(a => a.pend > 0).map(a => {
             const l = a.l, eps = 1e-9, falta = Math.max(0, a.pend - a.estoque - a.op);
             const status = a.estoque >= a.pend - eps ? 'Fecha com estoque' : (a.estoque + a.op >= a.pend - eps ? 'Fecha com estoque + OPs' : ((a.estoque + a.op) > eps ? 'Parcial' : 'Sem estoque e sem OP'));
-            return { pedido: l.pedido, empresa: txt(l.empresa), cliente: l.coligador ?? '', situacao: l.situacao, prev: dataDoPedido(l), necFat: l.necFat ?? '', prevFat: num(l.prevFat) || '', chegada: num(l.chegada) || '', prior: l.prior,
+            return { pedido: l.pedido, empresa: txt(l.empresa), cliente: l.coligador ?? '', estado: l.estado || '', situacao: l.situacao, prev: dataDoPedido(l), necFat: l.necFat ?? '', prevFat: num(l.prevFat) || '', chegada: num(l.chegada) || '', prior: l.prior,
                 pendente: a.pend, doEstoque: a.estoque, dasOPs: a.op, falta, ops: a.ops.join(', '), rsPendente: a.rs, status, fechaNoERP: a.erp >= a.pend - eps };
         });
     }
@@ -656,14 +662,15 @@ const MotorAnalisePedidos = (() => {
     function escopoPedidos(pedidos, filtro) {
         // filtro.meses = lista de meses 'AAAA-MM' escolhidos: só os pedidos com Nec. Fat. (ou Prev.) nesses meses
         // filtro.semBloqueados = esconde os pedidos com situação Bloqueado (só na tela; a alocação segue a configuração)
-        const cliente = txt(filtro && filtro.cliente), meses = new Set(((filtro && filtro.meses) || []).map(txt).filter(Boolean)), semBloq = !!(filtro && filtro.semBloqueados);
-        if (!cliente && !meses.size && !semBloq) return null;
+        const cliente = txt(filtro && filtro.cliente), meses = new Set(((filtro && filtro.meses) || []).map(txt).filter(Boolean)), semBloq = !!(filtro && filtro.semBloqueados), estado = up(filtro && filtro.estado);
+        if (!cliente && !meses.size && !semBloq && !estado) return null;
         const bloqueados = new Set(); if (semBloq) for (const l of pedidos || []) if (eqi(l.situacao, 'Bloqueado')) bloqueados.add(up(l.pedido));
         const set = new Set(), vistos = new Set();
         for (const l of pedidos || []) {
             const k = up(l.pedido); if (k === '' || vistos.has(k)) continue; vistos.add(k);
             if (cliente && txt(l.coligador) !== cliente) continue;
             if (semBloq && bloqueados.has(k)) continue;
+            if (estado && up(l.estado) !== estado) continue;
             if (meses.size) { const m = mesDoSerial(dataDoPedido(l)); if (!m || !meses.has(m)) continue; }
             set.add(k);
         }
@@ -675,18 +682,20 @@ const MotorAnalisePedidos = (() => {
         const mapaEtapa = new Map(); (cfg.etapas || []).forEach(([loc, pos]) => { const k = up(loc); if (!mapaEtapa.has(k)) mapaEtapa.set(k, num(pos)); });
         const etapaDe = loc => mapaEtapa.has(up(loc)) ? mapaEtapa.get(up(loc)) : 0;
 
+        const rkEd = rankEstadoDe(cfg);
         // ---------- DEMANDA (CALC A:H) ----------
         const dem0 = [];
         for (const l of pedidos) {
             const f = num(l.faltaEstoque);
             if (!(f > 0) || txt(l.pedido) === '') continue;
             if (eqi(l.situacao, 'Bloqueado') && !cfg.incluirBloqueados) continue;
-            dem0.push({ pedido: l.pedido, cliente: l.coligador ?? '', ref: l.ref, cor: l.cor, tam: l.tam, falta: f, prev: dataDoPedido(l), situacao: l.situacao, desc: l.desc, chegada: num(l.chegada), prior: num(l.prior), inclusao: num(l.inclusao) });
+            dem0.push({ pedido: l.pedido, rk: rkEd.rank(l), cliente: l.coligador ?? '', ref: l.ref, cor: l.cor, tam: l.tam, falta: f, prev: dataDoPedido(l), situacao: l.situacao, desc: l.desc, chegada: num(l.chegada), prior: num(l.prior), inclusao: num(l.inclusao) });
         }
         // Empate na data: a planilha original desempata só pelo nº do pedido; na simulação usa a ordem do ERP (chegada, prior, inclusão)
+        const prEst = rkEd.ativo ? [[dem0.map(d => d.rk), 1]] : [];   // estados prioritários pegam as OPs primeiro
         const ordD = ordenarIndices(dem0.length, cfg.desempateERP
-            ? [[dem0.map(d => d.prev > 0 ? d.prev : 99999), 1], ...criteriosERP(dem0)]
-            : [[dem0.map(d => d.prev > 0 ? d.prev : 99999), 1], [dem0.map(d => d.pedido), 1]]);
+            ? [...prEst, [dem0.map(d => d.prev > 0 ? d.prev : 99999), 1], ...criteriosERP(dem0)]
+            : [...prEst, [dem0.map(d => d.prev > 0 ? d.prev : 99999), 1], [dem0.map(d => d.pedido), 1]]);
         const dem = ordD.map(i => dem0[i]);
         const chavesDem = new Set();
         const acumD = new Map();
