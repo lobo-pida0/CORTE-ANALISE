@@ -1311,14 +1311,14 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
     const cliente = estadoAP.pedidos[0].coligador, r = [];
     for (const v of ['painel', 'alocacao', 'faltas', 'ops', 'fechados', 'quase', 'ordem', 'gargalo', 'abastecer', 'atrasados']) {
       estadoAP.filtroGlobal = { cliente: '', meses: [] }; invalidarEscopoAP(); estadoAP.visao = v; renderizarAnalisePedidos();
-      const tem = !!$('apFiltroCliente') && !!$('apFiltroMeses'), total = Object.values(tabelasAP).length ? null : null;
+      const tem = !!$('apFiltroClientes') && !!$('apFiltroMeses'), total = Object.values(tabelasAP).length ? null : null;
       r.push(tem);
     }
     estadoAP.visao = 'fechados'; estadoAP.filtroFechados = 'todos'; renderizarAnalisePedidos(); const todos = tabelasAP.fechados.linhas.length;
     estadoAP.filtroGlobal = { cliente, meses: [] }; invalidarEscopoAP(); renderizarAnalisePedidos();
     r.push(tabelasAP.fechados.linhas.length <= todos && tabelasAP.fechados.linhas.every(x => x.cliente === cliente));
     document.getElementById('apFiltroLimpar').click(); r.push(tabelasAP.fechados.linhas.length === todos, !document.getElementById('apFiltroLimpar'));
-    estadoAP.visao = 'consulta'; renderizarAnalisePedidos(); r.push(!$('apFiltroCliente')); estadoAP.visao = 'painel'; renderizarAnalisePedidos(); return r;
+    estadoAP.visao = 'consulta'; renderizarAnalisePedidos(); r.push(!$('apFiltroClientes')); estadoAP.visao = 'painel'; renderizarAnalisePedidos(); return r;
   }), Array(14).fill(true));
   igual('filtro de meses: marcando 2 meses só ficam os pedidos desses meses (e não os do meio)', await p.evaluate(() => {
     const ms = new Map(); for (const l of estadoAP.pedidos) { if (!(Number(l.pendente) > 0)) continue; const m = MotorAnalisePedidos.mesDoSerial(MotorAnalisePedidos.dataDoPedido(l)); if (m) ms.set(m, (ms.get(m) || new Set()).add(String(l.pedido).toUpperCase())); }
@@ -1437,6 +1437,22 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
     estadoAP.estados = vel[0]; papelUsuarioAtual = vel[1]; estadoAP.visao = vel[2]; recalcularAnalisePedidos(); renderizarAnalisePedidos();
     return [roda([]), roda(['SAO PAULO']), lido];
   }), ['est:A,op:B', 'est:B,op:C', ['SAO PAULO']]);
+  igual('filtro global: escolher VÁRIOS clientes (caixinhas, com busca) junta os pedidos deles', await p.evaluate(() => {
+    estadoAP.visao = 'fechados'; estadoAP.filtroGlobal = { cliente: '', clientes: [], meses: [], semBloqueados: false, estado: '' }; invalidarEscopoAP(); renderizarAnalisePedidos();
+    const caixas = [...document.querySelectorAll('.ap-filtro-cli')]; if (caixas.length < 2) return 'poucos clientes: ' + caixas.length;
+    const [a, b] = caixas.map(c => c.value);
+    const pedsDe = c => new Set(estadoAP.pedidos.filter(l => l.coligador === c).map(l => String(l.pedido).toUpperCase()));
+    caixas[0].checked = true; caixas[0].dispatchEvent(new Event('change', { bubbles: true }));
+    const um = escopoAP().size, aberto = $('apFiltroClientes').open;
+    const c2 = [...document.querySelectorAll('.ap-filtro-cli')].find(c => c.value === b); c2.checked = true; c2.dispatchEvent(new Event('change', { bubbles: true }));
+    const dois = escopoAP(), esperado = new Set([...pedsDe(a), ...pedsDe(b)]);
+    const busca = $('apFiltroCliBusca'); busca.value = b; busca.dispatchEvent(new Event('input', { bubbles: true }));
+    const visiveis = [...document.querySelectorAll('#apFiltroClientes label[data-nome]')].filter(l => l.style.display !== 'none').length;
+    const rotulo = $('apFiltroClientes').querySelector('summary').textContent;
+    $('apFiltroLimpar').click(); const limpo = escopoAP() === null;
+    estadoAP.visao = 'painel'; renderizarAnalisePedidos();
+    return [um === pedsDe(a).size, aberto, dois.size === esperado.size && [...esperado].every(k => dois.has(k)), visiveis >= 1 && visiveis < caixas.length, rotulo, limpo];
+  }), [true, true, true, true, '2 clientes', true]);
   igual('ESTADOS na tela: filtro por estado, visão ESTADOS (com × sem prioridade) e a prioridade na CONFIGURAÇÃO', await p.evaluate(() => {
     const vel = [estadoAP.estados, papelUsuarioAtual, localStorage.getItem('configAnalisePedidos')];
     const pedidos = [...new Set(estadoAP.pedidos.filter(l => Number(l.pendente) > 0).map(l => String(l.pedido)))];

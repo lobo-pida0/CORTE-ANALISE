@@ -672,13 +672,13 @@ const MotorAnalisePedidos = (() => {
     function escopoPedidos(pedidos, filtro) {
         // filtro.meses = lista de meses 'AAAA-MM' escolhidos: só os pedidos com Nec. Fat. (ou Prev.) nesses meses
         // filtro.semBloqueados = esconde os pedidos com situação Bloqueado (só na tela; a alocação segue a configuração)
-        const cliente = txt(filtro && filtro.cliente), meses = new Set(((filtro && filtro.meses) || []).map(txt).filter(Boolean)), semBloq = !!(filtro && filtro.semBloqueados), estado = up(filtro && filtro.estado);
-        if (!cliente && !meses.size && !semBloq && !estado) return null;
+        const clientes = new Set([...((filtro && filtro.clientes) || []), filtro && filtro.cliente].map(txt).filter(Boolean)), meses = new Set(((filtro && filtro.meses) || []).map(txt).filter(Boolean)), semBloq = !!(filtro && filtro.semBloqueados), estado = up(filtro && filtro.estado);
+        if (!clientes.size && !meses.size && !semBloq && !estado) return null;
         const bloqueados = new Set(); if (semBloq) for (const l of pedidos || []) if (eqi(l.situacao, 'Bloqueado')) bloqueados.add(up(l.pedido));
         const set = new Set(), vistos = new Set();
         for (const l of pedidos || []) {
             const k = up(l.pedido); if (k === '' || vistos.has(k)) continue; vistos.add(k);
-            if (cliente && txt(l.coligador) !== cliente) continue;
+            if (clientes.size && !clientes.has(txt(l.coligador))) continue;   // um ou mais clientes
             if (semBloq && bloqueados.has(k)) continue;
             if (estado && up(l.estado) !== estado) continue;
             if (meses.size) { const m = mesDoSerial(dataDoPedido(l)); if (!m || !meses.has(m)) continue; }
