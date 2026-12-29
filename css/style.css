@@ -1472,3 +1472,5 @@ body.modo-analise #toggleSidebarPrioridades-2, body.modo-analise #btnMenuMaisOpc
 .seq-atraso-tabela td, .seq-atraso-tabela th { padding:4px 8px; font-size:12px; }
 .seq-atraso-dia td { background:var(--cor-fila); color:white; font-weight:700; font-size:12px; }
 .seq-atraso-atrasada td:nth-child(10) { background:rgba(200,60,60,.08); }
+/* SEQUÊNCIA ATRASO: a aba ocupa a página inteira (sem a altura máxima de 500px das seções) */
+#seqAtrasoConteudo.secao-corpo { max-height: none; overflow-y: visible; }
