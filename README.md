@@ -118,6 +118,7 @@ Finalização e OP maior), distribuídas em dias de corte pela capacidade em pe�
 não ocupam a capacidade. Cada etapa tem um prazo em dias de corte antes de poder cortar (padrão = o da planilha:
 Programação 11, Análise de medidas 9, CAD 7, Prog. corte 5, Almox 2, Dublagem 1, Enfesto 0). OPs com dia fixo entram no dia
 delas. Pula fim de semana, feriados nacionais fixos e os do calendário da produção. Configuração fica no navegador.
+Filtro **Local de produção** (coluna Local Obs. da aba BASE): os locais desmarcados não entram na fila nem ocupam a capacidade.
 A lista antiga de OPs prioritárias continua no código (escondida), para o Radar e os filtros.
 
 ### js/analise-pedidos

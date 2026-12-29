@@ -1372,6 +1372,26 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
     fecharModais();
     return out;
   }), ['INT-LASER', 'LINDALVA']);
+  igual('SEQUÊNCIA ATRASO: filtro por Local de produção tira as OPs do corte (sem ocupar capacidade); dia fixo entra sempre', await p.evaluate(() => {
+    const ops = [{ id: '1', ciclo: '211', etapa: 6, qtd: 3000 }, { id: '2', ciclo: '211', etapa: 6, qtd: 500 }, { id: '3', ciclo: '211', etapa: 6, qtd: 100 }, { id: '4', ciclo: '211', etapa: 6, qtd: 50 }];
+    const lp = { '1': 'MS', '2': 'INT', '3': '', '4': 'MS' }, atr = { '1': 30, '2': 20, '3': 10, '4': 5 };
+    const cfg = fora => ({ inicio: '2027-01-04', capacidade: 3200, tolerancia: 100, soComPedido: true, diasEtapa: [0, 0, 0, 0, 0, 0, 0], fixos: '211-4 04/01', locaisFora: fora });
+    const roda = fora => { const R = montarSequenciaAtraso(ops, cfg(fora), { diasAtraso: o => atr[o.id], localProducao: o => lp[o.id], feriados: [], extras: [] });
+      return [R.dias.map(d => d.iso.slice(8) + ':' + d.ops.map(x => x.op.id).join('|')).join(' '), R.excluidas.n, [...R.locais.keys()].sort().join()]; };
+    return [roda([]), roda(['ms'])];
+  }), [['04:1|4 05:2|3', 0, '(SEM LOCAL),INT,MS'], ['04:2|3|4', 1, '(SEM LOCAL),INT,MS']]);
+  igual('SEQUÊNCIA ATRASO: desmarcar um local na tela grava e tira da fila', await p.evaluate(() => {
+    const vel = [bancoDadosOPs, localStorage.getItem('seqAtrasoCfg'), localStorage.getItem('localProducaoSinc')];
+    bancoDadosOPs = [{ id: '9101', ciclo: '211', etapa: 6, qtd: 10, diasAtraso: 3 }, { id: '9102', ciclo: '211', etapa: 6, qtd: 20, diasAtraso: 2 }];
+    localStorage.setItem('localProducaoSinc', JSON.stringify({ '9101': 'NEGOCIANDO EXTERNO', '9102': 'INT' }));
+    const velA = localStorage.getItem('atrasoPorOP'); localStorage.removeItem('atrasoPorOP'); localStorage.removeItem('seqAtrasoCfg');
+    renderizarAbaPrioridades();
+    const cb = [...document.querySelectorAll('.seqAtrasoLocal')].find(c => c.value === 'NEGOCIANDO EXTERNO'); cb.checked = false; cb.dispatchEvent(new Event('change', { bubbles: true }));
+    const txt = $('seqAtrasoConteudo').innerText, gravado = obterCfgSeqAtraso().locaisFora;
+    bancoDadosOPs = vel[0]; [['seqAtrasoCfg', vel[1]], ['localProducaoSinc', vel[2]], ['atrasoPorOP', velA]].forEach(([k, v]) => v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v));
+    renderizarAbaPrioridades();
+    return [gravado, /211-9101/.test(txt), /211-9102/.test(txt), /1 fora do corte/.test(txt)];
+  }), [['NEGOCIANDO EXTERNO'], false, true, true]);
   igual('SEQUÊNCIA ATRASO: a aba (no lugar de PRIORIDADES) desenha a fila com o resumo por dia', await p.evaluate(() => {
     const vel = bancoDadosOPs; bancoDadosOPs = [{ id: '9001', ciclo: '211', etapa: 6, qtd: 120, desc: 'CAMISA', diasAtraso: 12 }, { id: '9002', ciclo: '211', etapa: 7, qtd: 50, desc: 'X' }];
     const velA = localStorage.getItem('atrasoPorOP'); localStorage.removeItem('atrasoPorOP');
