@@ -1334,6 +1334,45 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
     ped.filter(l => String(l.pedido) === alvo).forEach((l, i) => { l.situacao = sitBak[i]; }); recalcularAnalisePedidos(); estadoAP.visao = 'painel'; renderizarAnalisePedidos();
     return [comBloq, semBloq, ligado, alocIgual, desligou];
   }), [true, true, true, true, true]);
+  igual('ESTADOS: lê o relatório PEDIDOS DE VENDA A FATURAR (Pedido + Estado) como base própria, sem confundir com a BASE PEDIDOS', await p.evaluate(async () => {
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Código', 'Coligador', 'Emp', 'Pedido', 'Situação', 'Estado', 'R$ Pendente', 'Pendente', 'Falta Estoque'], ['1', 'X', '2', '9001', 'Em andamento', 'Bahia', 10, 5, 0], ['1', 'Y', '2', '9002', 'Em andamento', 'SAO PAULO', 10, 5, 0], ['1', 'Y', '2', '9002', 'Em andamento', 'SAO PAULO', 10, 5, 0]]), 'Export');
+    const buf = XLSX.write(wb, { type: 'array', bookType: 'xlsx' });
+    const r = await lerArquivoAnalisePedidosAP(new File([buf], 'PEDIDOS_DE_VENDA_A_FATURAR.xlsx'));
+    return [!!r.pedidos, !!r.ocupacao, (r.estados || []).map(e => e.pedido + ':' + e.estado)];
+  }), [false, false, ['9001:BAHIA', '9002:SAO PAULO']]);
+  igual('prioridade por estado: o estado prioritário pega o estoque (simulação) e as OPs antes dos outros, mesmo com Nec. Fat. mais distante', await p.evaluate(() => {
+    const ped = [
+      { pedido: 'A', situacao: 'Em andamento', ref: 'R1', cor: 'AZ', tam: 'M', produto: 'P1', pendente: 5, fechaFisico: 5, faltaEstoque: 0, necFat: 46000, estado: 'SAO PAULO' },
+      { pedido: 'B', situacao: 'Em andamento', ref: 'R1', cor: 'AZ', tam: 'M', produto: 'P1', pendente: 5, fechaFisico: 0, faltaEstoque: 5, necFat: 46030, estado: 'RIO DE JANEIRO' }];
+    const oc = [{ empresa: '1', ciclo: '211', op: '1', ref: 'R1', cor: 'AZ', tam: 'M', qtd: 5, local: 'PNP CORTE', situacao: 'Em Andamento' }];
+    const sal = [{ produto: 'P1', estoque: 5 }];
+    const cfg = pri => ({ ...MotorAnalisePedidos.CONFIG_PADRAO, prioridadeEstados: pri });
+    const quemTemEstoque = pri => MotorAnalisePedidos.simularEstoque(ped, sal, cfg(pri)).pedidos.filter(l => l.fechaFisico > 0).map(l => l.pedido).join();
+    const ped2 = ped.map(l => ({ ...l, fechaFisico: 0, faltaEstoque: 5 }));   // os dois sem estoque: quem pega a OP?
+    const quemPegaOP = pri => MotorAnalisePedidos.calcular(ped2, oc, cfg(pri), 46050).alocacao.filter(x => x.alocado > 0).map(x => x.pedido).join();
+    return [quemTemEstoque([]), quemTemEstoque(['RIO DE JANEIRO']), quemPegaOP([]), quemPegaOP(['RIO DE JANEIRO'])];
+  }), ['A', 'B', 'A', 'B']);
+  igual('ESTADOS na tela: filtro por estado, visão ESTADOS (com × sem prioridade) e a prioridade na CONFIGURAÇÃO', await p.evaluate(() => {
+    const vel = [estadoAP.estados, papelUsuarioAtual, localStorage.getItem('configAnalisePedidos')];
+    const pedidos = [...new Set(estadoAP.pedidos.filter(l => Number(l.pendente) > 0).map(l => String(l.pedido)))];
+    estadoAP.estados = pedidos.map((p, i) => ({ pedido: p, estado: i % 2 ? 'BAHIA' : 'SAO PAULO' }));
+    papelUsuarioAtual = 'admin'; recalcularAnalisePedidos();
+    estadoAP.visao = 'estados'; estadoAP.filtroGlobal = { cliente: '', meses: [], semBloqueados: false, estado: '' }; invalidarEscopoAP(); renderizarAnalisePedidos();
+    const ufs = tabelasAP.estados.linhas.map(a => a.uf).sort().join(), temFiltro = !!$('apFiltroEstado');
+    $('apFiltroEstado').value = 'BAHIA'; $('apFiltroEstado').dispatchEvent(new Event('change', { bubbles: true }));
+    const soBahia = tabelasAP.estados.linhas.map(a => a.uf).join();
+    document.getElementById('apFiltroLimpar').click();
+    estadoAP.visao = 'config'; renderizarAnalisePedidos();
+    const inp = [...document.querySelectorAll('.ap-est-pri')].find(i => i.dataset.estado === 'BAHIA'); inp.value = '1';
+    const cfgLida = lerFormConfigAP().prioridadeEstados;
+    salvarConfigAnalisePedidos({ ...obterConfigAnalisePedidos(), prioridadeEstados: ['BAHIA'] }); recalcularAnalisePedidos();
+    estadoAP.visao = 'estados'; renderizarAnalisePedidos();
+    const comparando = tabelasAP.estados.cols.some(c => /sem prioridade/.test(c.t)) && tabelasAP.estados.linhas[0].uf === 'BAHIA' && tabelasAP.estados.linhas[0].prioridade === 1;
+    estadoAP.estados = vel[0]; papelUsuarioAtual = vel[1]; if (vel[2]) localStorage.setItem('configAnalisePedidos', vel[2]); else localStorage.removeItem('configAnalisePedidos');
+    recalcularAnalisePedidos(); estadoAP.visao = 'painel'; renderizarAnalisePedidos();
+    return [ufs, temFiltro, soBahia, cfgLida, comparando];
+  }), ['BAHIA,SAO PAULO', true, 'BAHIA', ['BAHIA'], true]);
   igual('abastecimento: tela abre, tem as OPs/pedidos ligados e o link da referência leva ao nível de produto', await p.evaluate(() => {
     estadoAP.visao = 'abastecer'; estadoAP.nivelAbast = 'ref'; estadoAP.filtroAbast = 'todos'; estadoAP.busca.abast = ''; renderizarAnalisePedidos();
     const r = [!!document.querySelector('.ap-nav [data-visao=abastecer]'), !!$('apTab-abast'), tabelasAP.abast.cols.some(c => /OPs abertas/.test(c.t)), tabelasAP.abast.cols.some(c => /Pedidos pendentes \(nº/.test(c.t))];

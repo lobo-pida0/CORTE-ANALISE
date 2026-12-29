@@ -141,6 +141,14 @@ ABASTECIMENTO (botão próprio): o que mais precisa abastecer por causa da deman
 | `dados.js` | importa as bases (a planilha inteira ou os dois relatórios), acha as colunas pelo nome e guarda no IndexedDB; configuração no localStorage |
 | `tela.js` | as visões, busca, BAIXAR EXCEL, consulta de pedido e a tela de configuração (campos amarelos + etapas) |
 
+**Estados (teste de prioridade por estado):** em IMPORTAR BASES dá para mandar também o relatório **PEDIDOS DE VENDA A
+FATURAR** (uma linha por pedido, com a coluna **Estado**). Ele vira a base ESTADOS (pedido → estado), publicada com as outras
+(`analise_pedidos.estados`, `supabase/analise-pedidos-estados.sql`). Com ela: filtro **Estado** na barra de filtros, coluna
+Estado nos Pedidos 100%, visão **ESTADOS** (pedidos, peças, quanto fecha com estoque e com estoque + OPs por estado) e, na
+CONFIGURAÇÃO, a **Prioridade por estado**: os estados numerados passam na frente na fila do estoque (modo SIMULAÇÃO) e das
+OPs, pegando as peças dos outros; a visão ESTADOS mostra a diferença em relação ao cálculo sem prioridade. Por ser teste,
+os dias de atraso publicados para a Sequência/Preparação continuam calculados **sem** a prioridade por estado.
+
 ### js/kpi
 `kpi.js` (movimentação por setor), `kpi-detalhe.js` (detalhe do setor), `eficiencia-costura.js`,
 `eficiencia-acabamento.js`.

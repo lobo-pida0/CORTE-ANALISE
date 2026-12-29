@@ -5,7 +5,7 @@
 // Tabelas grandes mostram as primeiras linhas (LIMITE_LINHAS_AP) — a busca filtra tudo e o BAIXAR EXCEL leva tudo.
 // =========================================================================
 const LIMITE_LINHAS_AP = 400;
-const estadoAP = { carregado: false, pedidos: null, ocupacao: null, saldo: null, saldoRef: null, modo: null, simulacao: null, pedidosEfetivos: null, meta: {}, configNuvem: null, nuvem: '', resultado: null, visao: 'painel', busca: {}, posDe: 0, posAte: 19, consulta: { pedido: '', ciclos: null, res: null } };
+const estadoAP = { carregado: false, pedidos: null, ocupacao: null, saldo: null, saldoRef: null, estados: null, modo: null, simulacao: null, pedidosEfetivos: null, meta: {}, configNuvem: null, nuvem: '', resultado: null, visao: 'painel', busca: {}, posDe: 0, posAte: 19, consulta: { pedido: '', ciclos: null, res: null } };
 
 // ---------- formatação ----------
 const fmtNAP = (v, dec = 0) => (v === '' || v === null || v === undefined || !isFinite(v)) ? '' : Number(v).toLocaleString('pt-BR', { minimumFractionDigits: dec, maximumFractionDigits: dec });
@@ -109,6 +109,7 @@ async function abrirAbaAnalisePedidos() {
         $('apConteudo').innerHTML = '<div class="ap-vazio"><i class="fas fa-spinner fa-spin"></i> Carregando as bases salvas…</div>';
         const [p, o, m, cn, sd, sr] = await Promise.all([lerBaseAnalisePedidos('pedidos'), lerBaseAnalisePedidos('ocupacao'), lerBaseAnalisePedidos('meta'), lerBaseAnalisePedidos('configNuvem'), lerBaseAnalisePedidos('saldo'), lerBaseAnalisePedidos('saldoRef')]);
         estadoAP.pedidos = p; estadoAP.ocupacao = o; estadoAP.meta = m || {}; estadoAP.configNuvem = cn; estadoAP.saldo = sd; estadoAP.saldoRef = sr; estadoAP.carregado = true;
+        estadoAP.estados = await lerBaseAnalisePedidos('estados');
     }
     recalcularAnalisePedidos();
     renderizarAnalisePedidos();
@@ -123,7 +124,7 @@ async function atualizarAnalisePedidosDaNuvem() {
     const r = await carregarAnalisePedidosDaNuvem({ publicadoEm: m.publicadoEm, basesEm: m.basesEm, temBases: !!(estadoAP.pedidos && estadoAP.ocupacao) });
     estadoAP.nuvem = r ? (r.vazio ? 'vazia' : 'ok') : 'erro';
     if (r && r.atualizou) {
-        if (r.pedidos) { estadoAP.pedidos = r.pedidos; estadoAP.ocupacao = r.ocupacao; estadoAP.saldo = r.saldo || null; estadoAP.saldoRef = r.saldoRef || null; }
+        if (r.pedidos) { estadoAP.pedidos = r.pedidos; estadoAP.ocupacao = r.ocupacao; estadoAP.saldo = r.saldo || null; estadoAP.saldoRef = r.saldoRef || null; estadoAP.estados = r.estados || null; }
         estadoAP.meta = r.meta; estadoAP.configNuvem = r.config || null;
         await salvarBaseAnalisePedidos('meta', estadoAP.meta); await salvarBaseAnalisePedidos('configNuvem', estadoAP.configNuvem);
         if (ehAdminAP() && r.config && !localStorage.getItem('configAnalisePedidos')) salvarConfigAnalisePedidos(r.config);
@@ -135,7 +136,7 @@ async function publicarAnalisePedidosAP(oQue) {
     if (!ehAdminAP()) return;
     estadoAP.nuvem = 'publicando'; $('apStatusImport').innerHTML = infoBasesAP();
     const cfg = obterConfigAnalisePedidos();
-    const r = await publicarAnalisePedidosNuvem(oQue, estadoAP.meta, estadoAP.pedidos, estadoAP.ocupacao, cfg, estadoAP.saldo, estadoAP.saldoRef);
+    const r = await publicarAnalisePedidosNuvem(oQue, estadoAP.meta, estadoAP.pedidos, estadoAP.ocupacao, cfg, estadoAP.saldo, estadoAP.saldoRef, estadoAP.estados);
     if (r.ok) { estadoAP.meta = r.meta; estadoAP.configNuvem = cfg; estadoAP.nuvem = 'ok'; await salvarBaseAnalisePedidos('meta', estadoAP.meta); await salvarBaseAnalisePedidos('configNuvem', cfg); }
     else { estadoAP.nuvem = 'falhou'; showToast('<i class="fas fa-triangle-exclamation"></i> Salvo neste computador, mas a publicação na nuvem falhou — clique em PUBLICAR NA NUVEM para tentar de novo.', true, 7000); }
     $('apStatusImport').innerHTML = infoBasesAP();
@@ -146,16 +147,16 @@ const modoEfetivoAP = () => (estadoAP.saldo && estadoAP.saldo.length && estadoAP
 // O filtro só limita o que aparece; a alocação do estoque e das OPs continua sendo feita com TODOS os pedidos.
 const NOMES_MES_AP = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const nomeMesAP = m => { const [a, n] = String(m).split('-'); return (NOMES_MES_AP[Number(n) - 1] || n) + '/' + a; };
-const VISOES_COM_FILTRO_AP = ['painel', 'alocacao', 'faltas', 'ops', 'fechados', 'quase', 'ordem', 'gargalo', 'abastecer', 'atrasados', 'comparacao'];
+const VISOES_COM_FILTRO_AP = ['painel', 'alocacao', 'faltas', 'ops', 'fechados', 'quase', 'ordem', 'gargalo', 'abastecer', 'atrasados', 'comparacao', 'estados'];
 function invalidarEscopoAP() { estadoAP.escopoCache = null; estadoAP.resultadoEsc = null; estadoAP.atrasados = null; }
 function escopoAP() {
-    const f = estadoAP.filtroGlobal || {}; if (!f.cliente && !mesesFiltroAP().length && !f.semBloqueados) return null;
+    const f = estadoAP.filtroGlobal || {}; if (!f.cliente && !mesesFiltroAP().length && !f.semBloqueados && !f.estado) return null;
     if (!estadoAP.escopoCache) estadoAP.escopoCache = MotorAnalisePedidos.escopoPedidos(estadoAP.pedidosEfetivos || estadoAP.pedidos || [], f);
     return estadoAP.escopoCache;
 }
 const filtraEscopoAP = lista => { const e = escopoAP(); return e ? lista.filter(x => e.has(String(x.pedido).toUpperCase())) : lista; };
 const mesesFiltroAP = () => ((estadoAP.filtroGlobal || {}).meses || []);
-const tituloEscopoAP = () => { const f = estadoAP.filtroGlobal || {}, ms = mesesFiltroAP(); return (f.cliente ? ' — ' + f.cliente : '') + (ms.length ? ' — NEC. FAT. ' + ms.map(nomeMesAP).join(', ').toUpperCase() : '') + (f.semBloqueados ? ' — SEM BLOQUEADOS' : ''); };
+const tituloEscopoAP = () => { const f = estadoAP.filtroGlobal || {}, ms = mesesFiltroAP(); return (f.cliente ? ' — ' + f.cliente : '') + (ms.length ? ' — NEC. FAT. ' + ms.map(nomeMesAP).join(', ').toUpperCase() : '') + (f.semBloqueados ? ' — SEM BLOQUEADOS' : '') + (f.estado ? ' — ' + f.estado : ''); };
 // Resultado da alocação restrito ao escopo (Painel, Alocação, Faltas sem OP, OPs a programar): mesma alocação, só os pedidos do filtro
 function resultadoDaVisaoAP(R) {
     const e = escopoAP(); if (!e) return R;
@@ -170,7 +171,9 @@ function htmlFiltroGlobalAP() {
     const contaCli = new Map(), meses = new Set(); pend.forEach(v => { if (v.cliente) contaCli.set(v.cliente, (contaCli.get(v.cliente) || 0) + 1); if (v.prev) meses.add(v.prev); });
     const clientes = [...contaCli.keys()].sort((a, b) => contaCli.get(b) - contaCli.get(a) || a.localeCompare(b, 'pt-BR')), listaMeses = [...meses].sort();
     const cli = clientes.includes(f.cliente) ? f.cliente : '', mesesSel = mesesFiltroAP().filter(m => listaMeses.includes(m));
-    const e = escopoAP(), ativo = !!(cli || mesesSel.length || f.semBloqueados);
+    const e = escopoAP(), ativo = !!(cli || mesesSel.length || f.semBloqueados || f.estado);
+    const contaEst = new Map(); if ((estadoAP.estados || []).length) { const vis = new Set(); for (const l of base) { const k = String(l.pedido).toUpperCase(); if (vis.has(k) || !(Number(l.pendente) > 0)) continue; vis.add(k); const uf = l.estado || '(sem estado)'; contaEst.set(uf, (contaEst.get(uf) || 0) + 1); } }
+    const listaEst = [...contaEst.keys()].sort((a, b) => contaEst.get(b) - contaEst.get(a) || a.localeCompare(b, 'pt-BR'));
     const rotuloMeses = mesesSel.length ? mesesSel.map(nomeMesAP).join(', ') : 'todos os meses';
     return `<div class="ap-filtro-global${ativo ? ' ativo' : ''}"><i class="fas fa-filter"></i>
         <label>Cliente <select id="apFiltroCliente"><option value="">todos os clientes</option>${clientes.map(c => `<option value="${escHtml(c)}"${c === cli ? ' selected' : ''}>${escHtml(c.length > 44 ? c.slice(0, 43) + '…' : c)} (${fmtNAP(contaCli.get(c))})</option>`).join('')}</select></label>
@@ -178,13 +181,22 @@ function htmlFiltroGlobalAP() {
             <details class="ap-filtro-meses" id="apFiltroMeses"${estadoAP.filtroMesesAberto ? ' open' : ''}><summary>${rotuloMeses}</summary>
                 <div class="ap-filtro-meses-lista">${listaMeses.map(m => `<label><input type="checkbox" class="ap-filtro-mes" value="${m}"${mesesSel.includes(m) ? ' checked' : ''}> ${nomeMesAP(m)}</label>`).join('')}</div>
             </details></span>
+        ${listaEst.length ? `<label>Estado <select id="apFiltroEstado"><option value="">todos os estados</option>${listaEst.filter(x => x !== '(sem estado)').map(x => `<option value="${escHtml(x)}"${x === f.estado ? ' selected' : ''}>${escHtml(x)} (${fmtNAP(contaEst.get(x))})</option>`).join('')}</select></label>` : ''}
         <label class="ap-filtro-bloq${f.semBloqueados ? ' ativo' : ''}" title="Esconde de todas as visões os pedidos com situação Bloqueado. Só muda o que aparece: a alocação do estoque e das OPs segue a CONFIGURAÇÃO (incluir bloqueados ou não)."><input type="checkbox" id="apFiltroSemBloq"${f.semBloqueados ? ' checked' : ''}> Esconder bloqueados</label>
         ${ativo ? `<span class="ap-filtro-info"><strong>${fmtNAP(e ? e.size : 0)}</strong> pedidos no filtro</span><button class="btn" id="apFiltroLimpar" style="padding:3px 10px; font-size:11px;"><i class="fas fa-xmark"></i> LIMPAR</button>` : '<span class="ap-filtro-info">vale para todas as visões abaixo</span>'}
     </div>`;
 }
+// Estado (UF) de cada pedido, da base ESTADOS (relatório PEDIDOS DE VENDA A FATURAR): vai em cada linha da BASE PEDIDOS
+// antes do cálculo (só na memória), para a prioridade por estado, o filtro e a visão ESTADOS.
+function aplicarEstadosAP() {
+    const mapa = new Map((estadoAP.estados || []).map(e => [String(e.pedido).trim().toUpperCase(), e.estado || '']));
+    for (const l of estadoAP.pedidos || []) l.estado = mapa.get(String(l.pedido || '').trim().toUpperCase()) || '';
+}
 function recalcularAnalisePedidos() {
+    estadoAP.baseEstadosSemPrioridade = null;
     estadoAP.resultado = null; estadoAP.simulacao = null; estadoAP.necAbast = null; estadoAP.atrasados = null; estadoAP.resultadoEsc = null; estadoAP.escopoCache = null; estadoAP.pedidosEfetivos = estadoAP.pedidos;
     if (!estadoAP.pedidos || !estadoAP.ocupacao) return;
+    aplicarEstadosAP();
     estadoAP.mapaDias = MotorAnalisePedidos.diasNoLocal(estadoAP.ocupacao);   // "Dias Local" de cada OP em cada local
     const cfg = { ...configAP(), posicaoDe: estadoAP.posDe, posicaoAte: estadoAP.posAte };
     estadoAP.cfgCalc = modoEfetivoAP() === 'simulacao' ? { ...cfg, desempateERP: true } : cfg;
@@ -210,7 +222,8 @@ async function importarAnalisePedidos(input) {
             if (r.ocupacao) { estadoAP.ocupacao = r.ocupacao; estadoAP.meta.ocupacao = { arquivo: arq.name, aba: r.abaOcupacao, linhas: r.ocupacao.length, em: agora }; await salvarBaseAnalisePedidos('ocupacao', r.ocupacao); msgs.push(`BASE OCUPAÇÃO: ${fmtNAP(r.ocupacao.length)} linhas`); }
             if (r.saldo) { estadoAP.saldo = r.saldo; estadoAP.meta.saldo = { arquivo: arq.name, aba: r.abaSaldo, linhas: r.saldo.length, em: agora }; await salvarBaseAnalisePedidos('saldo', r.saldo); msgs.push(`SALDO FÍSICO: ${fmtNAP(r.saldo.length)} linhas`); estadoAP.modo = null; }
             if (r.saldoRef) { estadoAP.saldoRef = r.saldoRef; estadoAP.meta.saldoRef = { arquivo: arq.name, aba: r.abaSaldoRef, linhas: r.saldoRef.length, em: agora }; await salvarBaseAnalisePedidos('saldoRef', r.saldoRef); msgs.push(`SALDO POR REFERÊNCIA: ${fmtNAP(r.saldoRef.length)} linhas`); }
-            if (!r.pedidos && !r.ocupacao && !r.saldo && !r.saldoRef) {
+            if (r.estados) { estadoAP.estados = r.estados; estadoAP.meta.estados = { arquivo: arq.name, aba: r.abaEstados, linhas: r.estados.length, em: agora }; await salvarBaseAnalisePedidos('estados', r.estados); msgs.push(`ESTADOS: ${fmtNAP(r.estados.length)} linhas`); }
+            if (!r.pedidos && !r.ocupacao && !r.saldo && !r.saldoRef && !r.estados) {
                 const falt = [...(r.erroPedidos || []), ...(r.erroOcupacao || [])].map(c => NOMES_CAMPOS_AP[c] || c);
                 msgs.push(`"${arq.name}": não reconheci nenhuma das bases${falt.length ? ' — faltou a coluna ' + falt.join(', ') : ''}.`);
             }
@@ -241,7 +254,7 @@ function infoBasesAP() {
     const precisaPublicar = ['falhou', 'vazia'].includes(estadoAP.nuvem) || (!m.publicadoEm && estadoAP.nuvem !== 'verificando' && estadoAP.nuvem !== 'publicando');
     const botaoPublicar = ehAdminAP() && estadoAP.pedidos && estadoAP.ocupacao && precisaPublicar ? ' <button class="btn" id="apBtnPublicar" style="padding:3px 9px; font-size:11px;"><i class="fas fa-cloud-arrow-up"></i> PUBLICAR NA NUVEM</button>' : '';
     const txtF = x => x ? `${x.arquivo} · ${fmtNAP(x.linhas)} linhas · ${quando(x.em)}` : 'não importada';
-    const detalhe = `BASE PEDIDOS: ${txtF(m.pedidos)}\nBASE OCUPAÇÃO: ${txtF(m.ocupacao)}\nSALDO FÍSICO: ${m.saldo ? txtF(m.saldo) : 'não importado'}\nSALDO POR REFERÊNCIA: ${m.saldoRef ? txtF(m.saldoRef) : 'não importado'}`;
+    const detalhe = `BASE PEDIDOS: ${txtF(m.pedidos)}\nBASE OCUPAÇÃO: ${txtF(m.ocupacao)}\nSALDO FÍSICO: ${m.saldo ? txtF(m.saldo) : 'não importado'}\nSALDO POR REFERÊNCIA: ${m.saldoRef ? txtF(m.saldoRef) : 'não importado'}\nESTADOS: ${m.estados ? txtF(m.estados) : 'não importado'}`;
     return `<div class="ap-bases" title="${escHtml(detalhe)}"><span><strong>ATUALIZADO:</strong> ${nuvem}${botaoPublicar}</span></div>`;
 }
 function renderizarAnalisePedidos() {
@@ -270,7 +283,7 @@ function renderizarAnalisePedidos() {
     }
     const aviso = R.locaisSemEtapa.length && ehAdminAP() ? `<div class="ap-alerta"><i class="fas fa-triangle-exclamation"></i> ${R.locaisSemEtapa.length} local(is) da BASE OCUPAÇÃO sem etapa cadastrada (contam como posição 0, gastos por último): ${escHtml(R.locaisSemEtapa.slice(0, 6).join(', '))}${R.locaisSemEtapa.length > 6 ? '…' : ''} — ajuste em <a href="#" data-ir-visao="config">CONFIGURAÇÃO</a>.</div>` : '';
     const Rv = resultadoDaVisaoAP(R);
-    const html = { painel: () => htmlPainelAP(Rv), alocacao: () => htmlAlocacaoAP(Rv), faltas: () => htmlFaltasAP(Rv), ops: () => htmlOPsAP(Rv), consulta: htmlConsultaAP, comparacao: htmlComparacaoAP, fechados: htmlFechadosAP, quase: htmlQuaseAP, ordem: htmlOrdemAP, gargalo: htmlGargaloLocalAP, abastecer: htmlAbastecerAP, atrasados: htmlAtrasadosAP, remessas: htmlRemessasAP }[estadoAP.visao] || htmlPainelAP;
+    const html = { painel: () => htmlPainelAP(Rv), alocacao: () => htmlAlocacaoAP(Rv), faltas: () => htmlFaltasAP(Rv), ops: () => htmlOPsAP(Rv), consulta: htmlConsultaAP, comparacao: htmlComparacaoAP, estados: () => htmlEstadosAP(Rv), fechados: htmlFechadosAP, quase: htmlQuaseAP, ordem: htmlOrdemAP, gargalo: htmlGargaloLocalAP, abastecer: htmlAbastecerAP, atrasados: htmlAtrasadosAP, remessas: htmlRemessasAP }[estadoAP.visao] || htmlPainelAP;
     el.innerHTML = aviso + htmlFiltroGlobalAP() + html(R);   // a nota da Simulação/ERP saiu da tela (pedido do usuário)
     Object.keys(tabelasAP).forEach(id => { if ($('apTab-' + id)) desenharTabelaAP(id); });
 }
@@ -420,7 +433,7 @@ function htmlFechadosAP(R) {
     const corSt = { 'Fecha com estoque': 'var(--cor-despacho)', 'Fecha com estoque + OPs': 'var(--cor-sugestao)' };
     const cols = [
         { t: 'Como fecha', v: p => p.status, h: p => `<span class="pill" style="background:${corSt[p.status]}; color:white;">${escHtml(p.status)}</span>` },
-        { t: 'Pedido', v: p => p.pedido, h: p => linkPedidoAP(p.pedido) }, { t: 'Cliente (Coligador)', v: p => p.cliente }, { t: 'Situação', v: p => p.situacao },
+        { t: 'Pedido', v: p => p.pedido, h: p => linkPedidoAP(p.pedido) }, { t: 'Cliente (Coligador)', v: p => p.cliente }, ...((estadoAP.estados || []).length ? [{ t: 'Estado', v: p => p.estado }] : []), { t: 'Situação', v: p => p.situacao },
         { t: 'Nec. Fat. (ou Prev.)', v: p => p.prev, f: 'data' }, { t: 'Chegada', v: p => p.chegada, f: 'data' }, { t: 'Prior', v: p => p.prior, num: 1 },
         { t: 'Peças pendentes', v: p => p.pendente, f: 'n', num: 1, soma: 1 }, { t: 'Do estoque', v: p => p.doEstoque, f: 'n', num: 1, soma: 1 }, { t: 'Das OPs', v: p => p.dasOPs, f: 'n', num: 1, soma: 1 },
         { t: 'R$ pendente', v: p => p.rsPendente, f: 'rs', num: 1, soma: 1 }
@@ -692,6 +705,58 @@ function htmlComparacaoAP() {
         ${blocoTabelaAP('comparacao', 'PEDIDOS QUE MUDAM — SIMULAÇÃO × ERP', tabelasAP.comparacao.cols, ord, 'var(--cor-roxo)')}`;
 }
 
+// ---------- ESTADOS: como fica cada estado (fecha 100% com estoque / com estoque + OPs), com a prioridade por estado da
+// CONFIGURAÇÃO comparada com o cálculo SEM prioridade (para ver quem ganha e quem perde peças no teste).
+function resultadoSemPrioridadeEstadosAP() {
+    if (estadoAP.baseEstadosSemPrioridade) return estadoAP.baseEstadosSemPrioridade;
+    const cfg = { ...estadoAP.cfgCalc, prioridadeEstados: [] };
+    let pedidos = estadoAP.pedidos;
+    if (modoEfetivoAP() === 'simulacao') pedidos = MotorAnalisePedidos.simularEstoque(estadoAP.pedidos, estadoAP.saldo, cfg).pedidos;
+    const R = MotorAnalisePedidos.calcular(pedidos, estadoAP.ocupacao, cfg, hojeSerialAP());
+    estadoAP.baseEstadosSemPrioridade = { pedidos, R };
+    return estadoAP.baseEstadosSemPrioridade;
+}
+function resumoPorEstadoAP(lista) {
+    const m = new Map();
+    for (const p of lista) {
+        const uf = p.estado || '(sem estado)', a = m.get(uf) || { uf, pedidos: 0, pecas: 0, rs: 0, fEst: 0, rsEst: 0, fOP: 0, rsOP: 0, doEstoque: 0, falta: 0 };
+        a.pedidos++; a.pecas += p.pendente; a.rs += p.rsPendente; a.doEstoque += p.doEstoque; a.falta += p.falta;
+        if (p.status === 'Fecha com estoque') { a.fEst++; a.rsEst += p.rsPendente; }
+        if (p.status === 'Fecha com estoque' || p.status === 'Fecha com estoque + OPs') { a.fOP++; a.rsOP += p.rsPendente; }
+        m.set(uf, a);
+    }
+    return m;
+}
+function htmlEstadosAP(R) {
+    if (!(estadoAP.estados || []).length) return '<div class="ap-vazio"><i class="fas fa-map-location-dot" style="font-size:28px; opacity:.6;"></i><p><strong>Importe o relatório PEDIDOS DE VENDA A FATURAR</strong> (com a coluna Estado) em IMPORTAR BASES.</p><p style="font-size:12px; color:var(--texto-secundario);">Ele liga cada pedido ao estado dele. Depois dá para filtrar por estado e, na CONFIGURAÇÃO, dar prioridade a estados no estoque e nas OPs.</p></div>';
+    const cfg = configAP(), pri = (cfg.prioridadeEstados || []).map(x => String(x).toUpperCase()), ativo = pri.length > 0;
+    const com = resumoPorEstadoAP(filtraEscopoAP(MotorAnalisePedidos.situacaoPedidos(estadoAP.pedidosEfetivos || estadoAP.pedidos, R)));
+    let sem = null;
+    if (ativo) { const b = resultadoSemPrioridadeEstadosAP(); sem = resumoPorEstadoAP(filtraEscopoAP(MotorAnalisePedidos.situacaoPedidos(b.pedidos, b.R))); }
+    const linhas = [...com.values()].map(a => { const s = sem ? sem.get(a.uf) : null; return { ...a, prioridade: pri.includes(a.uf) ? pri.indexOf(a.uf) + 1 : '', difFEst: s ? a.fEst - s.fEst : null, difRsOP: s ? a.rsOP - s.rsOP : null, difEstoque: s ? a.doEstoque - s.doEstoque : null }; })
+        .sort((x, y) => ((x.prioridade || 999) - (y.prioridade || 999)) || (y.pecas - x.pecas));
+    const dif = v => v === null || v === undefined ? '—' : (Math.abs(v) < 0.5 ? '<span style="color:var(--texto-secundario);">=</span>' : `<strong style="color:${v > 0 ? 'var(--cor-despacho)' : 'var(--cor-alerta)'};">${v > 0 ? '+' : ''}${fmtNAP(v)}</strong>`);
+    const difRS = v => v === null || v === undefined ? '—' : (Math.abs(v) < 0.5 ? '<span style="color:var(--texto-secundario);">=</span>' : `<strong style="color:${v > 0 ? 'var(--cor-despacho)' : 'var(--cor-alerta)'};">${v > 0 ? '+' : '−'}${fmtRSAP(Math.abs(v))}</strong>`);
+    registrarTabelaAP('estados', [
+        { t: 'Prioridade', v: a => a.prioridade, num: 1 }, { t: 'Estado', v: a => a.uf },
+        { t: 'Pedidos pendentes', v: a => a.pedidos, f: 'n', num: 1, soma: 1 }, { t: 'Peças pendentes', v: a => a.pecas, f: 'n', num: 1, soma: 1 }, { t: 'R$ pendente', v: a => a.rs, f: 'rs', num: 1, soma: 1 },
+        { t: 'Peças do estoque', v: a => a.doEstoque, f: 'n', num: 1, soma: 1 },
+        { t: 'Fecham c/ estoque', v: a => a.fEst, f: 'n', num: 1, soma: 1 }, { t: 'R$ fecham c/ estoque', v: a => a.rsEst, f: 'rs', num: 1, soma: 1 },
+        { t: 'Fecham c/ estoque + OPs', v: a => a.fOP, f: 'n', num: 1, soma: 1 }, { t: 'R$ fecham c/ estoque + OPs', v: a => a.rsOP, f: 'rs', num: 1, soma: 1 },
+        ...(ativo ? [{ t: 'Peças do estoque × sem prioridade', v: a => a.difEstoque, h: a => dif(a.difEstoque), num: 1, soma: 1 }, { t: 'Fecham c/ estoque × sem prioridade', v: a => a.difFEst, h: a => dif(a.difFEst), num: 1, soma: 1 }, { t: 'R$ fecham (est.+OPs) × sem prioridade', v: a => a.difRsOP, h: a => difRS(a.difRsOP), num: 1, soma: 1 }] : [])
+    ], linhas, 'Estados');
+    const tot = k => linhas.reduce((t, a) => t + a[k], 0);
+    const ganham = linhas.filter(a => (a.difEstoque || 0) > 0.5), perdem = linhas.filter(a => (a.difEstoque || 0) < -0.5);
+    return `<div class="ap-cartoes">
+            ${cartaoAP('ESTADOS COM PEDIDO PENDENTE', fmtNAP(linhas.filter(a => a.uf !== '(sem estado)').length), `${fmtNAP(tot('pedidos'))} pedidos · ${fmtRSAP(tot('rs'))}`, 'var(--cor-primaria)')}
+            ${cartaoAP('FECHAM COM ESTOQUE', fmtNAP(tot('fEst')), fmtRSAP(tot('rsEst')), 'var(--cor-despacho)')}
+            ${cartaoAP('FECHAM COM ESTOQUE + OPs', fmtNAP(tot('fOP')), fmtRSAP(tot('rsOP')), 'var(--cor-sugestao)')}
+            ${cartaoAP('PRIORIDADE POR ESTADO', ativo ? pri.map((u, i) => `${i + 1}º ${escHtml(u)}`).join(' · ') : 'desligada', ativo ? `${ganham.length} estado(s) ganham peças do estoque, ${perdem.length} perdem` : 'ligue na CONFIGURAÇÃO para testar', 'var(--cor-roxo)')}
+        </div>
+        ${ativo && modoEfetivoAP() !== 'simulacao' ? '<div class="ap-alerta"><i class="fas fa-circle-info"></i> No modo <strong>ERP</strong> o estoque fica como o ERP reservou: a prioridade por estado só muda as <strong>OPs</strong>. Para os estados prioritários pegarem também o <strong>estoque</strong> dos outros, use o modo <strong>SIMULAÇÃO</strong>.</div>' : ''}
+        ${blocoTabelaAP('estados', 'COMO FICA CADA ESTADO' + (ativo ? ' — COM PRIORIDADE × SEM PRIORIDADE' : ''), tabelasAP.estados.cols, linhas, 'var(--cor-roxo)')}`;
+}
+
 // ---------- configuração ----------
 function htmlConfigAP() {
     const c = obterConfigAnalisePedidos(), semEtapa = estadoAP.resultado ? estadoAP.resultado.locaisSemEtapa : [];
@@ -726,6 +791,19 @@ function htmlConfigAP() {
             <fieldset><legend>Abastecimento</legend>
                 <label>Cobertura curta: abaixo de (dias de venda) <input type="number" id="apCfgCobCurta" min="0" value="${escHtml((c.abastecimento || {}).coberturaCurtaDias ?? 15)}"><small>produto sem pedido e acima do mínimo, mas com estoque para menos dias que isso, entra na lista como "cobertura curta" (0 = não usar)</small></label>
             </fieldset>
+            <fieldset class="ap-cfg-estados"><legend>Prioridade por estado (teste)</legend>
+                ${(() => {
+                    const est = new Map(), vis = new Set();
+                    for (const l of estadoAP.pedidos || []) { if (!(Number(l.pendente) > 0)) continue; const uf = l.estado || ''; if (!uf) continue; const a = est.get(uf) || { ped: new Set(), pecas: 0, rs: 0 }; a.ped.add(String(l.pedido)); a.pecas += Number(l.pendente) || 0; a.rs += Number(l.rsPendente) || 0; est.set(uf, a); }
+                    if (!est.size) return '<small>Importe o relatório <strong>PEDIDOS DE VENDA A FATURAR</strong> (com a coluna Estado) em IMPORTAR BASES para liberar.</small>';
+                    const pri = (c.prioridadeEstados || []).map(x => String(x).toUpperCase());
+                    const linhas = [...est.entries()].sort((a, b) => (pri.indexOf(a[0]) + 1 || 999) - (pri.indexOf(b[0]) + 1 || 999) || b[1].pecas - a[1].pecas);
+                    return `<small>Dê um número aos estados que devem ser atendidos primeiro (1 = o primeiro). Os pedidos deles passam na frente na fila do <strong>estoque</strong> (no modo SIMULAÇÃO) e das <strong>OPs</strong>, pegando as peças dos outros estados. Em branco = ordem normal (Nec. Fat.). Veja o resultado na visão <strong>ESTADOS</strong>.</small>
+                    <div class="ap-cfg-estados-lista"><table class="tabela-dados"><thead><tr><th>Estado</th><th class="num">Pedidos</th><th class="num">Peças pendentes</th><th class="num">R$ pendente</th><th>Prioridade</th></tr></thead><tbody>
+                    ${linhas.map(([uf, a]) => `<tr><td>${escHtml(uf)}</td><td class="num">${fmtNAP(a.ped.size)}</td><td class="num">${fmtNAP(a.pecas)}</td><td class="num">${fmtRSAP(a.rs)}</td><td><input type="number" min="1" step="1" class="ap-est-pri" data-estado="${escHtml(uf)}" value="${pri.includes(uf) ? pri.indexOf(uf) + 1 : ''}" style="width:64px;"></td></tr>`).join('')}
+                    </tbody></table></div>`;
+                })()}
+            </fieldset>
             <fieldset><legend>Painel de atrasos</legend>
                 <label>Atraso mínimo (dias) <input type="number" id="apCfgAtrasoMin" min="0" value="${escHtml(c.atrasoMinimo)}"></label>
                 ${c.faixas.map((f, i) => `<label class="ap-faixa"><input type="text" class="ap-faixa-nome" value="${escHtml(f[0])}" aria-label="Nome da faixa ${i + 1}"><span>a partir de</span><input type="number" class="ap-faixa-de" value="${escHtml(f[1])}" min="0" aria-label="Dias da faixa ${i + 1}"><span>dias</span></label>`).join('')}
@@ -753,7 +831,8 @@ function lerFormConfigAP() {
         locaisPrioritarios: { ciclos: $('apCfgLPCiclos').value.trim(), locais: linhas('apCfgLPLocais') },
         abastecimento: { coberturaCurtaDias: Number($('apCfgCobCurta').value) || 0 },
         remessa: { ativo: $('apCfgRemAtivo').checked, cicloRemessa: $('apCfgRemCiclo').value.trim(), ciclosOriginais: $('apCfgRemOrig').value.trim() },
-        atrasoMinimo: Number($('apCfgAtrasoMin').value) || 0, faixas: nomes.map((n, i) => [n || `Faixa ${i + 1}`, des[i]]), etapas
+        atrasoMinimo: Number($('apCfgAtrasoMin').value) || 0, faixas: nomes.map((n, i) => [n || `Faixa ${i + 1}`, des[i]]), etapas,
+        prioridadeEstados: [...document.querySelectorAll('.ap-est-pri')].map(i => [i.dataset.estado, parseInt(i.value)]).filter(([, n]) => n > 0).sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0], 'pt-BR')).map(([uf]) => uf)
     };
 }
 
@@ -773,7 +852,7 @@ function ligarEventosAnalisePedidos() {
         const lr = e.target.closest('.ap-link-ref');
         if (lr) { e.preventDefault(); estadoAP.visao = 'abastecer'; estadoAP.nivelAbast = 'sku'; estadoAP.filtroAbast = 'todos'; estadoAP.busca.abast = lr.dataset.ref; renderizarAnalisePedidos(); window.scrollTo({ top: 0 }); return; }
         const meses = $('apFiltroMeses'); if (meses && meses.open && !e.target.closest('#apFiltroMeses')) { meses.open = false; estadoAP.filtroMesesAberto = false; }
-        if (e.target.closest('#apFiltroLimpar')) { estadoAP.filtroGlobal = { cliente: '', meses: [], semBloqueados: false }; estadoAP.filtroMesesAberto = false; invalidarEscopoAP(); renderizarAnalisePedidos(); return; }
+        if (e.target.closest('#apFiltroLimpar')) { estadoAP.filtroGlobal = { cliente: '', meses: [], semBloqueados: false, estado: '' }; estadoAP.filtroMesesAberto = false; invalidarEscopoAP(); renderizarAnalisePedidos(); return; }
         const ff = e.target.closest('[data-filtro-fechados]'); if (ff) { estadoAP.filtroFechados = ff.dataset.filtroFechados; renderizarAnalisePedidos(); return; }
         const md = e.target.closest('#apModo button[data-modo]');
         if (md && !md.disabled) { estadoAP.modo = md.dataset.modo; recalcularAnalisePedidos(); renderizarAnalisePedidos(); return; }
@@ -808,10 +887,10 @@ function ligarEventosAnalisePedidos() {
     const redesenhar = debounce(id => desenharTabelaAP(id), 200);
     raiz.addEventListener('input', e => { if (e.target.classList.contains('ap-busca')) { estadoAP.busca[e.target.dataset.tabela] = e.target.value; redesenhar(e.target.dataset.tabela); } });
     raiz.addEventListener('change', e => {
-        if (e.target.id === 'apFiltroCliente' || e.target.id === 'apFiltroSemBloq' || e.target.classList.contains('ap-filtro-mes')) {
+        if (e.target.id === 'apFiltroCliente' || e.target.id === 'apFiltroSemBloq' || e.target.id === 'apFiltroEstado' || e.target.classList.contains('ap-filtro-mes')) {
             const meses = [...raiz.querySelectorAll('.ap-filtro-mes:checked')].map(c => c.value);
             estadoAP.filtroMesesAberto = e.target.classList.contains('ap-filtro-mes');   // continua aberto enquanto marca os meses
-            estadoAP.filtroGlobal = { cliente: $('apFiltroCliente') ? $('apFiltroCliente').value : '', meses, semBloqueados: !!($('apFiltroSemBloq') && $('apFiltroSemBloq').checked) };
+            estadoAP.filtroGlobal = { cliente: $('apFiltroCliente') ? $('apFiltroCliente').value : '', meses, semBloqueados: !!($('apFiltroSemBloq') && $('apFiltroSemBloq').checked), estado: $('apFiltroEstado') ? $('apFiltroEstado').value : '' };
             invalidarEscopoAP(); renderizarAnalisePedidos(); return;
         }
         if (e.target.id === 'apMaxFaltaQuase') { estadoAP.maxFaltaQuase = Number(e.target.value) || 1; renderizarAnalisePedidos(); return; }
@@ -913,8 +992,15 @@ let _publicacaoAtrasoAP = null;
 function atualizarAtrasoPorOPDaAnalise() {
     if (!estadoAP.resultado) return;
     // todas as posições (0 a 99), independente do filtro DE/ATÉ da tela — a Preparação e a Costura ficam depois do corte
-    const R = (Number(estadoAP.posDe) <= 0 && Number(estadoAP.posAte) >= 99) ? estadoAP.resultado
-        : MotorAnalisePedidos.calcular(estadoAP.pedidosEfetivos || estadoAP.pedidos, estadoAP.ocupacao, { ...estadoAP.cfgCalc, posicaoDe: 0, posicaoAte: 99 }, hojeSerialAP());
+    // A prioridade por estado é um TESTE: os dias de atraso que vão para a Sequência/Preparação seguem o cálculo sem ela.
+    const comPrioridadeEstado = ((estadoAP.cfgCalc && estadoAP.cfgCalc.prioridadeEstados) || []).length > 0;
+    let R = estadoAP.resultado;
+    if (comPrioridadeEstado) {
+        const cfgSem = { ...estadoAP.cfgCalc, posicaoDe: 0, posicaoAte: 99, prioridadeEstados: [] };
+        const pedSem = modoEfetivoAP() === 'simulacao' ? MotorAnalisePedidos.simularEstoque(estadoAP.pedidos, estadoAP.saldo, cfgSem).pedidos : estadoAP.pedidos;
+        R = MotorAnalisePedidos.calcular(pedSem, estadoAP.ocupacao, cfgSem, hojeSerialAP());
+    } else if (!(Number(estadoAP.posDe) <= 0 && Number(estadoAP.posAte) >= 99))
+        R = MotorAnalisePedidos.calcular(estadoAP.pedidosEfetivos || estadoAP.pedidos, estadoAP.ocupacao, { ...estadoAP.cfgCalc, posicaoDe: 0, posicaoAte: 99 }, hojeSerialAP());
     const mapa = mapaAtrasoDoResultadoAP(R), pedidos = pedidosPorOPDoResultadoAP(R, hojeSerialAP());
     const entrada = entradaCosturaDaOcupacaoAP(estadoAP.ocupacao, estadoAP.cfgCalc);
     if (!Object.keys(mapa).length) return;
