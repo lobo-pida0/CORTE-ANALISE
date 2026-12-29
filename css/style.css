@@ -1439,3 +1439,7 @@ body.modo-analise #toggleSidebarPrioridades-2, body.modo-analise #btnMenuMaisOpc
 
 /* Preparação: a barra de capacidade ocupa a linha inteira do quadro de resumo do grupo */
 #aba-preparacao .prep-resumo .prep-capacidade-barra { grid-column: 1 / -1; max-width: none; margin-top: 2px; }
+
+/* Análise de Pedidos: botão "Esconder bloqueados" no filtro global */
+.ap-filtro-global .ap-filtro-bloq { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--borda-cor); border-radius: 6px; background: var(--bg-painel, #fff); cursor: pointer; text-transform: none; font-weight: 600; }
+.ap-filtro-global .ap-filtro-bloq.ativo { border-color: var(--cor-alerta); color: var(--cor-alerta); }
