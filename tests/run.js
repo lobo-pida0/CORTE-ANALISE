@@ -1304,6 +1304,19 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
     document.getElementById('apFiltroLimpar').click();
     return [E.size > 0, doMeio, todosDentro, caixas.length === lista.length, ui === JSON.stringify(esc), aberto, rot === esc.map(nomeMesAP).join(', ')];
   }), [true, false, true, true, true, true, true]);
+  igual('filtro "Esconder bloqueados": tira os bloqueados das visões (só a tela; a alocação não muda) e o LIMPAR desliga', await p.evaluate(() => {
+    const ped = estadoAP.pedidos, alvo = String(ped.find(l => Number(l.pendente) > 0).pedido), sitBak = ped.filter(l => String(l.pedido) === alvo).map(l => l.situacao);
+    ped.filter(l => String(l.pedido) === alvo).forEach(l => { l.situacao = 'Bloqueado'; });
+    recalcularAnalisePedidos(); const alocAntes = JSON.stringify(estadoAP.resultado.alocacao.map(x => x.alocado));
+    estadoAP.visao = 'fechados'; estadoAP.filtroFechados = 'todos'; estadoAP.filtroGlobal = { cliente: '', meses: [], semBloqueados: false }; invalidarEscopoAP(); renderizarAnalisePedidos();
+    const comBloq = tabelasAP.fechados.linhas.some(x => String(x.pedido) === alvo);
+    $('apFiltroSemBloq').checked = true; $('apFiltroSemBloq').dispatchEvent(new Event('change', { bubbles: true }));
+    const semBloq = !tabelasAP.fechados.linhas.some(x => String(x.pedido) === alvo), ligado = !!estadoAP.filtroGlobal.semBloqueados && /SEM BLOQUEADOS/.test(tituloEscopoAP());
+    const alocIgual = JSON.stringify(estadoAP.resultado.alocacao.map(x => x.alocado)) === alocAntes;   // a alocação geral não muda
+    document.getElementById('apFiltroLimpar').click(); const desligou = !estadoAP.filtroGlobal.semBloqueados && tabelasAP.fechados.linhas.some(x => String(x.pedido) === alvo);
+    ped.filter(l => String(l.pedido) === alvo).forEach((l, i) => { l.situacao = sitBak[i]; }); recalcularAnalisePedidos(); estadoAP.visao = 'painel'; renderizarAnalisePedidos();
+    return [comBloq, semBloq, ligado, alocIgual, desligou];
+  }), [true, true, true, true, true]);
   igual('abastecimento: tela abre, tem as OPs/pedidos ligados e o link da referência leva ao nível de produto', await p.evaluate(() => {
     estadoAP.visao = 'abastecer'; estadoAP.nivelAbast = 'ref'; estadoAP.filtroAbast = 'todos'; estadoAP.busca.abast = ''; renderizarAnalisePedidos();
     const r = [!!document.querySelector('.ap-nav [data-visao=abastecer]'), !!$('apTab-abast'), tabelasAP.abast.cols.some(c => /OPs abertas/.test(c.t)), tabelasAP.abast.cols.some(c => /Pedidos pendentes \(nº/.test(c.t))];
