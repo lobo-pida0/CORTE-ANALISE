@@ -1091,6 +1091,16 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
       ind: [14, 10, 4], faltas: [['REFA', 2, 'OP insuficiente'], ['REFB', 2, 'Sem nenhuma OP']], ops: [['200', 4, '900003, 900002'], ['100', 6, '900002, 900001']] });
     await p.evaluate(() => { const c = obterConfigAnalisePedidos(); c.incluirBloqueados = false; salvarConfigAnalisePedidos(c); recalcularAnalisePedidos(); });
     igual('análise de pedidos: sem os bloqueados, as OPs vão pros liberados', (await resumoAP()).linhas, [['900004', 0, 'Sem OP', ''], ['900002', 4, 'Coberto', '211-200-4'], ['900001', 5, 'Coberto', '211-100-5']]);
+    igual('consulta pedido: pedido 100% com estoque mostra a grade completa (antes não aparecia nada)', await p.evaluate(() => {
+      const ped = [{ pedido: '777', nome: 'CLI', situacao: 'Em andamento', ref: 'R1', desc: 'CAMISA', produto: 'P1', cor: 'AZ', tam: 'M', pendente: 4, fechaFisico: 4, faltaEstoque: 0, rsPendente: 40 },
+        { pedido: '777', nome: 'CLI', situacao: 'Em andamento', ref: 'R1', desc: 'CAMISA', produto: 'P2', cor: 'AZ', tam: 'G', pendente: 2, fechaFisico: 2, faltaEstoque: 0, rsPendente: 20 }];
+      const r = MotorAnalisePedidos.consultarPedido(ped, [], '777', '211');
+      const vel = [estadoAP.pedidos, estadoAP.pedidosEfetivos, estadoAP.visao, estadoAP.consulta.pedido];
+      estadoAP.pedidos = ped; estadoAP.pedidosEfetivos = ped; estadoAP.visao = 'consulta'; estadoAP.consulta.pedido = '777'; renderizarAnalisePedidos();
+      const html = $('apConteudo').innerHTML, linhasTela = tabelasAP.cGrade.linhas.length;
+      [estadoAP.pedidos, estadoAP.pedidosEfetivos, estadoAP.visao, estadoAP.consulta.pedido] = vel; renderizarAnalisePedidos();
+      return [r.itens.length, r.grade.map(g => g.tam + ':' + g.status).join(), /GRADE COMPLETA DO PEDIDO/.test(html), /100% com estoque/.test(html), linhasTela];
+    }), [0, 'M:Fecha com estoque,G:Fecha com estoque', true, true, 2]);
     igual('análise de pedidos: consulta mostra todas as OPs do item; as bloqueadas aparecem marcadas e não somam', await p.evaluate(() => { const r = MotorAnalisePedidos.consultarPedido(estadoAP.pedidos, estadoAP.ocupacao, '900001', '211 811'); return [r.encontrado, r.cliente, r.itens[0].emOPs, r.itens[0].status, r.resumo.map(x => x.op), r.ops.map(o => o.op + ':' + (o.naoConta || 'conta'))]; }),
       [true, 'CLIENTE UM', 10, 'Fecha', ['100', '200', '300', '400'], ['100:conta', '200:conta', '300:ciclo 110 bloqueado neste local', '400:ciclo 611 excluído']]);   // OPs bloqueadas aparecem, mas não somam
     await p.evaluate(() => { localStorage.removeItem('configAnalisePedidos'); for (const v of ['painel', 'alocacao', 'faltas', 'ops', 'consulta', 'config']) { estadoAP.visao = v; renderizarAnalisePedidos(); } estadoAP.visao = 'painel'; });

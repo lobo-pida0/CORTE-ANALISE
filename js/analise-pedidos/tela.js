@@ -402,6 +402,13 @@ function htmlConsultaAP() {
             registrarTabelaAP('cResumo', [
                 { t: 'Ciclo', v: r => r.ciclo }, { t: 'OP', v: r => r.op }, { t: 'Situação OP', v: r => r.situacao }, { t: 'Peças úteis p/ pedido', v: r => r.pecas, f: 'n', num: 1 }, { t: 'Linhas atendidas', v: r => r.itens, num: 1 }
             ], r.resumo, 'Resumo OPs ' + c.pedido);
+            const corGrade = { 'Fecha com estoque': 'var(--cor-despacho)', 'Parcial': '#B8862A', 'Sem estoque': 'var(--cor-alerta)' };
+            registrarTabelaAP('cGrade', [
+                { t: 'Referência', v: r => r.ref }, { t: 'Descrição', v: r => r.desc }, { t: 'Produto', v: r => r.produto }, { t: 'Cor', v: r => r.cor }, { t: 'Tam', v: r => r.tam },
+                { t: 'Pendente', v: r => r.pendente, f: 'n', num: 1, soma: 1 }, { t: 'Do estoque', v: r => r.doEstoque, f: 'n', num: 1, soma: 1 }, { t: 'Falta Estoque', v: r => r.falta, f: 'n', num: 1, soma: 1 },
+                { t: 'R$ pendente', v: r => r.rsPendente, f: 'rs', num: 1, soma: 1 },
+                { t: 'Status', v: r => r.status, h: r => `<span class="pill" style="background:${corGrade[r.status]}; color:white;">${escHtml(r.status)}</span>` }
+            ], r.grade, 'Grade ' + c.pedido);
             res = `<div class="ap-cartoes">
                     ${cartaoAP('CLIENTE', `<span style="font-size:16px;">${escHtml(r.cliente)}</span>`, escHtml(r.situacao), 'var(--cor-fila)')}
                     ${cartaoAP('PEÇAS EM FALTA', fmtNAP(r.pecasFalta), 'itens com falta de estoque', 'var(--cor-alerta)')}
@@ -409,7 +416,9 @@ function htmlConsultaAP() {
                     ${cartaoAP('ITENS QUE FECHAM', `${fmtNAP(r.itensFecham)} / ${fmtNAP(r.itensTotal)}`, 'com as OPs existentes', 'var(--cor-roxo)')}
                 </div>
                 <p class="ap-nota">A consulta mostra <strong>todas</strong> as OPs com a mesma referência/cor/tamanho, sem descontar o que já foi para pedidos mais atrasados — para a cobertura real (sem contar a mesma peça duas vezes), veja a ALOCAÇÃO. OPs de remessa e de ciclos bloqueados aparecem marcadas como "não conta" e ficam fora do "Qt em OPs".</p>
-                ${r.itens.length ? blocoTabelaAP('cItens', 'ITENS DO PEDIDO COM FALTA DE ESTOQUE', tabelasAP.cItens.cols, r.itens, 'var(--cor-alerta)') : '<div class="ap-vazio">Esse pedido não tem item com falta de estoque.</div>'}
+                ${!r.itens.length && r.grade.length ? `<div class="ap-alerta" style="border-color:var(--cor-despacho);"><i class="fas fa-circle-check"></i> Pedido <strong>100% com estoque</strong>: ${fmtNAP(r.pecasEstoque)} de ${fmtNAP(r.pecasPendentes)} peças pendentes já estão no estoque.</div>` : ''}
+                ${r.grade.length ? blocoTabelaAP('cGrade', 'GRADE COMPLETA DO PEDIDO', tabelasAP.cGrade.cols, r.grade, 'var(--cor-primaria)') : ''}
+                ${r.itens.length ? blocoTabelaAP('cItens', 'ITENS DO PEDIDO COM FALTA DE ESTOQUE', tabelasAP.cItens.cols, r.itens, 'var(--cor-alerta)') : ''}
                 ${r.ops.length ? blocoTabelaAP('cOps', 'OPs QUE ATENDEM OS ITENS EM FALTA', tabelasAP.cOps.cols, r.ops, 'var(--cor-fila)') : ''}
                 ${r.resumo.length ? blocoTabelaAP('cResumo', 'RESUMO POR OP', tabelasAP.cResumo.cols, r.resumo, 'var(--cor-historico)') : ''}`;
         }

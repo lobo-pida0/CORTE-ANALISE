@@ -968,7 +968,11 @@ const MotorAnalisePedidos = (() => {
         return {
             encontrado: !!cab, cliente: cab ? cab.nome : '', situacao: cab ? cab.situacao : '',
             pecasFalta, pecasCobertas: cobertas, cobertura: pecasFalta ? cobertas / pecasFalta : 0,
-            itensFecham: itens.filter(i => i.status === 'Fecha').length, itensTotal: itens.length, itens, ops, resumo
+            itensFecham: itens.filter(i => i.status === 'Fecha').length, itensTotal: itens.length, itens, ops, resumo,
+            // GRADE COMPLETA do pedido (todas as linhas pendentes, inclusive as que já fecham com estoque)
+            grade: linhasPed.filter(l => num(l.pendente) > 0).map(l => { const pend = num(l.pendente), est = Math.min(pend, num(l.fechaFisico)), falta = Math.max(0, pend - est);
+                return { ref: l.ref, desc: l.desc, produto: l.produto, cor: l.cor, tam: l.tam, pendente: pend, doEstoque: est, falta, rsPendente: num(l.rsPendente), status: falta <= 0 ? 'Fecha com estoque' : (est > 0 ? 'Parcial' : 'Sem estoque') }; }),
+            pecasPendentes: linhasPed.reduce((s, l) => s + Math.max(0, num(l.pendente)), 0), pecasEstoque: linhasPed.reduce((s, l) => s + Math.min(Math.max(0, num(l.pendente)), num(l.fechaFisico)), 0)
         };
     }
 
