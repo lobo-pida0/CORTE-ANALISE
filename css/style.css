@@ -1443,3 +1443,10 @@ body.modo-analise #toggleSidebarPrioridades-2, body.modo-analise #btnMenuMaisOpc
 /* Análise de Pedidos: botão "Esconder bloqueados" no filtro global */
 .ap-filtro-global .ap-filtro-bloq { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--borda-cor); border-radius: 6px; background: var(--bg-painel, #fff); cursor: pointer; text-transform: none; font-weight: 600; }
 .ap-filtro-global .ap-filtro-bloq.ativo { border-color: var(--cor-alerta); color: var(--cor-alerta); }
+
+/* Conferência do plano: colunas mais justas e o campo de observação/justificativa */
+.plano-conf-tabela { table-layout: fixed; }
+.plano-conf-tabela td.plano-conf-produto { font-size: 11px; color: var(--texto-secundario); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plano-conf-tabela .plano-obs { width: 100%; box-sizing: border-box; padding: 3px 6px; font-size: 12px; border: 1px solid var(--borda-cor); border-radius: 4px; background: var(--bg-card); color: var(--texto-cor); }
+.plano-conf-tabela .plano-obs:not(:placeholder-shown) { border-color: var(--cor-historico); }
+@media print { .plano-conf-tabela .plano-obs { border: 0; padding: 0; } }
