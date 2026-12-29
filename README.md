@@ -148,6 +148,8 @@ Estado nos Pedidos 100%, visão **ESTADOS** (pedidos, peças, quanto fecha com e
 CONFIGURAÇÃO, a **Prioridade por estado**: os estados numerados passam na frente na fila do estoque (modo SIMULAÇÃO) e das
 OPs, pegando as peças dos outros; a visão ESTADOS mostra a diferença em relação ao cálculo sem prioridade. Por ser teste,
 os dias de atraso publicados para a Sequência/Preparação continuam calculados **sem** a prioridade por estado.
+Na mesma tabela da CONFIGURAÇÃO, **Fora do cálculo** tira um estado inteiro (ex.: SÃO PAULO): os pedidos dele não pegam estoque
+nem OP e as peças ficam para os outros. A visão ESTADOS compara o teste (prioridade e/ou estados fora) com o cálculo normal.
 
 ### js/kpi
 `kpi.js` (movimentação por setor), `kpi-detalhe.js` (detalhe do setor), `eficiencia-costura.js`,

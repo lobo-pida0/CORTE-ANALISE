@@ -138,11 +138,21 @@ const MotorAnalisePedidos = (() => {
         posicaoDe: 0, posicaoAte: 19,
         // PRIORIDADE POR ESTADO (teste): pedidos desses estados (UF por extenso, como vem no relatório PEDIDOS DE VENDA A FATURAR)
         // passam na frente na fila do estoque (simulação) e das OPs, na ordem da lista; os outros estados vêm depois, como sempre.
-        prioridadeEstados: []
+        prioridadeEstados: [],
+        // ESTADOS FORA DO CÁLCULO (teste): os pedidos desses estados não pegam estoque (simulação) nem OP — as peças ficam para os outros.
+        estadosForaDoCalculo: []
     };
 
     // Posição do estado do pedido na lista de prioridade (0 = primeiro); fora da lista = depois de todos.
     const rankEstadoDe = cfg => { const lista = ((cfg && cfg.prioridadeEstados) || []).map(up).filter(Boolean); return { ativo: lista.length > 0, rank: l => { const i = lista.indexOf(up(l && l.estado)); return i < 0 ? lista.length : i; } }; };
+    // Pedido que não entra na fila de estoque/OPs: bloqueado (se a configuração não incluir bloqueados) ou de um estado fora do cálculo.
+    const cacheEstadosFora = new WeakMap();
+    function foraDoCalculo(l, cfg) {
+        if (eqi(l.situacao, 'Bloqueado') && !cfg.incluirBloqueados) return true;
+        const lista = cfg.estadosForaDoCalculo; if (!lista || !lista.length) return false;
+        let s = cacheEstadosFora.get(lista); if (!s) { s = new Set(lista.map(up)); cacheEstadosFora.set(lista, s); }
+        return s.has(up(l.estado));
+    }
     const criteriosERP = ls => [[ls.map(d => d.chegada > 0 ? d.chegada : 99999), 1], [ls.map(d => d.prior), 1], [ls.map(d => d.inclusao > 0 ? d.inclusao : 99999), 1], [ls.map(d => d.pedido), 1]];
 
     // =====================================================================
@@ -167,7 +177,7 @@ const MotorAnalisePedidos = (() => {
             const pend = num(l.pendente);
             l.fechaFisico = 0; l.faltaEstoque = pend > 0 ? pend : 0;
             if (txt(l.pedido) === '' || !(pend > 0)) return;
-            if (eqi(l.situacao, 'Bloqueado') && !cfg.incluirBloqueados) return;
+            if (foraDoCalculo(l, cfg)) return;
             fila.push({ i, prev: dataDoPedido(l), chegada: num(l.chegada), prior: num(l.prior), inclusao: num(l.inclusao), pedido: l.pedido, rk: rkE.rank(l) });
         });
         const ord = ordenarIndices(fila.length, [...(rkE.ativo ? [[fila.map(f => f.rk), 1]] : []), [fila.map(f => f.prev > 0 ? f.prev : 99999), 1], ...criteriosERP(fila)]);   // estados prioritários primeiro (se houver)
@@ -472,7 +482,7 @@ const MotorAnalisePedidos = (() => {
         }
         for (const l of pedidos || []) {
             const pend = num(l.pendente); if (!(pend > 0) || txt(l.pedido) === '') continue;
-            if (eqi(l.situacao, 'Bloqueado') && !cfg.incluirBloqueados) continue;
+            if (foraDoCalculo(l, cfg)) continue;
             const a = pega(skuDe(l.produto, l.ref, l.cor, l.tam));
             if (!a.produto) a.produto = txt(l.produto); if (!a.ref) a.ref = txt(l.ref); if (!a.desc) a.desc = txt(l.desc);
             if (!a.cor) a.cor = txt(l.cor); if (!a.tam) a.tam = txt(l.tam);
@@ -561,7 +571,7 @@ const MotorAnalisePedidos = (() => {
         for (const s of saldoRef) { if (txt(s.ref) === '') continue; const a = pega(s.ref); a.noRelatorio = true; a.estoque += num(s.estoque); a.minimo += num(s.minimo); a.media += num(s.media); if (!a.desc) a.desc = txt(s.desc); }
         for (const l of pedidos || []) {
             const pend = num(l.pendente); if (!(pend > 0) || txt(l.pedido) === '' || txt(l.ref) === '') continue;
-            if (eqi(l.situacao, 'Bloqueado') && !cfg.incluirBloqueados) continue;
+            if (foraDoCalculo(l, cfg)) continue;
             const a = pega(l.ref); if (!a.desc) a.desc = txt(l.desc);
             a.demanda += pend; a.fisicoERP += num(l.fechaFisico); a.skus.add(txt(l.produto));
             const pk = up(l.pedido); let p = a.pedidos.get(pk); if (!p) { p = { pedido: l.pedido, pend: 0, prev: 0 }; a.pedidos.set(pk, p); }
@@ -609,7 +619,7 @@ const MotorAnalisePedidos = (() => {
         const pega = ref => { const k = up(ref); let a = m.get(k); if (!a) { a = { ref: txt(ref), desc: '', pendTotal: 0, faltaTotal: 0, pecasAtr: 0, faltaAtr: 0, atrasoMax: 0, ped: new Map(), ops: new Map(), opsTotal: 0 }; m.set(k, a); } return a; };
         for (const l of pedidos || []) {
             const pend = num(l.pendente); if (!(pend > 0) || txt(l.pedido) === '' || txt(l.ref) === '') continue;
-            if (eqi(l.situacao, 'Bloqueado') && !cfg.incluirBloqueados) continue;
+            if (foraDoCalculo(l, cfg)) continue;
             const a = pega(l.ref); if (!a.desc) a.desc = txt(l.desc);
             const falta = Math.max(0, pend - num(l.fechaFisico)); a.pendTotal += pend; a.faltaTotal += falta;
             const prev = dataDoPedido(l); if (!(prev > 0 && prev < hoje)) continue;
@@ -688,7 +698,7 @@ const MotorAnalisePedidos = (() => {
         for (const l of pedidos) {
             const f = num(l.faltaEstoque);
             if (!(f > 0) || txt(l.pedido) === '') continue;
-            if (eqi(l.situacao, 'Bloqueado') && !cfg.incluirBloqueados) continue;
+            if (foraDoCalculo(l, cfg)) continue;
             dem0.push({ pedido: l.pedido, rk: rkEd.rank(l), cliente: l.coligador ?? '', ref: l.ref, cor: l.cor, tam: l.tam, falta: f, prev: dataDoPedido(l), situacao: l.situacao, desc: l.desc, chegada: num(l.chegada), prior: num(l.prior), inclusao: num(l.inclusao) });
         }
         // Empate na data: a planilha original desempata só pelo nº do pedido; na simulação usa a ordem do ERP (chegada, prior, inclusão)
@@ -840,7 +850,7 @@ const MotorAnalisePedidos = (() => {
                 pedido: l.pedido, cliente: l.coligador ?? '', situacao: l.situacao, prior: l.prior, chegada: l.chegada, prev, dias, faixa: faixaDe(dias),
                 pendentes: a.pend, fechaFisico: a.fis, pctAtendido: a.pend ? a.fis / a.pend : 0, falta, rsTotal: a.rs, restricao: txt(l.restricao),
                 cobertoOP: cob, pctComOPs: a.pend ? (a.fis + cob) / a.pend : 0,
-                statusOPs: (eqi(l.situacao, 'Bloqueado') && !cfg.incluirBloqueados) ? 'Bloqueado (fora)' : (cob >= falta ? 'Coberto por OP' : (cob > 0 ? 'Parcial' : 'Sem OP')),
+                statusOPs: foraDoCalculo(l, cfg) ? ((eqi(l.situacao, 'Bloqueado') && !cfg.incluirBloqueados) ? 'Bloqueado (fora)' : 'Estado fora do cálculo') : (cob >= falta ? 'Coberto por OP' : (cob > 0 ? 'Parcial' : 'Sem OP')),
                 rsFalta: a.rsFalta
             });
         }

@@ -1353,6 +1353,24 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
     const quemPegaOP = pri => MotorAnalisePedidos.calcular(ped2, oc, cfg(pri), 46050).alocacao.filter(x => x.alocado > 0).map(x => x.pedido).join();
     return [quemTemEstoque([]), quemTemEstoque(['RIO DE JANEIRO']), quemPegaOP([]), quemPegaOP(['RIO DE JANEIRO'])];
   }), ['A', 'B', 'A', 'B']);
+  igual('estado FORA DO CÁLCULO: os pedidos dele não pegam estoque nem OP, e as peças ficam para os outros estados', await p.evaluate(() => {
+    const ped = [
+      { pedido: 'A', situacao: 'Em andamento', ref: 'R1', cor: 'AZ', tam: 'M', produto: 'P1', pendente: 5, fechaFisico: 0, faltaEstoque: 5, necFat: 46000, estado: 'SAO PAULO' },
+      { pedido: 'B', situacao: 'Em andamento', ref: 'R1', cor: 'AZ', tam: 'M', produto: 'P1', pendente: 5, fechaFisico: 0, faltaEstoque: 5, necFat: 46030, estado: 'BAHIA' },
+      { pedido: 'C', situacao: 'Em andamento', ref: 'R1', cor: 'AZ', tam: 'M', produto: 'P1', pendente: 5, fechaFisico: 0, faltaEstoque: 5, necFat: 46040, estado: 'BAHIA' }];
+    const oc = [{ empresa: '1', ciclo: '211', op: '1', ref: 'R1', cor: 'AZ', tam: 'M', qtd: 5, local: 'PNP CORTE', situacao: 'Em Andamento' }];
+    const cfg = fora => ({ ...MotorAnalisePedidos.CONFIG_PADRAO, estadosForaDoCalculo: fora });
+    const roda = fora => { const P = MotorAnalisePedidos.simularEstoque(ped, [{ produto: 'P1', estoque: 5 }], cfg(fora)).pedidos; const R = MotorAnalisePedidos.calcular(P, oc, { ...cfg(fora), desempateERP: true }, 46050);
+      return P.filter(l => l.fechaFisico > 0).map(l => 'est:' + l.pedido).concat(R.alocacao.filter(x => x.alocado > 0).map(x => 'op:' + x.pedido)).join(); };
+    // na tela: a caixinha "Fora do cálculo" da CONFIGURAÇÃO vira estadosForaDoCalculo
+    const vel = [estadoAP.estados, papelUsuarioAtual, estadoAP.visao];
+    estadoAP.estados = [...new Set(estadoAP.pedidos.filter(l => Number(l.pendente) > 0).map(l => String(l.pedido)))].map((p, i) => ({ pedido: p, estado: i % 2 ? 'BAHIA' : 'SAO PAULO' }));
+    papelUsuarioAtual = 'admin'; recalcularAnalisePedidos(); estadoAP.visao = 'config'; renderizarAnalisePedidos();
+    const cb = [...document.querySelectorAll('.ap-est-fora')].find(i => i.dataset.estado === 'SAO PAULO'); cb.checked = true;
+    const lido = lerFormConfigAP().estadosForaDoCalculo;
+    estadoAP.estados = vel[0]; papelUsuarioAtual = vel[1]; estadoAP.visao = vel[2]; recalcularAnalisePedidos(); renderizarAnalisePedidos();
+    return [roda([]), roda(['SAO PAULO']), lido];
+  }), ['est:A,op:B', 'est:B,op:C', ['SAO PAULO']]);
   igual('ESTADOS na tela: filtro por estado, visão ESTADOS (com × sem prioridade) e a prioridade na CONFIGURAÇÃO', await p.evaluate(() => {
     const vel = [estadoAP.estados, papelUsuarioAtual, localStorage.getItem('configAnalisePedidos')];
     const pedidos = [...new Set(estadoAP.pedidos.filter(l => Number(l.pendente) > 0).map(l => String(l.pedido)))];
@@ -1368,7 +1386,7 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
     const cfgLida = lerFormConfigAP().prioridadeEstados;
     salvarConfigAnalisePedidos({ ...obterConfigAnalisePedidos(), prioridadeEstados: ['BAHIA'] }); recalcularAnalisePedidos();
     estadoAP.visao = 'estados'; renderizarAnalisePedidos();
-    const comparando = tabelasAP.estados.cols.some(c => /sem prioridade/.test(c.t)) && tabelasAP.estados.linhas[0].uf === 'BAHIA' && tabelasAP.estados.linhas[0].prioridade === 1;
+    const comparando = tabelasAP.estados.cols.some(c => /cálculo normal/.test(c.t)) && tabelasAP.estados.linhas[0].uf === 'BAHIA' && tabelasAP.estados.linhas[0].prioridade === 1;
     estadoAP.estados = vel[0]; papelUsuarioAtual = vel[1]; if (vel[2]) localStorage.setItem('configAnalisePedidos', vel[2]); else localStorage.removeItem('configAnalisePedidos');
     recalcularAnalisePedidos(); estadoAP.visao = 'painel'; renderizarAnalisePedidos();
     return [ufs, temFiltro, soBahia, cfgLida, comparando];

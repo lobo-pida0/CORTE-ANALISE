@@ -709,7 +709,7 @@ function htmlComparacaoAP() {
 // CONFIGURAÇÃO comparada com o cálculo SEM prioridade (para ver quem ganha e quem perde peças no teste).
 function resultadoSemPrioridadeEstadosAP() {
     if (estadoAP.baseEstadosSemPrioridade) return estadoAP.baseEstadosSemPrioridade;
-    const cfg = { ...estadoAP.cfgCalc, prioridadeEstados: [] };
+    const cfg = { ...estadoAP.cfgCalc, prioridadeEstados: [], estadosForaDoCalculo: [] };
     let pedidos = estadoAP.pedidos;
     if (modoEfetivoAP() === 'simulacao') pedidos = MotorAnalisePedidos.simularEstoque(estadoAP.pedidos, estadoAP.saldo, cfg).pedidos;
     const R = MotorAnalisePedidos.calcular(pedidos, estadoAP.ocupacao, cfg, hojeSerialAP());
@@ -729,21 +729,21 @@ function resumoPorEstadoAP(lista) {
 }
 function htmlEstadosAP(R) {
     if (!(estadoAP.estados || []).length) return '<div class="ap-vazio"><i class="fas fa-map-location-dot" style="font-size:28px; opacity:.6;"></i><p><strong>Importe o relatório PEDIDOS DE VENDA A FATURAR</strong> (com a coluna Estado) em IMPORTAR BASES.</p><p style="font-size:12px; color:var(--texto-secundario);">Ele liga cada pedido ao estado dele. Depois dá para filtrar por estado e, na CONFIGURAÇÃO, dar prioridade a estados no estoque e nas OPs.</p></div>';
-    const cfg = configAP(), pri = (cfg.prioridadeEstados || []).map(x => String(x).toUpperCase()), ativo = pri.length > 0;
+    const cfg = configAP(), pri = (cfg.prioridadeEstados || []).map(x => String(x).toUpperCase()), fora = (cfg.estadosForaDoCalculo || []).map(x => String(x).toUpperCase()), ativo = pri.length > 0 || fora.length > 0;
     const com = resumoPorEstadoAP(filtraEscopoAP(MotorAnalisePedidos.situacaoPedidos(estadoAP.pedidosEfetivos || estadoAP.pedidos, R)));
     let sem = null;
     if (ativo) { const b = resultadoSemPrioridadeEstadosAP(); sem = resumoPorEstadoAP(filtraEscopoAP(MotorAnalisePedidos.situacaoPedidos(b.pedidos, b.R))); }
-    const linhas = [...com.values()].map(a => { const s = sem ? sem.get(a.uf) : null; return { ...a, prioridade: pri.includes(a.uf) ? pri.indexOf(a.uf) + 1 : '', difFEst: s ? a.fEst - s.fEst : null, difRsOP: s ? a.rsOP - s.rsOP : null, difEstoque: s ? a.doEstoque - s.doEstoque : null }; })
-        .sort((x, y) => ((x.prioridade || 999) - (y.prioridade || 999)) || (y.pecas - x.pecas));
+    const linhas = [...com.values()].map(a => { const s = sem ? sem.get(a.uf) : null; return { ...a, prioridade: fora.includes(a.uf) ? 'fora' : (pri.includes(a.uf) ? pri.indexOf(a.uf) + 1 : ''), difFEst: s ? a.fEst - s.fEst : null, difRsOP: s ? a.rsOP - s.rsOP : null, difEstoque: s ? a.doEstoque - s.doEstoque : null }; })
+        .sort((x, y) => (((x.prioridade === 'fora' ? 0 : x.prioridade) || 999) - ((y.prioridade === 'fora' ? 0 : y.prioridade) || 999)) || (y.pecas - x.pecas));
     const dif = v => v === null || v === undefined ? '—' : (Math.abs(v) < 0.5 ? '<span style="color:var(--texto-secundario);">=</span>' : `<strong style="color:${v > 0 ? 'var(--cor-despacho)' : 'var(--cor-alerta)'};">${v > 0 ? '+' : ''}${fmtNAP(v)}</strong>`);
     const difRS = v => v === null || v === undefined ? '—' : (Math.abs(v) < 0.5 ? '<span style="color:var(--texto-secundario);">=</span>' : `<strong style="color:${v > 0 ? 'var(--cor-despacho)' : 'var(--cor-alerta)'};">${v > 0 ? '+' : '−'}${fmtRSAP(Math.abs(v))}</strong>`);
     registrarTabelaAP('estados', [
-        { t: 'Prioridade', v: a => a.prioridade, num: 1 }, { t: 'Estado', v: a => a.uf },
+        { t: 'Prioridade', v: a => a.prioridade, h: a => a.prioridade === 'fora' ? '<span class="pill" style="background:var(--cor-alerta); color:white;">FORA DO CÁLCULO</span>' : escHtml(String(a.prioridade)), num: 1 }, { t: 'Estado', v: a => a.uf },
         { t: 'Pedidos pendentes', v: a => a.pedidos, f: 'n', num: 1, soma: 1 }, { t: 'Peças pendentes', v: a => a.pecas, f: 'n', num: 1, soma: 1 }, { t: 'R$ pendente', v: a => a.rs, f: 'rs', num: 1, soma: 1 },
         { t: 'Peças do estoque', v: a => a.doEstoque, f: 'n', num: 1, soma: 1 },
         { t: 'Fecham c/ estoque', v: a => a.fEst, f: 'n', num: 1, soma: 1 }, { t: 'R$ fecham c/ estoque', v: a => a.rsEst, f: 'rs', num: 1, soma: 1 },
         { t: 'Fecham c/ estoque + OPs', v: a => a.fOP, f: 'n', num: 1, soma: 1 }, { t: 'R$ fecham c/ estoque + OPs', v: a => a.rsOP, f: 'rs', num: 1, soma: 1 },
-        ...(ativo ? [{ t: 'Peças do estoque × sem prioridade', v: a => a.difEstoque, h: a => dif(a.difEstoque), num: 1, soma: 1 }, { t: 'Fecham c/ estoque × sem prioridade', v: a => a.difFEst, h: a => dif(a.difFEst), num: 1, soma: 1 }, { t: 'R$ fecham (est.+OPs) × sem prioridade', v: a => a.difRsOP, h: a => difRS(a.difRsOP), num: 1, soma: 1 }] : [])
+        ...(ativo ? [{ t: 'Peças do estoque × cálculo normal', v: a => a.difEstoque, h: a => dif(a.difEstoque), num: 1, soma: 1 }, { t: 'Fecham c/ estoque × cálculo normal', v: a => a.difFEst, h: a => dif(a.difFEst), num: 1, soma: 1 }, { t: 'R$ fecham (est.+OPs) × cálculo normal', v: a => a.difRsOP, h: a => difRS(a.difRsOP), num: 1, soma: 1 }] : [])
     ], linhas, 'Estados');
     const tot = k => linhas.reduce((t, a) => t + a[k], 0);
     const ganham = linhas.filter(a => (a.difEstoque || 0) > 0.5), perdem = linhas.filter(a => (a.difEstoque || 0) < -0.5);
@@ -751,10 +751,10 @@ function htmlEstadosAP(R) {
             ${cartaoAP('ESTADOS COM PEDIDO PENDENTE', fmtNAP(linhas.filter(a => a.uf !== '(sem estado)').length), `${fmtNAP(tot('pedidos'))} pedidos · ${fmtRSAP(tot('rs'))}`, 'var(--cor-primaria)')}
             ${cartaoAP('FECHAM COM ESTOQUE', fmtNAP(tot('fEst')), fmtRSAP(tot('rsEst')), 'var(--cor-despacho)')}
             ${cartaoAP('FECHAM COM ESTOQUE + OPs', fmtNAP(tot('fOP')), fmtRSAP(tot('rsOP')), 'var(--cor-sugestao)')}
-            ${cartaoAP('PRIORIDADE POR ESTADO', ativo ? pri.map((u, i) => `${i + 1}º ${escHtml(u)}`).join(' · ') : 'desligada', ativo ? `${ganham.length} estado(s) ganham peças do estoque, ${perdem.length} perdem` : 'ligue na CONFIGURAÇÃO para testar', 'var(--cor-roxo)')}
+            ${cartaoAP('PRIORIDADE / FORA DO CÁLCULO', ativo ? [...pri.map((u, i) => `${i + 1}º ${escHtml(u)}`), ...fora.map(u => `sem ${escHtml(u)}`)].join(' · ') : 'desligada', ativo ? `${ganham.length} estado(s) ganham peças do estoque, ${perdem.length} perdem` : 'ligue na CONFIGURAÇÃO para testar', 'var(--cor-roxo)')}
         </div>
         ${ativo && modoEfetivoAP() !== 'simulacao' ? '<div class="ap-alerta"><i class="fas fa-circle-info"></i> No modo <strong>ERP</strong> o estoque fica como o ERP reservou: a prioridade por estado só muda as <strong>OPs</strong>. Para os estados prioritários pegarem também o <strong>estoque</strong> dos outros, use o modo <strong>SIMULAÇÃO</strong>.</div>' : ''}
-        ${blocoTabelaAP('estados', 'COMO FICA CADA ESTADO' + (ativo ? ' — COM PRIORIDADE × SEM PRIORIDADE' : ''), tabelasAP.estados.cols, linhas, 'var(--cor-roxo)')}`;
+        ${blocoTabelaAP('estados', 'COMO FICA CADA ESTADO' + (ativo ? ' — TESTE × CÁLCULO NORMAL' : ''), tabelasAP.estados.cols, linhas, 'var(--cor-roxo)')}`;
 }
 
 // ---------- configuração ----------
@@ -796,11 +796,11 @@ function htmlConfigAP() {
                     const est = new Map(), vis = new Set();
                     for (const l of estadoAP.pedidos || []) { if (!(Number(l.pendente) > 0)) continue; const uf = l.estado || ''; if (!uf) continue; const a = est.get(uf) || { ped: new Set(), pecas: 0, rs: 0 }; a.ped.add(String(l.pedido)); a.pecas += Number(l.pendente) || 0; a.rs += Number(l.rsPendente) || 0; est.set(uf, a); }
                     if (!est.size) return '<small>Importe o relatório <strong>PEDIDOS DE VENDA A FATURAR</strong> (com a coluna Estado) em IMPORTAR BASES para liberar.</small>';
-                    const pri = (c.prioridadeEstados || []).map(x => String(x).toUpperCase());
-                    const linhas = [...est.entries()].sort((a, b) => (pri.indexOf(a[0]) + 1 || 999) - (pri.indexOf(b[0]) + 1 || 999) || b[1].pecas - a[1].pecas);
-                    return `<small>Dê um número aos estados que devem ser atendidos primeiro (1 = o primeiro). Os pedidos deles passam na frente na fila do <strong>estoque</strong> (no modo SIMULAÇÃO) e das <strong>OPs</strong>, pegando as peças dos outros estados. Em branco = ordem normal (Nec. Fat.). Veja o resultado na visão <strong>ESTADOS</strong>.</small>
-                    <div class="ap-cfg-estados-lista"><table class="tabela-dados"><thead><tr><th>Estado</th><th class="num">Pedidos</th><th class="num">Peças pendentes</th><th class="num">R$ pendente</th><th>Prioridade</th></tr></thead><tbody>
-                    ${linhas.map(([uf, a]) => `<tr><td>${escHtml(uf)}</td><td class="num">${fmtNAP(a.ped.size)}</td><td class="num">${fmtNAP(a.pecas)}</td><td class="num">${fmtRSAP(a.rs)}</td><td><input type="number" min="1" step="1" class="ap-est-pri" data-estado="${escHtml(uf)}" value="${pri.includes(uf) ? pri.indexOf(uf) + 1 : ''}" style="width:64px;"></td></tr>`).join('')}
+                    const pri = (c.prioridadeEstados || []).map(x => String(x).toUpperCase()), fora = (c.estadosForaDoCalculo || []).map(x => String(x).toUpperCase());
+                    const linhas = [...est.entries()].sort((a, b) => (fora.includes(b[0]) - fora.includes(a[0])) || (pri.indexOf(a[0]) + 1 || 999) - (pri.indexOf(b[0]) + 1 || 999) || b[1].pecas - a[1].pecas);
+                    return `<small>Dê um número aos estados que devem ser atendidos primeiro (1 = o primeiro). Os pedidos deles passam na frente na fila do <strong>estoque</strong> (no modo SIMULAÇÃO) e das <strong>OPs</strong>, pegando as peças dos outros estados. Em branco = ordem normal (Nec. Fat.). Marque <strong>Fora do cálculo</strong> para tirar um estado inteiro (ex.: SÃO PAULO): os pedidos dele não pegam estoque nem OP e as peças ficam para os outros. Veja o resultado na visão <strong>ESTADOS</strong>.</small>
+                    <div class="ap-cfg-estados-lista"><table class="tabela-dados"><thead><tr><th>Estado</th><th class="num">Pedidos</th><th class="num">Peças pendentes</th><th class="num">R$ pendente</th><th>Prioridade</th><th>Fora do cálculo</th></tr></thead><tbody>
+                    ${linhas.map(([uf, a]) => `<tr><td>${escHtml(uf)}</td><td class="num">${fmtNAP(a.ped.size)}</td><td class="num">${fmtNAP(a.pecas)}</td><td class="num">${fmtRSAP(a.rs)}</td><td><input type="number" min="1" step="1" class="ap-est-pri" data-estado="${escHtml(uf)}" value="${pri.includes(uf) ? pri.indexOf(uf) + 1 : ''}" style="width:64px;"></td><td style="text-align:center;"><input type="checkbox" class="ap-est-fora" data-estado="${escHtml(uf)}"${fora.includes(uf) ? ' checked' : ''} title="Tirar ${escHtml(uf)} do cálculo"></td></tr>`).join('')}
                     </tbody></table></div>`;
                 })()}
             </fieldset>
@@ -832,7 +832,8 @@ function lerFormConfigAP() {
         abastecimento: { coberturaCurtaDias: Number($('apCfgCobCurta').value) || 0 },
         remessa: { ativo: $('apCfgRemAtivo').checked, cicloRemessa: $('apCfgRemCiclo').value.trim(), ciclosOriginais: $('apCfgRemOrig').value.trim() },
         atrasoMinimo: Number($('apCfgAtrasoMin').value) || 0, faixas: nomes.map((n, i) => [n || `Faixa ${i + 1}`, des[i]]), etapas,
-        prioridadeEstados: [...document.querySelectorAll('.ap-est-pri')].map(i => [i.dataset.estado, parseInt(i.value)]).filter(([, n]) => n > 0).sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0], 'pt-BR')).map(([uf]) => uf)
+        prioridadeEstados: [...document.querySelectorAll('.ap-est-pri')].map(i => [i.dataset.estado, parseInt(i.value)]).filter(([, n]) => n > 0).sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0], 'pt-BR')).map(([uf]) => uf),
+        estadosForaDoCalculo: [...document.querySelectorAll('.ap-est-fora:checked')].map(i => i.dataset.estado)
     };
 }
 
@@ -993,10 +994,10 @@ function atualizarAtrasoPorOPDaAnalise() {
     if (!estadoAP.resultado) return;
     // todas as posições (0 a 99), independente do filtro DE/ATÉ da tela — a Preparação e a Costura ficam depois do corte
     // A prioridade por estado é um TESTE: os dias de atraso que vão para a Sequência/Preparação seguem o cálculo sem ela.
-    const comPrioridadeEstado = ((estadoAP.cfgCalc && estadoAP.cfgCalc.prioridadeEstados) || []).length > 0;
+    const comPrioridadeEstado = ((estadoAP.cfgCalc && estadoAP.cfgCalc.prioridadeEstados) || []).length > 0 || ((estadoAP.cfgCalc && estadoAP.cfgCalc.estadosForaDoCalculo) || []).length > 0;
     let R = estadoAP.resultado;
     if (comPrioridadeEstado) {
-        const cfgSem = { ...estadoAP.cfgCalc, posicaoDe: 0, posicaoAte: 99, prioridadeEstados: [] };
+        const cfgSem = { ...estadoAP.cfgCalc, posicaoDe: 0, posicaoAte: 99, prioridadeEstados: [], estadosForaDoCalculo: [] };
         const pedSem = modoEfetivoAP() === 'simulacao' ? MotorAnalisePedidos.simularEstoque(estadoAP.pedidos, estadoAP.saldo, cfgSem).pedidos : estadoAP.pedidos;
         R = MotorAnalisePedidos.calcular(pedSem, estadoAP.ocupacao, cfgSem, hojeSerialAP());
     } else if (!(Number(estadoAP.posDe) <= 0 && Number(estadoAP.posAte) >= 99))
