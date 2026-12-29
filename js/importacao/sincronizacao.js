@@ -116,11 +116,13 @@ function processarExcel() {
         if (nBase) {
             const lBase = XLSX.utils.sheet_to_json(wb.Sheets[nBase], { header: 1 });
             if (lBase.length > 0) {
-                let idxOPBase = -1, idxDescBase = -1, idxFinalizacao = -1;
+                const localObsBase = {};
+                let idxOPBase = -1, idxDescBase = -1, idxFinalizacao = -1, idxLocalObs = -1;
                 lBase[0].forEach((c, i) => {
                     const cUp = String(c || '').trim().toUpperCase();
                     if (cUp === 'OP') idxOPBase = i;
                     if (cUp.includes('DESCRI') && cUp.includes('OP')) idxDescBase = i;
+                    if (cUp === 'LOCAL OBS.' || cUp === 'LOCAL OBS') idxLocalObs = i;   // Local de produção (INT, INT-LASER, facção…)
                     if (cUp === 'FINALIZAÇÃO' || cUp === 'FINALIZACAO') idxFinalizacao = i; // exato, pra não bater com "DATA FINALIZAÇÃO" (outra coluna, logo depois)
                 });
                 if (idxOPBase === -1) idxOPBase = 6; // coluna G, se o cabeçalho não bater
@@ -133,7 +135,11 @@ function processarExcel() {
                     if (descOP.includes('SBM')) mapaSBM.add(opIdBase);
                     const dtFinalizacao = extrairDataExcel(linha[idxFinalizacao]);
                     if (dtFinalizacao) mapaFinalizacao.set(opIdBase, dtFinalizacao);
+                    if (idxLocalObs !== -1 && linha[idxLocalObs] && !(opIdBase in localObsBase)) localObsBase[opIdBase] = String(linha[idxLocalObs]).trim();
                 }
+                // Local de produção de cada OP (coluna "Local Obs." da aba BASE): usado na SEQUÊNCIA ATRASO e na Prioridades;
+                // vale mais que o da Fila de Corte (é a planilha mais nova) e vai para a nuvem junto (local_producao_por_op).
+                if (idxLocalObs !== -1) { try { localStorage.setItem('localProducaoSinc', JSON.stringify(localObsBase)); } catch (e) { /* sem espaço: segue sem */ } }
             }
         }
 
