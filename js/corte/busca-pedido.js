@@ -238,6 +238,7 @@ function ordenarPrioridadesPor(campo) {
 }
 
 function renderizarAbaPrioridades() {
+    if (typeof renderizarSequenciaAtraso === 'function') { ligarEventosSeqAtraso(); renderizarSequenciaAtraso(); }   // a aba agora é a SEQUÊNCIA ATRASO
     if (!$('listaPrioridadesTab')) return;
     const manuaisSet = obterPrioridadesManuais();
     const opsManuaisCompletas = obterOpsManuaisPrioridade().map(o => ({ ...o, prioridade: true, manualCompleta: true }));

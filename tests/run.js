@@ -1344,6 +1344,28 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
     ped.filter(l => String(l.pedido) === alvo).forEach((l, i) => { l.situacao = sitBak[i]; }); recalcularAnalisePedidos(); estadoAP.visao = 'painel'; renderizarAnalisePedidos();
     return [comBloq, semBloq, ligado, alocIgual, desligou];
   }), [true, true, true, true, true]);
+  igual('SEQUÊNCIA ATRASO: maior atraso primeiro, CORTE fora, capacidade por dia, laser fora da capacidade, prazo da etapa e dia fixo', await p.evaluate(() => {
+    const ops = [
+      { id: '1', ciclo: '211', etapa: 6, qtd: 2000, desc: 'A', dataFinalizacao: '2026-12-10' },
+      { id: '2', ciclo: '211', etapa: 3, qtd: 1500, desc: 'B', dataFinalizacao: '2026-12-01' },
+      { id: '3', ciclo: '211', etapa: 6, qtd: 900, desc: 'C', laser: true },
+      { id: '4', ciclo: '211', etapa: 7, qtd: 100, desc: 'JÁ NO CORTE' },
+      { id: '5', ciclo: '211', etapa: 0, qtd: 300, desc: 'PROGRAMAÇÃO' },
+      { id: '6', ciclo: '211', etapa: 6, qtd: 50, desc: 'SEM PEDIDO' },
+      { id: '7', ciclo: '211', etapa: 6, qtd: 400, desc: 'FIXA' }];
+    const atr = { '211-1': 30, '211-2': 30, '211-3': 10, '211-4': 50, '211-5': 40, '211-7': -5 };
+    const cfg = { inicio: '2027-01-04', capacidade: 3200, tolerancia: 100, laserNaCapacidade: false, soComPedido: true, diasEtapa: [2, 0, 0, 0, 0, 0, 0], fixos: '211-7 06/01' };
+    const R = montarSequenciaAtraso(ops, cfg, { diasAtraso: o => atr[montarChaveOP(o.ciclo, o.id)] ?? null, feriados: [], extras: [] });
+    return R.dias.map(d => d.iso + ':' + d.ops.map(x => x.op.id).join('|') + ':' + d.pecasCap);
+  }), ['2027-01-04:2:1500', '2027-01-05:1|3:2000', '2027-01-06:5|7:700']);
+  igual('SEQUÊNCIA ATRASO: a aba (no lugar de PRIORIDADES) desenha a fila com o resumo por dia', await p.evaluate(() => {
+    const vel = bancoDadosOPs; bancoDadosOPs = [{ id: '9001', ciclo: '211', etapa: 6, qtd: 120, desc: 'CAMISA', diasAtraso: 12 }, { id: '9002', ciclo: '211', etapa: 7, qtd: 50, desc: 'X' }];
+    const velA = localStorage.getItem('atrasoPorOP'); localStorage.removeItem('atrasoPorOP');
+    renderizarAbaPrioridades();
+    const txt = $('seqAtrasoConteudo').innerText, botao = $('abrirAba-aba-prioridades').textContent.trim();
+    bancoDadosOPs = vel; if (velA) localStorage.setItem('atrasoPorOP', velA); renderizarAbaPrioridades();
+    return [botao, /211-9001/.test(txt), /211-9002/.test(txt), $('contSeqAtraso') ? true : false];
+  }), ['SEQUÊNCIA ATRASO', true, false, true]);
   igual('ESTADOS: lê o relatório PEDIDOS DE VENDA A FATURAR (Pedido + Estado) como base própria, sem confundir com a BASE PEDIDOS', await p.evaluate(async () => {
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Código', 'Coligador', 'Emp', 'Pedido', 'Situação', 'Estado', 'R$ Pendente', 'Pendente', 'Falta Estoque'], ['1', 'X', '2', '9001', 'Em andamento', 'Bahia', 10, 5, 0], ['1', 'Y', '2', '9002', 'Em andamento', 'SAO PAULO', 10, 5, 0], ['1', 'Y', '2', '9002', 'Em andamento', 'SAO PAULO', 10, 5, 0]]), 'Export');

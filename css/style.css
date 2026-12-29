@@ -1454,3 +1454,21 @@ body.modo-analise #toggleSidebarPrioridades-2, body.modo-analise #btnMenuMaisOpc
 /* Análise de Pedidos — configuração da prioridade por estado */
 .ap-cfg-estados-lista { max-height: 320px; overflow: auto; margin-top: 6px; }
 .ap-cfg-estados-lista td, .ap-cfg-estados-lista th { padding: 3px 8px; font-size: 12px; }
+
+/* SEQUÊNCIA ATRASO (aba que substituiu PRIORIDADES) */
+.seq-atraso-cfg { display:flex; flex-wrap:wrap; align-items:flex-end; gap:12px; padding:12px 20px; background:var(--bg-painel); border-bottom:1px solid var(--borda-cor); }
+.seq-atraso-cfg > label { display:flex; flex-direction:column; font-size:10px; font-weight:700; color:var(--texto-secundario); gap:3px; }
+.seq-atraso-cfg input[type=number] { width:110px; } .seq-atraso-cfg .seq-atraso-check { flex-direction:row; align-items:center; gap:6px; font-size:12px; }
+.seq-atraso-mais { flex-basis:100%; font-size:12px; } .seq-atraso-mais summary { cursor:pointer; font-weight:700; }
+.seq-atraso-etapas { display:flex; flex-wrap:wrap; gap:10px; margin:8px 0; align-items:flex-end; } .seq-atraso-etapas > span { flex-basis:100%; color:var(--texto-secundario); }
+.seq-atraso-etapas label { display:flex; flex-direction:column; font-size:10px; font-weight:700; } .seq-atraso-etapas input { width:80px; }
+.seq-atraso-fixos { display:flex; flex-direction:column; font-size:10px; font-weight:700; } .seq-atraso-fixos textarea { width:340px; font-family:monospace; }
+.seq-atraso-aviso { margin:10px 20px; padding:8px 12px; border-left:4px solid var(--cor-alerta); background:var(--bg-painel); font-size:12px; }
+.seq-atraso-topo { display:flex; flex-wrap:wrap; gap:12px; padding:12px 20px; align-items:flex-start; }
+.seq-atraso-cartao { display:flex; flex-direction:column; min-width:130px; padding:10px 14px; border:1px solid var(--borda-cor); border-radius:8px; background:var(--bg-painel); }
+.seq-atraso-cartao span { font-size:10px; font-weight:700; color:var(--texto-secundario); } .seq-atraso-cartao strong { font-size:24px; } .seq-atraso-cartao small { font-size:11px; color:var(--texto-secundario); }
+.seq-atraso-resumo { flex:1; min-width:420px; max-height:220px; overflow:auto; } .seq-atraso-resumo td, .seq-atraso-resumo th { padding:3px 8px; font-size:12px; }
+.seq-atraso-barra { width:140px; height:10px; background:var(--borda-cor); border-radius:5px; overflow:hidden; } .seq-atraso-barra > div { height:100%; background:var(--cor-despacho); }
+.seq-atraso-tabela td, .seq-atraso-tabela th { padding:4px 8px; font-size:12px; }
+.seq-atraso-dia td { background:var(--cor-fila); color:white; font-weight:700; font-size:12px; }
+.seq-atraso-atrasada td:nth-child(10) { background:rgba(200,60,60,.08); }
