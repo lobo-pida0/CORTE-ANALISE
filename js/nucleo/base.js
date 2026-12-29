@@ -385,6 +385,8 @@ function obterOPsFilaCorte() {
 // sem quebrar nada (decisão do usuário, sabendo dessa limitação).
 function obterLocalProducaoPorOP() {
     const mapa = new Map();
+    // 1º a coluna "Local Obs." da aba BASE da Sincronização (a mais nova), depois a Fila de Corte, depois a nuvem
+    try { Object.entries(lerJSONLocal('localProducaoSinc', {})).forEach(([op, local]) => { if (op && local) mapa.set(op, local); }); } catch (e) { /* ignora */ }
     obterOPsFilaCorte().forEach(item => {
         if (item.op && item.obs && !mapa.has(item.op)) mapa.set(item.op, item.obs);
     });

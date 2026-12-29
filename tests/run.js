@@ -1358,6 +1358,20 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
     const R = montarSequenciaAtraso(ops, cfg, { diasAtraso: o => atr[montarChaveOP(o.ciclo, o.id)] ?? null, feriados: [], extras: [] });
     return R.dias.map(d => d.iso + ':' + d.ops.map(x => x.op.id).join('|') + ':' + d.pecasCap);
   }), ['2027-01-04:2:1500', '2027-01-05:1|3:2000', '2027-01-06:5|7:700']);
+  igual('sincronização lê o Local de produção da coluna "Local Obs." da aba BASE (vale mais que a Fila de Corte)', await p.evaluate(async () => {
+    const vel = [JSON.stringify(bancoDadosOPs), localStorage.getItem('localProducaoSinc'), localStorage.getItem('filaCorteOPs')];
+    localStorage.setItem('filaCorteOPs', JSON.stringify([{ op: '7201', obs: 'ANTIGO' }]));
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['CHAVE', 'DESCRIÇÃO', 'Ciclo', 'Num. Op', 'Qtde Peças', 'Local atual'], ['211-7201', 'CAMISA', '211', '7201', 10, 'PNP ENFESTO'], ['211-7202', 'CALCA', '211', '7202', 20, 'PNP CAD']]), 'Medidas');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Emp', 'Local', 'Ciclo', 'OP', 'Local Obs.', 'Finalização'], ['2', 'x', '211', '7201', 'INT-LASER', ''], ['2', 'x', '211', '7202', 'LINDALVA', '']]), 'BASE');
+    const dt = new DataTransfer(); dt.items.add(new File([XLSX.write(wb, { type: 'array', bookType: 'xlsx' })], 'sinc.xlsx')); $('inputExcel').files = dt.files;
+    processarExcel(); await new Promise(r => setTimeout(r, 800));
+    const m = obterLocalProducaoPorOP(), out = [m.get('7201'), m.get('7202')];
+    bancoDadosOPs = JSON.parse(vel[0]); localStorage.setItem('bancoOPs', vel[0]);
+    [['localProducaoSinc', vel[1]], ['filaCorteOPs', vel[2]]].forEach(([k, v]) => v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v));
+    fecharModais();
+    return out;
+  }), ['INT-LASER', 'LINDALVA']);
   igual('SEQUÊNCIA ATRASO: a aba (no lugar de PRIORIDADES) desenha a fila com o resumo por dia', await p.evaluate(() => {
     const vel = bancoDadosOPs; bancoDadosOPs = [{ id: '9001', ciclo: '211', etapa: 6, qtd: 120, desc: 'CAMISA', diasAtraso: 12 }, { id: '9002', ciclo: '211', etapa: 7, qtd: 50, desc: 'X' }];
     const velA = localStorage.getItem('atrasoPorOP'); localStorage.removeItem('atrasoPorOP');
