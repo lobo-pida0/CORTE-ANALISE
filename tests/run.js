@@ -1009,6 +1009,23 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
       const quadro = document.querySelector('#planoEnfConferencia .plano-total-dia'), txt = quadro ? quadro.textContent.replace(/\s+/g, ' ') : '';
       return [r.estado, r.itens.map(x => [x.op, x.status, x.saiu]).sort(), r.pct, r.extras.map(x => [x.chave, x.saiu]), r.pecasSaiuPlano + r.pecasExtras, /120 do plano \+ 12 fora do plano/.test(txt) && /132 peças/.test(txt)];
     }), ['conferido', [['901', 'completa', 100], ['902', 'parcial', 20], ['903', 'nao', 0]], 63, [['211-999', 12]], 132, true]);
+    igual('conferência do plano: campo OBSERVAÇÃO/JUSTIFICATIVA por OP, salvo no plano do dia e mantido ao redesenhar', await p.evaluate(async () => {
+      const d = hojeISOLocalPlanoCostura(), velS = [sessaoAdminAtual, papelUsuarioAtual, supabaseClient];
+      sessaoAdminAtual = sessaoAdminAtual || { user: { email: 'x@x' } }; papelUsuarioAtual = 'sequencia'; supabaseClient = null;
+      abrirAba(null, 'aba-plano-costura'); abrirSubabaPlano('enfesto'); renderizarPlanoCostura();
+      const cab = [...document.querySelectorAll('#planoEnfConferencia thead th')].map(th => th.textContent.trim()).pop();
+      const inp = [...document.querySelectorAll('#planoEnfConferencia .plano-obs')].find(i => /justificativa/.test(i.placeholder));
+      if (!inp) { [sessaoAdminAtual, papelUsuarioAtual, supabaseClient] = velS; return 'sem campo'; }
+      inp.value = 'Faltou tecido'; inp.dispatchEvent(new Event('change')); await new Promise(ok => setTimeout(ok, 30));
+      const obs = obterPlanosCostura('enfesto')[d].obs || {}, chave = Object.keys(obs)[0];
+      renderizarPlanoCostura();
+      const depois = [...document.querySelectorAll('#planoEnfConferencia .plano-obs')].some(i => i.value === 'Faltou tecido');
+      papelUsuarioAtual = 'tv'; renderizarPlanoCostura();
+      const soLeitura = !document.querySelector('#planoEnfConferencia .plano-obs') && /Faltou tecido/.test(document.getElementById('planoEnfConferencia').textContent);
+      const pl = obterPlanosCostura('enfesto'); delete pl[d].obs; salvarPlanosCostura(pl, 'enfesto');
+      [sessaoAdminAtual, papelUsuarioAtual, supabaseClient] = velS; renderizarPlanoCostura();
+      return [cab, obs[chave], /^211-90[123]$/.test(chave), depois, soLeitura];
+    }), ['OBSERVAÇÃO / JUSTIFICATIVA', 'Faltou tecido', true, true, true]);
     igual('sub-aba ENFESTO mostra o plano e a conferência; id na nuvem enf-AAAA-MM-DD sem misturar', await p.evaluate(async () => {
       abrirAba(null, 'aba-plano-costura'); abrirSubabaPlano('enfesto');
       const v = [getComputedStyle($('subaba-plano-enfesto')).display !== 'none', getComputedStyle($('subaba-plano-acabamento')).display === 'none', /901/.test($('planoEnfLista').innerText), /63% cumprido/.test($('planoEnfConferencia').innerText)];

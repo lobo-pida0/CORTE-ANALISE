@@ -262,7 +262,9 @@ function renderizarConferenciaPlanoCostura(tipo) {
     if (!dias.length) { el.innerHTML = '<div style="padding:16px; color:var(--texto-secundario); font-size:12px;">Ainda não há planos salvos. Marque as OPs acima e clique em SALVAR PLANO.</div>'; return; }
     const atuais = mapaFinAtualPlanoCostura(tipo);
     const sel = { completa: ['SAIU POR COMPLETO', 'var(--cor-despacho)'], parcial: ['SAIU PARCIAL', 'var(--cor-sugestao)'], nao: ['NÃO SAIU', 'var(--cor-alerta)'] };
+    const podeObs = !!(sessaoAdminAtual && ['admin', 'usuario', 'sequencia'].includes(papelUsuarioAtual));
     el.innerHTML = dias.map((d, i) => {
+        const obsDia = (obterPlanosCostura(tipo)[d] || {}).obs || {};
         const r = compararPlanoCostura(d, tipo);
         const btnExcluir = podeEditar ? `<button type="button" class="btn" style="padding:2px 8px; font-size:11px; margin:0 0 0 auto; background:var(--bg-card); color:var(--cor-alerta); border:1px solid var(--borda-cor);" onclick="event.preventDefault(); event.stopPropagation(); excluirPlanoCostura('${d}', '${tipo}')" title="Excluir este plano (some da nuvem também)"><i class="fas fa-trash"></i> EXCLUIR</button>` : '';
         const cab = `<strong>${formatarChaveDataBR(d)}</strong> <span style="color:var(--texto-secundario); font-size:11px;">(${r.plano.ops.length} OPs, ${fmt(r.plano.ops.reduce((t, o) => t + o.qtd, 0))} peças${r.plano.cap ? ' · ' + htmlCapacidadePlanoCostura(r.plano) : ''})</span>`;
@@ -273,9 +275,12 @@ function renderizarConferenciaPlanoCostura(tipo) {
         const cor = r.pct >= 80 ? 'var(--cor-despacho)' : (r.pct >= 50 ? 'var(--cor-sugestao)' : 'var(--cor-alerta)');
         const linhas = r.itens.sort((a, b) => ({ nao: 0, parcial: 1, completa: 2 })[a.status] - ({ nao: 0, parcial: 1, completa: 2 })[b.status]).map(x => `<tr>
             <td style="white-space:nowrap;"><strong>${esc(x.op)}</strong> <span style="font-size:11px; color:var(--texto-secundario);">ciclo ${esc(x.ciclo || '—')}</span></td>
-            <td style="font-size:11px; color:var(--texto-secundario);">${esc(x.grupo)} · ${esc(String(x.desc).slice(0, 40))}</td>
+            <td class="plano-conf-produto" title="${esc(x.grupo)} · ${esc(x.desc)}">${esc(x.grupo)} · ${esc(x.desc)}</td>
             <td style="white-space:nowrap; font-size:11px;">${htmlFinalizacaoPlanoCostura(x, atuais)}</td><td style="text-align:right;">${fmt(x.qtd)}</td><td style="text-align:right;">${fmt(x.saiu)}</td>
-            <td><span style="color:${sel[x.status][1]}; font-weight:700; font-size:11px;">${sel[x.status][0]}</span>${x.status === 'parcial' ? ` <span style="font-size:11px; color:var(--texto-secundario);">faltam ${fmt(x.qtd - x.saiu)}</span>` : ''}</td></tr>`).join('');
+            <td><span style="color:${sel[x.status][1]}; font-weight:700; font-size:11px;">${sel[x.status][0]}</span>${x.status === 'parcial' ? ` <span style="font-size:11px; color:var(--texto-secundario);">faltam ${fmt(x.qtd - x.saiu)}</span>` : ''}</td>
+            <td class="plano-conf-obs">${(() => { const k = chaveOPPlanoCostura(x), v = obsDia[k] || ''; return podeObs
+                ? `<input type="text" class="plano-obs" maxlength="300" value="${esc(v).replace(/"/g, '&quot;')}" placeholder="${x.status === 'completa' ? 'observação…' : 'justificativa…'}" title="${esc(v).replace(/"/g, '&quot;')}" onclick="event.stopPropagation()" onchange="salvarObsPlanoCostura('${tipo}', '${d}', '${esc(k)}', this.value)">`
+                : (v ? `<span style="font-size:11px;">${esc(v)}</span>` : '<span style="color:var(--texto-secundario);">—</span>'); })()}</td></tr>`).join('');
         const listaExtras = r.extras.length ? `<div style="font-size:11px; font-weight:700; color:var(--texto-secundario); margin:10px 0 4px;">SAÍRAM SEM ESTAR NO PLANO (${r.extras.length} OPs · ${fmt(r.pecasExtras)} peças)</div>
             <div style="font-size:12px; line-height:1.8;">${r.extras.slice(0, 40).map(x => `<span class="pill" style="background:var(--bg-card); border:1px solid var(--borda-cor); color:var(--texto-cor);">${esc(x.chave)} · ${fmt(x.saiu)}</span>`).join(' ')}${r.extras.length > 40 ? ' …' : ''}</div>` : '';
         // Total feito no dia = tudo que saiu das OPs do plano + o que saiu fora do plano
@@ -292,9 +297,22 @@ function renderizarConferenciaPlanoCostura(tipo) {
                 <span>${fmt(r.pecasCumpridas)} de ${fmt(r.pecasProgramadas)} peças</span>
                 ${btnExcluir}
                 <span style="color:var(--cor-despacho);">${r.qtdCompletas} completas</span><span style="color:var(--cor-sugestao);">${r.qtdParciais} parciais</span><span style="color:var(--cor-alerta);">${r.qtdNao} não saíram</span></summary>
-            <table class="tabela-dados" style="width:100%; margin-top:8px;"><thead><tr><th>OP</th><th>GRUPO / PRODUTO</th><th>FINALIZAÇÃO (SALVA)</th><th style="text-align:right;">PROGRAMADO</th><th style="text-align:right;">SAIU</th><th>SITUAÇÃO</th></tr></thead><tbody>${linhas}</tbody></table>${extras}
+            <table class="tabela-dados plano-conf-tabela" style="width:100%; margin-top:8px;"><colgroup><col style="width:120px;"><col style="width:30%;"><col style="width:110px;"><col style="width:100px;"><col style="width:70px;"><col style="width:170px;"><col></colgroup>
+                <thead><tr><th>OP</th><th>GRUPO / PRODUTO</th><th>FINALIZAÇÃO (SALVA)</th><th style="text-align:right;">PROGRAMADO</th><th style="text-align:right;">SAIU</th><th>SITUAÇÃO</th><th>OBSERVAÇÃO / JUSTIFICATIVA</th></tr></thead><tbody>${linhas}</tbody></table>${extras}
         </details>`;
     }).join('');
+}
+
+// Observação / justificativa de cada OP na conferência do plano (ex.: por que não saiu). Fica no próprio plano do dia
+// (planos[dia].obs = { "ciclo-OP": texto }) e vai para a nuvem junto com ele, então todo mundo vê.
+async function salvarObsPlanoCostura(tipo, dia, chave, texto) {
+    if (!exigirLogadoNaSequencia('escrever a observação do plano')) return;
+    const planos = obterPlanosCostura(tipo); if (!planos[dia]) return;
+    const obs = { ...(planos[dia].obs || {}) }, t = String(texto || '').trim().slice(0, 300);
+    if (t) obs[chave] = t; else delete obs[chave];
+    planos[dia] = { ...planos[dia], obs, salvoEm: new Date().toISOString() };   // salvoEm novo: a nuvem fica com esta versão
+    salvarPlanosCostura(planos, tipo);
+    if (await publicarPlanoCosturaNuvem(dia, tipo)) showToast('<i class="fas fa-check"></i> Observação salva.', false, 1800);
 }
 
 // Sub-abas COSTURA | ACABAMENTO | ENFESTO da aba PLANO DA COSTURA
