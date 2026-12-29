@@ -283,7 +283,7 @@
     </div>
 
     <div class="tabs-container">
-        <button id="abrirAba-aba-prioridades" class="tab-btn">PRIORIDADES</button>
+        <button id="abrirAba-aba-prioridades" class="tab-btn">SEQUÊNCIA ATRASO</button>
         <button id="abrirAba-aba-kpi" class="tab-btn">KPI</button>
         <button id="abrirAba-aba-seq-costura" class="tab-btn">SEQUÊNCIA</button>
         <button id="abrirAba-aba-urgencias" class="tab-btn">META CORTE</button>
@@ -513,6 +513,12 @@
 
     <div id="aba-prioridades" class="aba-conteudo">
         <div class="secao">
+            <div class="secao-header" style="background:var(--cor-alerta);"><span><i class="fas fa-hourglass-half"></i> SEQUÊNCIA DE CORTE – POR DIAS DE ATRASO</span><span id="contSeqAtraso"></span></div>
+            <div style="padding:8px 20px 0; font-size:11px; color:var(--texto-secundario);">OPs que ainda não foram cortadas (Programação → Enfesto; as que estão no CORTE ficam fora), o maior <strong>dias de atraso</strong> primeiro (depois a Data Finalização mais próxima e a OP maior), distribuídas nos dias de corte pela capacidade em peças. Dias de atraso e pedidos vêm da Análise de Pedidos. OPs do laser não ocupam a capacidade.</div>
+            <div class="secao-corpo" id="seqAtrasoConteudo"></div>
+        </div>
+        <!-- Lista antiga de OPs prioritárias: escondida (a aba virou SEQUÊNCIA ATRASO), mantida para não quebrar o Radar e os filtros -->
+        <div class="secao" style="display:none;">
             <div class="secao-header" style="background:#B8862A;"><span><i class="fas fa-star"></i> OPs PRIORITÁRIAS</span><span id="contPrioridadesTab">0 OPs</span></div>
             <div style="display:flex; align-items:center; gap:var(--espaco-sm); padding:14px 20px; background:var(--bg-painel); border-bottom:1px solid var(--borda-cor); flex-wrap:wrap;">
                 <span style="font-size:11px; color:var(--texto-secundario); flex-basis:100%;">Só as OPs marcadas como prioritárias (mesma lista do Radar), num formato de tabela.</span>
@@ -1048,6 +1054,7 @@
         <!-- Corte, pedidos e prioridades -->
         <script defer src="js/corte/prioridades-manual.js"></script>
         <script defer src="js/corte/busca-pedido.js"></script>
+        <script defer src="js/corte/sequencia-atraso.js"></script>
         <script defer src="js/corte/fila-corte.js"></script>
         <script defer src="js/corte/meta-corte.js"></script>
         <script defer src="js/costura/elaboracao-costura.js"></script>

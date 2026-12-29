@@ -1,0 +1,175 @@
+// ⏱️ SEQUÊNCIA ATRASO (aba que tomou o lugar de PRIORIDADES) — igual à aba "Sequência Atraso" da planilha de programação:
+// as OPs que ainda NÃO foram cortadas (etapas PROGRAMAÇÃO → ENFESTO; as que já estão no CORTE ficam fora) em ordem de
+// DIAS ATRASO (o maior primeiro; depois a Data Finalização mais próxima e a OP maior) e distribuídas em dias de corte
+// pela capacidade em peças por dia. Dias de atraso e pedidos de cada OP = os da Análise de Pedidos (diasAtrasoDaOP).
+// As OPs do LASER não ocupam a capacidade (como na planilha). OP com dia fixo entra no dia dela e ocupa a capacidade.
+// A configuração fica neste navegador.
+const CHAVE_CFG_SEQ_ATRASO = 'seqAtrasoCfg';
+function hojeISOSeqAtraso() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+function obterCfgSeqAtraso() {
+    const p = { inicio: '', capacidade: 3200, tolerancia: 100, laserNaCapacidade: false, soComPedido: true, diasEtapa: [11, 9, 7, 5, 2, 1, 0], fixos: '' };   // prazos padrão = os da aba Sequência Atraso da planilha (dias de corte até poder cortar)
+    const s = lerJSONLocal(CHAVE_CFG_SEQ_ATRASO, {});
+    const c = { ...p, ...s, diasEtapa: p.diasEtapa.map((v, i) => { const x = (s.diasEtapa || [])[i]; return x === undefined || x === null || x === '' ? v : (Number(x) || 0); }) };
+    if (!c.inicio || c.inicio < hojeISOSeqAtraso()) c.inicio = hojeISOSeqAtraso();   // nunca começa no passado
+    return c;
+}
+function salvarCfgSeqAtraso(c) { localStorage.setItem(CHAVE_CFG_SEQ_ATRASO, JSON.stringify(c)); }
+
+const dataDeISOSeqAtraso = iso => { const [a, m, d] = String(iso).split('-').map(Number); return new Date(a, m - 1, d); };
+const isoDeDataSeqAtraso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+// Feriados nacionais de data fixa (além dos cadastrados no calendário da produção)
+const FERIADOS_FIXOS_SEQ_ATRASO = ['01-01', '04-21', '05-01', '09-07', '10-12', '11-02', '11-15', '11-20', '12-25'];
+function ehDiaDeCorteSeqAtraso(d, feriados, extras) {
+    const iso = isoDeDataSeqAtraso(d);
+    if (extras.has(iso)) return true;
+    return d.getDay() !== 0 && d.getDay() !== 6 && !feriados.has(iso) && !FERIADOS_FIXOS_SEQ_ATRASO.includes(iso.slice(5));
+}
+// "211-6388 05/01" (ou 05/01/2027, ou 2027-01-05) por linha → Map chave → ISO
+function lerFixosSeqAtraso(texto, inicioISO) {
+    const m = new Map(), anoIni = Number(String(inicioISO).slice(0, 4));
+    String(texto || '').split('\n').forEach(l => {
+        const p = l.trim().split(/[\s;,]+/); if (p.length < 2) return;
+        const chave = p[0].trim(), dt = p[1].trim(); let iso = '';
+        let x = dt.match(/^(\d{4})-(\d{2})-(\d{2})$/); if (x) iso = dt;
+        x = dt.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?$/);
+        if (x) {
+            let ano = x[3] ? Number(x[3].length === 2 ? '20' + x[3] : x[3]) : anoIni;
+            iso = `${ano}-${x[2].padStart(2, '0')}-${x[1].padStart(2, '0')}`;
+            if (!x[3] && iso < inicioISO) iso = `${ano + 1}-${x[2].padStart(2, '0')}-${x[1].padStart(2, '0')}`;   // 05/01 digitado em dezembro = janeiro do ano que vem
+        }
+        if (chave && iso) m.set(chave.toUpperCase(), iso);
+    });
+    return m;
+}
+
+// Monta a fila e os dias. ops: lista no formato de bancoDadosOPs. Funções de apoio entram por parâmetro (testável).
+function montarSequenciaAtraso(ops, cfg, apoio) {
+    const feriados = new Set(apoio.feriados || []), extras = new Set(apoio.extras || []);
+    const atrasoDe = o => { const v = apoio.diasAtraso(o); return v === null || v === undefined || v === '' || !isFinite(v) ? null : Number(v); };
+    const fixos = lerFixosSeqAtraso(cfg.fixos, cfg.inicio);
+    const aguardaMP = o => /AGUARD/.test(String(o.localExcel || '').toUpperCase()) && /PRIMA/.test(String(o.localExcel || '').toUpperCase());   // esperando matéria-prima: ainda não dá pra programar
+    const lista = ops.filter(o => o.etapa >= 0 && o.etapa <= 6 && (Number(o.qtd) || 0) > 0 && !aguardaMP(o))   // etapa 7 = CORTE (já enfestada)
+        .map(o => { const chave = montarChaveOP(o.ciclo, o.id); return { op: o, chave, atraso: atrasoDe(o), fim: o.dataFinalizacao ? new Date(o.dataFinalizacao).getTime() : Infinity, fixo: fixos.get(chave.toUpperCase()) || fixos.get(String(o.id).toUpperCase()) || '' }; })
+        .filter(x => !cfg.soComPedido || x.atraso !== null || x.fixo);
+    lista.sort((a, b) => ((b.atraso ?? -1e9) - (a.atraso ?? -1e9)) || (a.fim - b.fim) || ((Number(b.op.id) || 0) - (Number(a.op.id) || 0)));
+    // dias de corte a partir do início
+    const dias = [], idxDia = new Map();
+    const dia = i => {
+        while (dias.length <= i) {
+            const d = dias.length ? new Date(dias[dias.length - 1].data) : dataDeISOSeqAtraso(cfg.inicio);
+            if (dias.length) d.setDate(d.getDate() + 1);
+            while (!ehDiaDeCorteSeqAtraso(d, feriados, extras)) d.setDate(d.getDate() + 1);
+            const iso = isoDeDataSeqAtraso(d);
+            dias.push({ data: d, iso, pecas: 0, pecasCap: 0, pecasAtrasadas: 0, laser: 0, ops: [] }); idxDia.set(iso, dias.length - 1);
+        }
+        return dias[i];
+    };
+    const indiceDoISO = iso => { let i = 0; while (dia(i).iso < iso && i < 400) i++; return i; };
+    const cap = (Number(cfg.capacidade) || 0) + (Number(cfg.tolerancia) || 0);
+    const contaCap = x => !x.op.laser || cfg.laserNaCapacidade;
+    const coloca = (x, i) => {
+        const d = dia(i), q = Number(x.op.qtd) || 0;
+        d.ops.push(x); d.pecas += q; if (contaCap(x)) d.pecasCap += q; else d.laser += q; if (x.atraso > 0) d.pecasAtrasadas += q;
+        x.dia = d;
+    };
+    // 1º as OPs com dia fixo (ocupam a capacidade do dia), depois a fila
+    lista.filter(x => x.fixo).forEach(x => coloca(x, indiceDoISO(x.fixo < cfg.inicio ? cfg.inicio : x.fixo)));
+    let ponteiro = 0;
+    for (const x of lista) {
+        if (x.fixo) continue;
+        const minDia = Math.max(ponteiro, Number(cfg.diasEtapa[x.op.etapa]) || 0);   // só corta depois de cumprir as etapas que faltam
+        const q = Number(x.op.qtd) || 0;
+        let i = minDia;
+        if (contaCap(x)) while (i < 400 && dia(i).pecasCap > 0 && dia(i).pecasCap + q > cap) i++;   // OP maior que o dia vai sozinha num dia vazio
+        coloca(x, i);
+        if (minDia === ponteiro) ponteiro = i;   // a fila não volta para trás (OP presa por etapa não segura as outras)
+    }
+    dias.forEach(d => d.ops.sort((a, b) => ((b.atraso ?? -1e9) - (a.atraso ?? -1e9)) || (a.fim - b.fim) || ((Number(b.op.id) || 0) - (Number(a.op.id) || 0))));
+    const usados = dias.filter(d => d.ops.length);
+    return { dias: usados, total: lista.length, pecas: lista.reduce((s, x) => s + (Number(x.op.qtd) || 0), 0), atrasadas: lista.filter(x => x.atraso > 0).length };
+}
+
+const DIA_SEMANA_SEQ_ATRASO = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+function renderizarSequenciaAtraso() {
+    const el = $('seqAtrasoConteudo'); if (!el) return;
+    const cfg = obterCfgSeqAtraso();
+    const temAtraso = typeof obterAtrasoPorOP === 'function' && Object.keys(obterAtrasoPorOP() || {}).length > 0;
+    const R = montarSequenciaAtraso(bancoDadosOPs || [], cfg, {
+        diasAtraso: o => typeof diasAtrasoDaOP === 'function' ? diasAtrasoDaOP(o.id, o.ciclo) : (o.diasAtraso ?? null),
+        feriados: typeof obterFeriados === 'function' ? obterFeriados() : [], extras: typeof obterDiasExtras === 'function' ? obterDiasExtras() : []
+    });
+    const localProd = typeof obterLocalProducaoPorOP === 'function' ? obterLocalProducaoPorOP() : new Map();
+    const pedidosDe = x => typeof obterPedidosDaOPAtraso === 'function' ? obterPedidosDaOPAtraso(x.chave) : null;
+    const fmtN = v => Number(v || 0).toLocaleString('pt-BR');
+    const fmtD = d => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+    const capDia = Number(cfg.capacidade) || 0;
+    const atrasoHtml = v => v === null ? '<span style="color:var(--texto-secundario);">—</span>' : (v > 0 ? `<strong style="color:var(--cor-alerta);">${v}</strong>` : `<span style="color:var(--texto-secundario);">${v}</span>`);
+    const resumo = R.dias.map(d => {
+        const pct = capDia ? Math.min(100, Math.round(d.pecasCap / capDia * 100)) : 0;
+        return `<tr><td>${DIA_SEMANA_SEQ_ATRASO[d.data.getDay()]} ${fmtD(d.data)}</td><td class="num">${d.ops.length}</td><td class="num">${fmtN(d.pecasCap)}</td>
+            <td><div class="seq-atraso-barra" title="${fmtN(d.pecasCap)} de ${fmtN(capDia)} peças"><div style="width:${pct}%;${d.pecasCap > capDia + (Number(cfg.tolerancia) || 0) ? ' background:var(--cor-alerta);' : ''}"></div></div></td>
+            <td class="num">${fmtN(d.pecasAtrasadas)}</td><td class="num">${d.laser ? fmtN(d.laser) : ''}</td></tr>`;
+    }).join('');
+    let seq = 0;
+    const linhas = R.dias.map(d => {
+        let acum = 0;
+        const cab = `<tr class="seq-atraso-dia"><td colspan="12"><i class="fas fa-calendar-day"></i> ${DIA_SEMANA_SEQ_ATRASO[d.data.getDay()].toUpperCase()} ${fmtD(d.data)} — ${d.ops.length} OPs · ${fmtN(d.pecasCap)} peças na capacidade${d.laser ? ` · ${fmtN(d.laser)} no laser` : ''}</td></tr>`;
+        return cab + d.ops.map((x, i) => {
+            const o = x.op, q = Number(o.qtd) || 0; seq++; if (!o.laser || cfg.laserNaCapacidade) acum += q;
+            const peds = pedidosDe(x), lp = localProd.get(o.id) || '';
+            const pedTxt = peds === null ? '' : peds.map(p => p.pedido).join(', ');
+            return `<tr class="${x.atraso > 0 ? 'seq-atraso-atrasada' : ''}">
+                <td class="num">${seq}</td><td class="num">${i + 1}</td><td><strong>${escHtml(x.chave)}</strong>${x.fixo ? ' <span class="pill" style="background:var(--cor-roxo); color:white;" title="Dia fixo">fixo</span>' : ''}</td>
+                <td style="font-size:11px;">${escHtml(o.desc || '')}</td><td style="font-size:11px;">${escHtml(o.localExcel || nomesEtapas[o.etapa] || '')}</td>
+                <td style="font-size:11px;">${escHtml(lp)}${o.laser ? ' <span class="pill" style="background:var(--cor-historico); color:white;">laser</span>' : ''}</td>
+                <td class="num">${fmtN(q)}</td><td class="num">${o.laser && !cfg.laserNaCapacidade ? '' : fmtN(acum)}</td>
+                <td>${o.dataFinalizacao ? formatarDataBR(o.dataFinalizacao) : ''}</td><td class="num">${atrasoHtml(x.atraso)}</td>
+                <td style="font-size:11px; max-width:260px;" title="${escHtml(pedTxt)}">${escHtml(pedTxt.length > 70 ? pedTxt.slice(0, 69) + '…' : pedTxt)}</td>
+                <td class="num">${o.minEnfesto ? fmtN(Math.round(o.minEnfesto)) : ''}</td></tr>`;
+        }).join('');
+    }).join('');
+    el.innerHTML = `
+        <div class="seq-atraso-cfg">
+            <label>Início do corte <input type="date" id="seqAtrasoInicio" value="${cfg.inicio}"></label>
+            <label>Capacidade por dia (peças) <input type="number" id="seqAtrasoCap" min="0" step="100" value="${cfg.capacidade}"></label>
+            <label>Pode passar até (peças) <input type="number" id="seqAtrasoTol" min="0" step="10" value="${cfg.tolerancia}"></label>
+            <label class="seq-atraso-check"><input type="checkbox" id="seqAtrasoLaser"${cfg.laserNaCapacidade ? ' checked' : ''}> Laser conta na capacidade</label>
+            <label class="seq-atraso-check"><input type="checkbox" id="seqAtrasoSoPed"${cfg.soComPedido ? ' checked' : ''}> Só OPs que atendem pedido</label>
+            <details class="seq-atraso-mais"><summary>Prazo das etapas e dias fixos</summary>
+                <div class="seq-atraso-etapas"><span>Dias de corte que a OP precisa esperar, pela etapa em que está (0 = pode cortar já):</span>
+                ${nomesEtapas.slice(0, 7).map((n, i) => `<label>${escHtml(n)} <input type="number" class="seqAtrasoDiasEtapa" data-etapa="${i}" min="0" value="${cfg.diasEtapa[i]}"></label>`).join('')}</div>
+                <label class="seq-atraso-fixos">OPs com dia fixo <small>(uma por linha: chave e dia — ex.: 211-6388 05/01)</small><textarea id="seqAtrasoFixos" rows="3">${escHtml(cfg.fixos)}</textarea></label>
+            </details>
+            <button class="btn btn-acao" id="seqAtrasoAplicar"><i class="fas fa-rotate"></i> RECALCULAR</button>
+        </div>
+        ${temAtraso ? '' : '<div class="seq-atraso-aviso"><i class="fas fa-triangle-exclamation"></i> Ainda não tem os dias de atraso da Análise de Pedidos neste computador — a ordem usa a coluna "Dias atraso" da Sincronização. Abra a ANÁLISE PEDIDOS (ou aguarde a nuvem) para usar o cálculo do sistema.</div>'}
+        <div class="seq-atraso-topo">
+            <div class="seq-atraso-cartao"><span>OPs NA FILA</span><strong>${fmtN(R.total)}</strong><small>${fmtN(R.pecas)} peças</small></div>
+            <div class="seq-atraso-cartao"><span>ATRASADAS</span><strong style="color:var(--cor-alerta);">${fmtN(R.atrasadas)}</strong><small>dias de atraso &gt; 0</small></div>
+            <div class="seq-atraso-cartao"><span>DIAS DE CORTE</span><strong>${fmtN(R.dias.length)}</strong><small>${R.dias.length ? `até ${fmtD(R.dias[R.dias.length - 1].data)}` : ''}</small></div>
+            <div class="seq-atraso-resumo"><table class="tabela-dados"><thead><tr><th>Dia</th><th class="num">OPs</th><th class="num">Peças</th><th>Capacidade</th><th class="num">Atrasadas</th><th class="num">Laser</th></tr></thead><tbody>${resumo || '<tr><td colspan="6" class="tabela-vazia">Nenhuma OP</td></tr>'}</tbody></table></div>
+        </div>
+        <div style="overflow-x:auto;"><table class="tabela-dados seq-atraso-tabela"><thead><tr>
+            <th class="num">Seq.</th><th class="num">No dia</th><th>OP</th><th>Descrição</th><th>Local atual</th><th>Local de produção</th><th class="num">Peças</th><th class="num">Acum. no dia</th>
+            <th>Data finalização</th><th class="num">Dias atraso</th><th>Pedidos que atende</th><th class="num">Min. enfesto</th></tr></thead>
+            <tbody>${linhas || '<tr><td colspan="12" class="tabela-vazia">Nenhuma OP antes do corte. Importe a Sincronização.</td></tr>'}</tbody></table></div>`;
+    if ($('contSeqAtraso')) $('contSeqAtraso').textContent = `${fmtN(R.total)} OPs · ${fmtN(R.dias.length)} dias`;
+    // pedidos de cada OP: quem não vê a Análise busca na nuvem uma vez
+    if (R.total && typeof obterPedidosPorOPGuardado === 'function' && !obterPedidosPorOPGuardado() && typeof carregarPedidosPorOPDaNuvem === 'function' && !renderizarSequenciaAtraso._buscou) {
+        renderizarSequenciaAtraso._buscou = true;
+        carregarPedidosPorOPDaNuvem().then(p => { if (p) renderizarSequenciaAtraso(); });
+    }
+}
+function lerFormSeqAtraso() {
+    return {
+        inicio: $('seqAtrasoInicio').value || hojeISOSeqAtraso(), capacidade: Number($('seqAtrasoCap').value) || 0, tolerancia: Number($('seqAtrasoTol').value) || 0,
+        laserNaCapacidade: $('seqAtrasoLaser').checked, soComPedido: $('seqAtrasoSoPed').checked,
+        diasEtapa: [...document.querySelectorAll('.seqAtrasoDiasEtapa')].sort((a, b) => a.dataset.etapa - b.dataset.etapa).map(i => Math.max(0, Number(i.value) || 0)),
+        fixos: $('seqAtrasoFixos').value
+    };
+}
+function ligarEventosSeqAtraso() {
+    const raiz = $('seqAtrasoConteudo'); if (!raiz || raiz._ligado) return; raiz._ligado = true;
+    raiz.addEventListener('click', e => { if (e.target.closest('#seqAtrasoAplicar')) { salvarCfgSeqAtraso(lerFormSeqAtraso()); renderizarSequenciaAtraso(); } });
+    raiz.addEventListener('change', e => { if (['seqAtrasoInicio', 'seqAtrasoCap', 'seqAtrasoTol', 'seqAtrasoLaser', 'seqAtrasoSoPed'].includes(e.target.id)) { salvarCfgSeqAtraso(lerFormSeqAtraso()); renderizarSequenciaAtraso(); } });
+}

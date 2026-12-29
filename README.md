@@ -111,6 +111,15 @@ Vale o plano do tipo do grupo (costura, acabamento ou enfesto). A Sequência bai
 Sequência e Preparação mostram de quando é o POR_OP ("POR_OP: dd/mm hh:mm"), em laranja se não for de hoje.
 A data é gravada na importação e publicada em `metadados_sistema` (id `porop`) para o papel sequência.
 
+### Aba SEQUÊNCIA ATRASO (no lugar de PRIORIDADES) — `js/corte/sequencia-atraso.js`
+Igual à aba "Sequência Atraso" da planilha de programação: OPs ainda não cortadas (Programação → Enfesto, da Sincronização;
+CORTE e "aguardando matéria-prima" ficam fora), o maior **dias de atraso** primeiro (da Análise de Pedidos; depois Data
+Finalização e OP maior), distribuídas em dias de corte pela capacidade em peças (padrão 3.200 + 100 de folga). OPs do laser
+não ocupam a capacidade. Cada etapa tem um prazo em dias de corte antes de poder cortar (padrão = o da planilha:
+Programação 11, Análise de medidas 9, CAD 7, Prog. corte 5, Almox 2, Dublagem 1, Enfesto 0). OPs com dia fixo entram no dia
+delas. Pula fim de semana, feriados nacionais fixos e os do calendário da produção. Configuração fica no navegador.
+A lista antiga de OPs prioritárias continua no código (escondida), para o Radar e os filtros.
+
 ### js/analise-pedidos
 Transposição da **PLANILHA_ANALISE_PEDIDOS.xlsx** (aba ANÁLISE PEDIDOS): itens de pedido com falta de
 estoque × OPs que atendem, com alocação sem contar a mesma peça duas vezes.
