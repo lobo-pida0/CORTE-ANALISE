@@ -1474,3 +1474,8 @@ body.modo-analise #toggleSidebarPrioridades-2, body.modo-analise #btnMenuMaisOpc
 .seq-atraso-atrasada td:nth-child(10) { background:rgba(200,60,60,.08); }
 /* SEQUÊNCIA ATRASO: a aba ocupa a página inteira (sem a altura máxima de 500px das seções) */
 #seqAtrasoConteudo.secao-corpo { max-height: none; overflow-y: visible; }
+
+.seq-atraso-locais-lista { display:flex; flex-wrap:wrap; gap:6px 14px; margin:8px 0; align-items:center; }
+.seq-atraso-locais-lista > span { flex-basis:100%; color:var(--texto-secundario); }
+.seq-atraso-locais-lista label { display:inline-flex; align-items:center; gap:5px; font-size:12px; padding:3px 8px; border:1px solid var(--borda-cor); border-radius:6px; background:white; cursor:pointer; }
+.seq-atraso-locais-lista label small { color:var(--texto-secundario); } .seq-atraso-locais-lista label.fora { opacity:.55; text-decoration:line-through; }
