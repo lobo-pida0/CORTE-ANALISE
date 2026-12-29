@@ -1479,3 +1479,7 @@ body.modo-analise #toggleSidebarPrioridades-2, body.modo-analise #btnMenuMaisOpc
 .seq-atraso-locais-lista > span { flex-basis:100%; color:var(--texto-secundario); }
 .seq-atraso-locais-lista label { display:inline-flex; align-items:center; gap:5px; font-size:12px; padding:3px 8px; border:1px solid var(--borda-cor); border-radius:6px; background:white; cursor:pointer; }
 .seq-atraso-locais-lista label small { color:var(--texto-secundario); } .seq-atraso-locais-lista label.fora { opacity:.55; text-decoration:line-through; }
+/* Análise de Pedidos: filtro de vários clientes */
+.ap-filtro-clientes .ap-filtro-meses-lista { min-width: 380px; max-height: 360px; }
+.ap-filtro-clientes .ap-filtro-meses-lista input[type=search] { width: calc(100% - 12px); margin: 2px 6px 6px; padding: 5px 8px; border: 1px solid var(--borda-cor); border-radius: 5px; }
+.ap-filtro-clientes .ap-filtro-meses-lista label small { color: var(--texto-secundario); }

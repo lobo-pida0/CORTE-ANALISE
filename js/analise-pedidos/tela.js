@@ -150,13 +150,15 @@ const nomeMesAP = m => { const [a, n] = String(m).split('-'); return (NOMES_MES_
 const VISOES_COM_FILTRO_AP = ['painel', 'alocacao', 'faltas', 'ops', 'fechados', 'quase', 'ordem', 'gargalo', 'abastecer', 'atrasados', 'comparacao', 'estados'];
 function invalidarEscopoAP() { estadoAP.escopoCache = null; estadoAP.resultadoEsc = null; estadoAP.atrasados = null; }
 function escopoAP() {
-    const f = estadoAP.filtroGlobal || {}; if (!f.cliente && !mesesFiltroAP().length && !f.semBloqueados && !f.estado) return null;
+    const f = estadoAP.filtroGlobal || {}; if (!clientesFiltroAP().length && !mesesFiltroAP().length && !f.semBloqueados && !f.estado) return null;
     if (!estadoAP.escopoCache) estadoAP.escopoCache = MotorAnalisePedidos.escopoPedidos(estadoAP.pedidosEfetivos || estadoAP.pedidos || [], f);
     return estadoAP.escopoCache;
 }
 const filtraEscopoAP = lista => { const e = escopoAP(); return e ? lista.filter(x => e.has(String(x.pedido).toUpperCase())) : lista; };
 const mesesFiltroAP = () => ((estadoAP.filtroGlobal || {}).meses || []);
-const tituloEscopoAP = () => { const f = estadoAP.filtroGlobal || {}, ms = mesesFiltroAP(); return (f.cliente ? ' — ' + f.cliente : '') + (ms.length ? ' — NEC. FAT. ' + ms.map(nomeMesAP).join(', ').toUpperCase() : '') + (f.semBloqueados ? ' — SEM BLOQUEADOS' : '') + (f.estado ? ' — ' + f.estado : ''); };
+// clientes escolhidos (vários); filtroGlobal.cliente (um só) continua valendo para quem já usava
+const clientesFiltroAP = () => { const f = estadoAP.filtroGlobal || {}; return [...new Set([...(f.clientes || []), f.cliente].filter(Boolean))]; };
+const tituloEscopoAP = () => { const f = estadoAP.filtroGlobal || {}, ms = mesesFiltroAP(); const cs = clientesFiltroAP(); return (cs.length ? ' — ' + (cs.length > 2 ? cs.length + ' CLIENTES' : cs.join(' + ')) : '') + (ms.length ? ' — NEC. FAT. ' + ms.map(nomeMesAP).join(', ').toUpperCase() : '') + (f.semBloqueados ? ' — SEM BLOQUEADOS' : '') + (f.estado ? ' — ' + f.estado : ''); };
 // Resultado da alocação restrito ao escopo (Painel, Alocação, Faltas sem OP, OPs a programar): mesma alocação, só os pedidos do filtro
 function resultadoDaVisaoAP(R) {
     const e = escopoAP(); if (!e) return R;
@@ -170,13 +172,18 @@ function htmlFiltroGlobalAP() {
     for (const l of base) { if (!(Number(l.pendente) > 0) || (f.semBloqueados && /^bloqueado$/i.test(String(l.situacao || '').trim()))) continue; const k = String(l.pedido).toUpperCase(); if (!pend.has(k)) pend.set(k, { cliente: l.coligador || '', prev: MotorAnalisePedidos.mesDoSerial(MotorAnalisePedidos.dataDoPedido(l)) }); }
     const contaCli = new Map(), meses = new Set(); pend.forEach(v => { if (v.cliente) contaCli.set(v.cliente, (contaCli.get(v.cliente) || 0) + 1); if (v.prev) meses.add(v.prev); });
     const clientes = [...contaCli.keys()].sort((a, b) => contaCli.get(b) - contaCli.get(a) || a.localeCompare(b, 'pt-BR')), listaMeses = [...meses].sort();
-    const cli = clientes.includes(f.cliente) ? f.cliente : '', mesesSel = mesesFiltroAP().filter(m => listaMeses.includes(m));
+    const cliSel = clientesFiltroAP().filter(c => clientes.includes(c)), cli = cliSel.length, mesesSel = mesesFiltroAP().filter(m => listaMeses.includes(m));
     const e = escopoAP(), ativo = !!(cli || mesesSel.length || f.semBloqueados || f.estado);
     const contaEst = new Map(); if ((estadoAP.estados || []).length) { const vis = new Set(); for (const l of base) { const k = String(l.pedido).toUpperCase(); if (vis.has(k) || !(Number(l.pendente) > 0)) continue; vis.add(k); const uf = l.estado || '(sem estado)'; contaEst.set(uf, (contaEst.get(uf) || 0) + 1); } }
     const listaEst = [...contaEst.keys()].sort((a, b) => contaEst.get(b) - contaEst.get(a) || a.localeCompare(b, 'pt-BR'));
     const rotuloMeses = mesesSel.length ? mesesSel.map(nomeMesAP).join(', ') : 'todos os meses';
     return `<div class="ap-filtro-global${ativo ? ' ativo' : ''}"><i class="fas fa-filter"></i>
-        <label>Cliente <select id="apFiltroCliente"><option value="">todos os clientes</option>${clientes.map(c => `<option value="${escHtml(c)}"${c === cli ? ' selected' : ''}>${escHtml(c.length > 44 ? c.slice(0, 43) + '…' : c)} (${fmtNAP(contaCli.get(c))})</option>`).join('')}</select></label>
+        <span class="ap-filtro-rotulo" title="Marque um ou mais clientes">Cliente
+            <details class="ap-filtro-meses ap-filtro-clientes" id="apFiltroClientes"${estadoAP.filtroClientesAberto ? ' open' : ''}><summary>${!cliSel.length ? 'todos os clientes' : (cliSel.length === 1 ? escHtml(cliSel[0]) : cliSel.length + ' clientes')}</summary>
+                <div class="ap-filtro-meses-lista"><input type="search" id="apFiltroCliBusca" placeholder="buscar cliente…" autocomplete="off">
+                ${cliSel.length ? '<button class="btn" id="apFiltroCliTodos" style="padding:2px 8px; font-size:11px; margin:4px 6px;">todos os clientes</button>' : ''}
+                ${clientes.map(c => `<label data-nome="${escHtml(c.toUpperCase())}"><input type="checkbox" class="ap-filtro-cli" value="${escHtml(c)}"${cliSel.includes(c) ? ' checked' : ''}> ${escHtml(c.length > 44 ? c.slice(0, 43) + '…' : c)} <small>(${fmtNAP(contaCli.get(c))})</small></label>`).join('')}</div>
+            </details></span>
         <span class="ap-filtro-rotulo" title="Marque um ou mais meses: só aparecem os pedidos com Necessidade Fat. (ou Prev. Fat.) nesses meses">Nec. Fat.
             <details class="ap-filtro-meses" id="apFiltroMeses"${estadoAP.filtroMesesAberto ? ' open' : ''}><summary>${rotuloMeses}</summary>
                 <div class="ap-filtro-meses-lista">${listaMeses.map(m => `<label><input type="checkbox" class="ap-filtro-mes" value="${m}"${mesesSel.includes(m) ? ' checked' : ''}> ${nomeMesAP(m)}</label>`).join('')}</div>
@@ -862,7 +869,8 @@ function ligarEventosAnalisePedidos() {
         const lr = e.target.closest('.ap-link-ref');
         if (lr) { e.preventDefault(); estadoAP.visao = 'abastecer'; estadoAP.nivelAbast = 'sku'; estadoAP.filtroAbast = 'todos'; estadoAP.busca.abast = lr.dataset.ref; renderizarAnalisePedidos(); window.scrollTo({ top: 0 }); return; }
         const meses = $('apFiltroMeses'); if (meses && meses.open && !e.target.closest('#apFiltroMeses')) { meses.open = false; estadoAP.filtroMesesAberto = false; }
-        if (e.target.closest('#apFiltroLimpar')) { estadoAP.filtroGlobal = { cliente: '', meses: [], semBloqueados: false, estado: '' }; estadoAP.filtroMesesAberto = false; invalidarEscopoAP(); renderizarAnalisePedidos(); return; }
+        if (e.target.closest('#apFiltroCliTodos')) { estadoAP.filtroGlobal = { ...(estadoAP.filtroGlobal || {}), cliente: '', clientes: [] }; estadoAP.filtroClientesAberto = false; invalidarEscopoAP(); renderizarAnalisePedidos(); return; }
+        if (e.target.closest('#apFiltroLimpar')) { estadoAP.filtroGlobal = { cliente: '', clientes: [], meses: [], semBloqueados: false, estado: '' }; estadoAP.filtroMesesAberto = false; estadoAP.filtroClientesAberto = false; invalidarEscopoAP(); renderizarAnalisePedidos(); return; }
         const ff = e.target.closest('[data-filtro-fechados]'); if (ff) { estadoAP.filtroFechados = ff.dataset.filtroFechados; renderizarAnalisePedidos(); return; }
         const md = e.target.closest('#apModo button[data-modo]');
         if (md && !md.disabled) { estadoAP.modo = md.dataset.modo; recalcularAnalisePedidos(); renderizarAnalisePedidos(); return; }
@@ -895,12 +903,16 @@ function ligarEventosAnalisePedidos() {
         }
     });
     const redesenhar = debounce(id => desenharTabelaAP(id), 200);
-    raiz.addEventListener('input', e => { if (e.target.classList.contains('ap-busca')) { estadoAP.busca[e.target.dataset.tabela] = e.target.value; redesenhar(e.target.dataset.tabela); } });
+    raiz.addEventListener('input', e => {
+        if (e.target.id === 'apFiltroCliBusca') { const q = e.target.value.trim().toUpperCase(); raiz.querySelectorAll('#apFiltroClientes label[data-nome]').forEach(l => { l.style.display = !q || l.dataset.nome.includes(q) ? '' : 'none'; }); return; }
+        if (e.target.classList.contains('ap-busca')) { estadoAP.busca[e.target.dataset.tabela] = e.target.value; redesenhar(e.target.dataset.tabela); } });
     raiz.addEventListener('change', e => {
-        if (e.target.id === 'apFiltroCliente' || e.target.id === 'apFiltroSemBloq' || e.target.id === 'apFiltroEstado' || e.target.classList.contains('ap-filtro-mes')) {
+        if (e.target.classList.contains('ap-filtro-cli') || e.target.id === 'apFiltroSemBloq' || e.target.id === 'apFiltroEstado' || e.target.classList.contains('ap-filtro-mes')) {
             const meses = [...raiz.querySelectorAll('.ap-filtro-mes:checked')].map(c => c.value);
             estadoAP.filtroMesesAberto = e.target.classList.contains('ap-filtro-mes');   // continua aberto enquanto marca os meses
-            estadoAP.filtroGlobal = { cliente: $('apFiltroCliente') ? $('apFiltroCliente').value : '', meses, semBloqueados: !!($('apFiltroSemBloq') && $('apFiltroSemBloq').checked), estado: $('apFiltroEstado') ? $('apFiltroEstado').value : '' };
+            estadoAP.filtroClientesAberto = e.target.classList.contains('ap-filtro-cli');
+            const clientes = [...raiz.querySelectorAll('.ap-filtro-cli:checked')].map(c => c.value);
+            estadoAP.filtroGlobal = { cliente: '', clientes, meses, semBloqueados: !!($('apFiltroSemBloq') && $('apFiltroSemBloq').checked), estado: $('apFiltroEstado') ? $('apFiltroEstado').value : '' };
             invalidarEscopoAP(); renderizarAnalisePedidos(); return;
         }
         if (e.target.id === 'apMaxFaltaQuase') { estadoAP.maxFaltaQuase = Number(e.target.value) || 1; renderizarAnalisePedidos(); return; }
