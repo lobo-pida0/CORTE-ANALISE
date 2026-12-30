@@ -109,7 +109,7 @@ function processarPorOPPreparacao() {
             const antes = obterOPsPreparacao();   // foto anterior, pro balanço
             localStorage.setItem('porOPPreparacao', JSON.stringify(lista));
             localStorage.setItem('porOPPreparacaoEm', new Date().toISOString());
-            input.value = ''; renderizarPreparacao();
+            input.value = ''; renderizarPreparacao(); publicarOPsPreparacao();
             showToast(`<i class="fas fa-check-double"></i> ${lista.length} OPs da preparação importadas${abas.partes.length ? ` (${lista.filter(o => o.parte).length} são partes)` : ''}!`);
             if (antes.length) exibirBalancoSeqCostura(antes.map(paraBalancoPrep), lista.map(paraBalancoPrep), { titulo: 'BALANÇO DA PREPARAÇÃO', icone: 'fa-boxes-packing', setor: 'PREPARAÇÃO', nomeLocal: nomeLocalPreparacao, semHistorico: true });
         } catch (err) { alert('❌ Não foi possível processar a planilha.\n\n' + err.message); input.value = ''; }
@@ -238,14 +238,55 @@ async function carregarPrepDaNuvem(tipo) {
         if (mudou) redesenharPrepSemAtrapalhar();
     } catch (e) { registrarLogDebug('error', [`Falha ao carregar ${c.id}: ` + e.message]); }
 }
-async function carregarUrgentesPreparacaoDaNuvem() {   // urgentes + observações + ordem manual
+async function carregarUrgentesPreparacaoDaNuvem() {   // lista de OPs + urgentes + observações + ordem manual
     if (!supabaseClient) return;
     if (localStorage.getItem('urgentesPendentePublicar') === '1') {   // versão anterior deixou marcações sem enviar: sobem como pendentes
         const pend = obterPendPrep(PREP_NUVEM.urgentes); obterUrgentesPreparacao().forEach(k => { if (!(k in pend)) pend[k] = true; });
         gravarLocalPrep(PREP_NUVEM.urgentes.pend, pend); localStorage.removeItem('urgentesPendentePublicar');
     }
     carregarOrdemPreparacaoDaNuvem();
-    await Promise.all([carregarPrepDaNuvem('urgentes'), carregarPrepDaNuvem('obs')]);
+    await Promise.all([carregarOPsPreparacaoDaNuvem(), carregarPrepDaNuvem('urgentes'), carregarPrepDaNuvem('obs')]);
+}
+
+// ---- LISTA DE OPs (planilha POR_OP): quem importa publica; todo mundo que abre a aba vê a mesma lista. Vale a importação mais nova.
+// Linha 'por_op_preparacao' da destino_producao: { em: data da importação, lista: OPs compactadas }.
+const podeEditarPrep = () => !!sessaoAdminAtual && ['admin', 'usuario'].includes(papelUsuarioAtual);
+async function publicarOPsPreparacao() {
+    const em = localStorage.getItem('porOPPreparacaoEm'); if (!em || !supabaseClient || !podeEditarPrep()) return false;
+    try {
+        const agora = new Date().toISOString(), por = String((sessaoAdminAtual.user && sessaoAdminAtual.user.email) || '').split('@')[0].toUpperCase();
+        const dados = { em, lista: await comprimirTextoBackup(JSON.stringify(obterOPsPreparacao())) };
+        const { error } = await supabaseClient.from('destino_producao').upsert({ id: 'por_op_preparacao', dados, atualizado_em: agora, atualizado_por: por }, { onConflict: 'id' });
+        if (error) throw error;
+        localStorage.setItem('porOPPrepNuvemEm', agora); localStorage.setItem('porOPPrepPublicadaEm', em);
+        return true;
+    } catch (e) {
+        registrarLogDebug('error', ['Falha ao publicar as OPs da preparação: ' + e.message]);
+        showToast('<i class="fas fa-triangle-exclamation"></i> Importou neste computador, mas os outros ainda não veem (falha na nuvem). Vou tentar de novo depois.', true, 6000);
+        return false;
+    }
+}
+async function carregarOPsPreparacaoDaNuvem() {
+    if (!supabaseClient || !sessaoAdminAtual) return;
+    try {
+        const v = await linhaDestinoMudou('por_op_preparacao', 'porOPPrepNuvemEm');
+        if (!v.existe) localStorage.removeItem('porOPPrepPublicadaEm');
+        else if (v.mudou) {
+            const { data, error } = await supabaseClient.from('destino_producao').select('dados').eq('id', 'por_op_preparacao').maybeSingle();
+            if (error) throw error;
+            const d = data && data.dados;
+            if (d && d.em && d.lista) {
+                if (d.em > (localStorage.getItem('porOPPreparacaoEm') || '')) {
+                    localStorage.setItem('porOPPreparacao', await descomprimirTextoBackup(d.lista)); localStorage.setItem('porOPPreparacaoEm', d.em);
+                    redesenharPrepSemAtrapalhar();
+                }
+                localStorage.setItem('porOPPrepNuvemEm', v.em || ''); localStorage.setItem('porOPPrepPublicadaEm', d.em);
+            }
+        }
+        // a importação daqui é mais nova que a da nuvem (falhou antes, ou foi feita antes de existir a publicação): sobe agora
+        const local = localStorage.getItem('porOPPreparacaoEm') || '';
+        if (local > (localStorage.getItem('porOPPrepPublicadaEm') || '')) await publicarOPsPreparacao();
+    } catch (e) { registrarLogDebug('error', ['Falha ao carregar as OPs da preparação: ' + e.message]); }
 }
 
 function obterUrgentesPreparacao() { return new Set(lerJSONLocal('urgentesPreparacao', []) || []); }
@@ -410,9 +451,10 @@ function renderizarPreparacao() {
     const info = $('preparacaoInfo'); if (info) info.innerText = em ? `Planilha importada em ${new Date(em).toLocaleString('pt-BR')} · ${ops.length} OPs` : 'Nenhuma planilha importada ainda.';
     const selo = $('preparacaoDataPorOP'); if (selo) selo.innerHTML = ops.length ? htmlSeloDataDado('POR_OP', em, 0, true) : '';
     const infoT = $('preparacaoTemposInfo'); if (infoT) { const eT = (() => { try { return localStorage.getItem('temposPreparacaoEm'); } catch (e) { return null; } })(); infoT.innerText = Object.keys(temposPreparacaoCache).length ? (eT ? `Tempos importados em ${new Date(eT).toLocaleString('pt-BR')}` : 'Tempos importados') : 'Tempos: não importados' }
-    if (!ops.length) { alvo.innerHTML = '<div style="padding:30px; text-align:center; color:var(--texto-secundario);">Importe a planilha POR_OP para ver as OPs da preparação.</div>'; return; }
+    if (!ops.length) { alvo.innerHTML = `<div style="padding:30px; text-align:center; color:var(--texto-secundario);">${podeEditarPrep() ? 'Importe a planilha POR_OP para ver as OPs da preparação.' : 'A planilha POR_OP da preparação ainda não foi importada.'}</div>`; return; }
 
     // Mês de destino (o mesmo da aba Prioridades / importação de Destino de Produção), ex.: "2026-11" → NOV/2026.
+    const podeEd = podeEditarPrep();   // o papel "sequencia" só consulta
     const obsTodas = obterObsPreparacao(), tempos = obterTemposPreparacao(), temTempos = Object.keys(tempos).length > 0;
     const urgentes = obterUrgentesPreparacao(), localProdFila = obterLocalProducaoPorOP();
     const htmlLocalProd = o => { const v = o.localProd || localProdFila.get(o.op) || ''; return v ? `<span style="font-size:11px;">${escPrep(v)}</span>` : '<span style="color:var(--texto-secundario);">—</span>'; };
@@ -437,10 +479,10 @@ function renderizarPreparacao() {
             const linhas = lista.map((o, ilinha) => { const urg = urgentes.has(chaveOPPrep(o)); return `<tr data-prep-linha="${escPrep(chaveLinhaPrep(o))}" style="${noPlano.has(chaveOPPrep(o)) ? 'opacity:.55;' : ''}${urg ? 'background:rgba(193,68,78,.14);' : ''}">
                 <td><input type="checkbox" class="check-prep" data-chave="${escPrep(chaveOPPrep(o))}" data-linha="${escPrep(chaveLinhaPrep(o))}" data-tempo="${colTempo && tp(o) ? (o.qtd || 0) * tp(o) : ''}" data-pecas="${o.qtd || 0}" ${noPlano.has(chaveOPPrep(o)) ? 'checked disabled' : (marcadasPrep.has(chaveLinhaPrep(o)) ? 'checked' : '')}></td>
                 <td class="data-limite-costura-esconde-impressao" style="white-space:nowrap; padding:0 2px;"><span style="display:inline-flex; flex-direction:column; gap:1px; vertical-align:middle;"><button class="btn somente-admin tambem-usuario prep-seta" style="padding:0 4px; font-size:9px; line-height:1.4; background:var(--cor-historico); ${ilinha > 0 ? '' : 'opacity:.25;'}" ${ilinha > 0 ? '' : 'disabled'} onclick="moverOPPreparacao('${escPrep(chaveLinhaPrep(o))}', '${escPrep(localJ)}', -1)" title="Mover pra cima"><i class="fas fa-caret-up"></i></button><button class="btn somente-admin tambem-usuario prep-seta" style="padding:0 4px; font-size:9px; line-height:1.4; background:var(--cor-historico); ${ilinha < lista.length - 1 ? '' : 'opacity:.25;'}" ${ilinha < lista.length - 1 ? '' : 'disabled'} onclick="moverOPPreparacao('${escPrep(chaveLinhaPrep(o))}', '${escPrep(localJ)}', 1)" title="Mover pra baixo"><i class="fas fa-caret-down"></i></button></span></td>
-                <td style="text-align:center;"><i class="fas fa-fire prep-urg${urg ? ' ativa' : ''}" style="cursor:pointer; color:${urg ? 'var(--cor-alerta)' : 'var(--borda-cor)'};" onclick="alternarUrgentePreparacao('${escPrep(chaveOPPrep(o))}')" title="${urg ? 'Tirar urgência' : 'Marcar como urgente'}"></i></td>
+                <td style="text-align:center;"><i class="fas fa-fire prep-urg${urg ? ' ativa' : ''}" style="cursor:${podeEd ? 'pointer' : 'default'}; color:${urg ? 'var(--cor-alerta)' : 'var(--borda-cor)'};" ${podeEd ? `onclick="alternarUrgentePreparacao('${escPrep(chaveOPPrep(o))}')"` : ''} title="${podeEd ? (urg ? 'Tirar urgência' : 'Marcar como urgente') : (urg ? 'Urgente' : '')}"></i></td>
                 <td style="white-space:nowrap;"><strong>${escPrep(o.op)}</strong>${o.parte ? ' <span class="pill selo-parte" title="Esta linha é uma PARTE da OP (não a OP inteira)">PARTE</span>' : ''}<div style="font-size:10px; color:var(--texto-secundario);">ciclo ${escPrep(o.ciclo)}</div>${htmlOutrasMetades(o)}</td>
                 <td><div class="prep-produto" title="${escPrep(o.descRef)} ${escPrep(o.ref)}">${escPrep(o.descRef)}</div><div style="font-size:10px; color:var(--texto-secundario);">${escPrep(o.ref)}${o.cor ? ' · ' + escPrep(o.cor) : ''}</div></td>
-                ${colLocalProd ? `<td>${htmlLocalProd(o)}</td>` : ''}${colAtraso ? `<td style="text-align:right; white-space:nowrap;">${htmlDiasAtrasoOP(atrasoDe(o))}</td>` : ''}<td style="white-space:nowrap;">${htmlFinalPrep(o.fin, hoje)}</td><td style="text-align:right;">${htmlDiasPrep(o.dias)}</td><td class="prep-qtd" style="text-align:right; font-weight:bold;">${o.qtd}</td>${colTempo ? `<td style="text-align:right; white-space:nowrap;">${tp(o) ? tp(o).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) : '—'}</td><td class="prep-qtd" style="text-align:right; white-space:nowrap; font-weight:bold;">${fmtMinPrep((o.qtd || 0) * tp(o))}</td>` : ''}<td class="prep-qtd prep-obs-cel"><input type="text" class="prep-obs" maxlength="500" data-op="${escPrep(chaveOPPrep(o))}" value="${escPrep(obsDaOPPrep(o, obsTodas))}" placeholder="observação…" title="${escPrep(obsDaOPPrep(o, obsTodas))}" onchange="salvarObsPreparacao('${escPrep(chaveOPPrep(o))}', this.value)"></td></tr>`; }).join('');
+                ${colLocalProd ? `<td>${htmlLocalProd(o)}</td>` : ''}${colAtraso ? `<td style="text-align:right; white-space:nowrap;">${htmlDiasAtrasoOP(atrasoDe(o))}</td>` : ''}<td style="white-space:nowrap;">${htmlFinalPrep(o.fin, hoje)}</td><td style="text-align:right;">${htmlDiasPrep(o.dias)}</td><td class="prep-qtd" style="text-align:right; font-weight:bold;">${o.qtd}</td>${colTempo ? `<td style="text-align:right; white-space:nowrap;">${tp(o) ? tp(o).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) : '—'}</td><td class="prep-qtd" style="text-align:right; white-space:nowrap; font-weight:bold;">${fmtMinPrep((o.qtd || 0) * tp(o))}</td>` : ''}<td class="prep-qtd prep-obs-cel"><input type="text" class="prep-obs" maxlength="500" ${podeEd ? '' : 'readonly'} data-op="${escPrep(chaveOPPrep(o))}" value="${escPrep(obsDaOPPrep(o, obsTodas))}" placeholder="${podeEd ? 'observação…' : ''}" title="${escPrep(obsDaOPPrep(o, obsTodas))}" onchange="salvarObsPreparacao('${escPrep(chaveOPPrep(o))}', this.value)"></td></tr>`; }).join('');
             return `<div id="prepJanela-${g.chave}-${ij}" class="prep-janela" style="border:1px solid ${cor}; border-left:6px solid ${cor}; border-radius:8px; overflow:hidden; min-width:0;">
                 <div class="prep-janela-cab" style="padding:8px 12px; background:${cor}2E; border-bottom:2px solid ${cor}; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; font-size:13px;"><strong style="display:flex; align-items:center; gap:8px;"><span style="width:12px; height:12px; border-radius:50%; background:${cor}; display:inline-block;"></span>${escPrep(j.rotulo)}</strong><span style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">${temOrdemManual ? `<button class="btn somente-admin tambem-usuario data-limite-costura-esconde-impressao" style="padding:1px 8px; font-size:10px; margin:0; background:var(--bg-card); color:var(--texto-cor); border:1px solid var(--borda-cor);" onclick="voltarOrdemAutomaticaPrep('${escPrep(localJ)}')" title="Você mexeu na ordem desta janela. Clique para voltar à ordem automática."><i class="fas fa-rotate-left"></i> ORDEM AUTOMÁTICA</button>` : ''}<span style="background:${cor}; color:white; padding:2px 10px; border-radius:12px; font-size:11px; font-weight:bold;">${lista.length} OP(s)${lista.some(o => o.parte) ? ` (${lista.filter(o => o.parte).length} parte${lista.filter(o => o.parte).length > 1 ? 's' : ''})` : ''} · ${pecas.toLocaleString('pt-BR')} peças${minJanela ? ' · ⏱ ' + fmtMinPrep(minJanela) : ''}${diasJanela ? ' · 📅 ' + fmtDiasPrep(diasJanela) : ''}${lista.filter(o => urgentes.has(chaveOPPrep(o))).length ? ' · 🔥 ' + lista.filter(o => urgentes.has(chaveOPPrep(o))).length : ''}</span><button class="btn imprimir-esconder-sempre" style="padding:3px 10px; font-size:11px; background:var(--cor-historico); color:white;" onclick="imprimirJanelaPreparacao('prepJanela-${g.chave}-${ij}')" title="Imprime só esta janela (só as OPs marcadas)"><i class="fas fa-print"></i> IMPRIMIR</button></span></div>
                 ${lista.length ? `<div class="prep-rolagem" style="max-height:460px; overflow:auto;"><table class="tabela-dados"><thead><tr><th></th><th class="data-limite-costura-esconde-impressao" title="Mudar a ordem"></th><th title="Urgente"><i class="fas fa-fire"></i></th><th>OP</th><th>Produto</th>${colLocalProd ? '<th title="Local de produção (Local Obs. da POR_OP, ou da Fila de Corte)">Local prod.</th>' : ''}${colAtraso ? '<th style="text-align:right;" title="Dias de atraso: hoje − data do pedido mais antigo que a OP atende (Análise de Pedidos). Negativo = ainda no prazo">Dias atraso</th>' : ''}<th>Final.</th><th>No local</th><th class="prep-qtd" style="text-align:right;">Qtd</th>${colTempo ? `<th style="text-align:right;" title="Minutos por peça (${escPrep(j.tempo)})">Min/peça</th><th class="prep-qtd" style="text-align:right;" title="Qtd × minutos por peça">Tempo</th>` : ''}<th class="prep-qtd" style="min-width:220px;">Observação</th></tr></thead><tbody>${linhas}</tbody></table></div>` : '<div style="padding:14px; text-align:center; color:var(--texto-secundario); font-size:12px;">Nenhuma OP neste local.</div>'}</div>`;

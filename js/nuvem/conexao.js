@@ -165,7 +165,7 @@ async function enviarTelaLogin() {
 // qualquer forma (exigirAdmin), deixar as outras abas visíveis só deixaria
 // o visitante perdido clicando em telas que não fazem sentido pro papel dele.
 const ABAS_LIBERADAS_PARA_VISITANTE = ['aba-prioridades', 'aba-kpi', 'aba-seq-costura'];
-const ABAS_LIBERADAS_PARA_SEQUENCIA = ['aba-seq-costura', 'aba-kpi', 'aba-plano-costura', 'aba-producao-grupo'];   // papel "sequencia" (Luis): Sequência da costura + só o bloco de eficiência da costura no KPI + Plano da costura
+const ABAS_LIBERADAS_PARA_SEQUENCIA = ['aba-seq-costura', 'aba-kpi', 'aba-plano-costura', 'aba-producao-grupo', 'aba-preparacao'];   // papel "sequencia" (Luis): Sequência da costura + Preparação (só consulta) + só o bloco de eficiência da costura no KPI + Plano da costura
 const ABAS_LIBERADAS_PARA_USUARIO = ['aba-prioridades', 'aba-kpi', 'aba-seq-costura', 'aba-urgencias', 'aba-producao-grupo', 'aba-preparacao'];
 const ABAS_LIBERADAS_PARA_TV = ['aba-fila'];   // papel 'tv' (e conta sem papel): só a Fila Geral, em modo TV
 function abaLiberadaAgora(idAba) {
