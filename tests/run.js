@@ -943,6 +943,26 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
       const T = 'OBSERVAÇÃO / JUSTIFICATIVA', total = saidas[3][1];
       return [saidas.slice(0, 3), saidas[3][0], total >= 3, saidas[3][3], T];
     }), [[['HOJE.xlsx', 1, 'OBSERVAÇÃO / JUSTIFICATIVA', '802:faltou linha'], ['2026-01-05.xlsx', 1, 'OBSERVAÇÃO / JUSTIFICATIVA', '9:antiga'], ['2026-01-05_a_2026-01-07.xlsx', 2, 'OBSERVAÇÃO / JUSTIFICATIVA', '9:antiga']], 'HOJE.xlsx', true, '9:antiga,802:faltou linha', 'OBSERVAÇÃO / JUSTIFICATIVA']);
+    igual('papel "sequencia" abre o PLANO e a conferência recebe da nuvem a costura E o acabamento importados por outra pessoa (e o Excel sai preenchido)', await p.evaluate(async () => {
+      const chaves = ['planoCostura', 'planoAcabamento', 'eficienciaCostura', 'eficienciaAcabamento', 'eficienciaCosturaPendentes', 'eficienciaAcabamentoPend'], bak = chaves.map(k => localStorage.getItem(k));
+      const velho = supabaseClient, velhaS = sessaoAdminAtual, velhoP = papelUsuarioAtual, dia = '2099-01-05';
+      chaves.forEach(k => localStorage.removeItem(k));
+      const plano = (op, grupo) => ({ ops: [{ op, ciclo: '211', grupo, qtd: 10, desc: 'x' }], salvoEm: '2099-01-05T10:00:00Z' });
+      const T = { plano_costura: [{ id: dia, dados: plano('1', 'Camisa') }, { id: 'acab-' + dia, dados: plano('2', 'Acabamento') }],
+        eficiencia_costura_dias: [{ id: dia, dados: { locais: { L: { pecas: 10, minutos: 1 } }, opsTotal: 1, opsMov: { '211-1': { q: 10, l: ['L'] } }, pessoasLocal: {} } }],
+        destino_producao: { dados: { dias: { [dia]: { pecas: 4, minutos: 1, ops: 1, opsMov: { '211-2': { q: 4 } }, semTempo: 0, pessoas: 0 } } } } };
+      const lento = (v, ms) => new Promise(r => setTimeout(() => r(v), ms));   // o KPI chega DEPOIS do plano
+      supabaseClient = { from: t => ({ upsert: () => Promise.resolve({ error: null }), select: () => { const q = lento({ data: T[t] || [], error: null }, 60); q.range = () => Promise.resolve({ data: T[t] || [], error: null }); q.in = () => Promise.resolve({ data: [], error: null }); q.eq = () => ({ maybeSingle: () => lento({ data: T[t] || null, error: null }, 60) }); return q; } }) };
+      sessaoAdminAtual = { user: { email: 'luis@x.com' } }; papelUsuarioAtual = 'sequencia';
+      try {
+        $('abrirAba-aba-plano-costura').click(); await lento(0, 400);
+        const cc = $('planoCosturaConferencia').textContent, ca = $('planoAcabConferencia').textContent;
+        return [/100% cumprido/.test(cc), /40% cumprido/.test(ca), montarPlanoXRealizado('costura', dia, dia).detalhe[1][7], montarPlanoXRealizado('acabamento', dia, dia).detalhe[1][7]];
+      } finally {
+        supabaseClient = velho; sessaoAdminAtual = velhaS; papelUsuarioAtual = velhoP;
+        chaves.forEach((k, i) => bak[i] === null ? localStorage.removeItem(k) : localStorage.setItem(k, bak[i])); renderizarPlanoCostura();
+      }
+    }), [true, true, 10, 4]);
     igual('excluir plano: some do navegador, grava marca na nuvem, e navegador antigo também remove ao abrir (sem reenviar)', await p.evaluate(async () => {
       const velho = supabaseClient, velhaS = sessaoAdminAtual, velhoC = window.confirm, velhoP = papelUsuarioAtual; const nuvem = {};
       supabaseClient = { from: () => ({ upsert: row => { nuvem[row.id] = row; return Promise.resolve({ error: null }); }, select: () => ({ range: () => Promise.resolve({ data: Object.values(nuvem).map(r => ({ id: r.id, dados: r.dados })), error: null }) }) }) };
