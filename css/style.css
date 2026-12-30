@@ -1488,3 +1488,13 @@ body.modo-analise #toggleSidebarPrioridades-2, body.modo-analise #btnMenuMaisOpc
 .plano-exp-periodo { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 11px; font-weight: 700; }
 .plano-exp-periodo label { display: inline-flex; align-items: center; gap: 4px; color: white; }
 .plano-exp-periodo input[type=date] { width: 135px; padding: 4px 6px; font-size: 12px; margin: 0; }
+
+/* Análise de Pedidos: CONSULTA PEDIDO */
+.ap-consulta-resposta { padding: 14px 18px; margin-bottom: 14px; border: 1px solid var(--borda-cor); border-left: 6px solid; border-radius: 8px; background: var(--bg-card, #fff); font-size: 13px; line-height: 1.5; }
+.ap-consulta-cab { font-size: 14px; margin-bottom: 8px; } .ap-consulta-cab div { font-size: 12px; color: var(--texto-secundario); }
+.ap-consulta-titulo { font-size: 18px; font-weight: 900; margin-bottom: 2px; }
+.ap-consulta-barra { display: flex; height: 10px; margin-top: 10px; border-radius: 5px; overflow: hidden; background: var(--borda-cor); } .ap-consulta-barra i { display: block; height: 100%; }
+.ap-consulta-filtro { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.ap-consulta-filtro .btn { margin: 0; padding: 5px 10px; font-size: 11px; background: var(--bg-card, #fff); color: var(--texto-cor); border: 1px solid var(--borda-cor); }
+.ap-consulta-filtro .btn.ativo { background: var(--cor-primaria); color: white; } .ap-consulta-filtro .btn:disabled { opacity: .45; }
+.ap-consulta-outras { margin-top: 12px; } .ap-consulta-outras > summary { cursor: pointer; font-size: 13px; font-weight: 700; color: var(--texto-secundario); padding: 8px 0; }

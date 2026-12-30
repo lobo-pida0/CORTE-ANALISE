@@ -5,7 +5,7 @@
 // Tabelas grandes mostram as primeiras linhas (LIMITE_LINHAS_AP) — a busca filtra tudo e o BAIXAR EXCEL leva tudo.
 // =========================================================================
 const LIMITE_LINHAS_AP = 400;
-const estadoAP = { carregado: false, pedidos: null, ocupacao: null, saldo: null, saldoRef: null, estados: null, modo: null, simulacao: null, pedidosEfetivos: null, meta: {}, configNuvem: null, nuvem: '', resultado: null, visao: 'painel', busca: {}, posDe: 0, posAte: 19, consulta: { pedido: '', ciclos: null, res: null } };
+const estadoAP = { carregado: false, pedidos: null, ocupacao: null, saldo: null, saldoRef: null, estados: null, modo: null, simulacao: null, pedidosEfetivos: null, meta: {}, configNuvem: null, nuvem: '', resultado: null, visao: 'painel', busca: {}, posDe: 0, posAte: 19, consulta: { pedido: '', filtro: 'todas' } };
 
 // ---------- formatação ----------
 const fmtNAP = (v, dec = 0) => (v === '' || v === null || v === undefined || !isFinite(v)) ? '' : Number(v).toLocaleString('pt-BR', { minimumFractionDigits: dec, maximumFractionDigits: dec });
@@ -387,54 +387,72 @@ function htmlOPsAP(R) {
         ${blocoTabelaAP('ops', 'OPs A PROGRAMAR', tabelasAP.ops.cols, R.opsAProgramar, 'var(--cor-sugestao)')}`;
 }
 
+// CONSULTA PEDIDO: usa a mesma conta da visão ALOCAÇÃO (estadoAP.resultado) — o que vem do estoque, o que vem de cada OP reservada
+// para o pedido e o que falta de verdade. As outras OPs da mesma grade (de outros pedidos, sobrando ou que não contam) ficam recolhidas.
+const COR_GRADE_CONSULTA_AP = { 'No estoque': 'var(--cor-despacho)', 'Estoque + OP': 'var(--cor-sugestao)', 'Vem de OP': 'var(--cor-sugestao)', 'Falta parte': '#B8862A', 'Falta tudo': 'var(--cor-alerta)' };
 function htmlConsultaAP() {
-    const c = estadoAP.consulta, cfg = configAP();
-    if (c.ciclos === null) c.ciclos = cfg.ciclosPreferenciais;
-    let res = '';
-    if (c.pedido) {
-        const r = MotorAnalisePedidos.consultarPedido(estadoAP.pedidosEfetivos || estadoAP.pedidos, estadoAP.ocupacao, c.pedido, c.ciclos, cfg);
-        if (!r.encontrado) res = `<div class="ap-vazio">Pedido <strong>${escHtml(c.pedido)}</strong> não encontrado na BASE PEDIDOS.</div>`;
-        else {
-            registrarTabelaAP('cItens', [
-                { t: 'Referência', v: r => r.ref }, { t: 'Descrição', v: r => r.desc }, { t: 'Produto', v: r => r.produto }, { t: 'Cor', v: r => r.cor }, { t: 'Tam', v: r => r.tam },
-                { t: 'Pendente', v: r => r.pendente, f: 'n', num: 1 }, { t: 'Falta Estoque', v: r => r.falta, f: 'n', num: 1 }, { t: 'Qt em OPs', v: r => r.emOPs, f: 'n', num: 1 },
-                { t: 'Falta após OPs', v: r => r.faltaAposOPs, f: 'n', num: 1 }, { t: 'Status', v: r => r.status, h: r => pillAP(r.status) }, { t: 'Nº linhas OP', v: r => r.linhasOP, num: 1 }
-            ], r.itens, 'Itens em falta ' + c.pedido);
-            registrarTabelaAP('cOps', [
-                { t: 'Referência', v: r => r.ref }, { t: 'Cor', v: r => r.cor }, { t: 'Tam', v: r => r.tam }, { t: 'Ciclo', v: r => r.ciclo }, { t: 'OP', v: r => r.op },
-                { t: 'Situação OP', v: r => r.situacao }, { t: 'Qt OP Local', v: r => r.qtd, f: 'n', num: 1 }, { t: 'Local', v: r => r.local }, { t: 'Dias Local', v: r => r.diasLocal, f: 'n', num: 1 },
-                { t: 'Entrada', v: r => r.entrada, f: 'data' }, { t: 'Produto (OP)', v: r => r.produto }, { t: 'Falta do item', v: r => r.faltaItem, f: 'n', num: 1 },
-                { t: 'Conta?', v: r => r.naoConta ? 'Não — ' + r.naoConta : 'Sim', h: r => r.naoConta ? `<span class="pill" style="background:var(--texto-secundario); color:white;" title="Não entra na alocação nem no 'Qt em OPs' (mesmas regras da Configuração)">não conta: ${escHtml(r.naoConta)}</span>` : 'Sim' }
-            ], r.ops, 'OPs pedido ' + c.pedido);
-            registrarTabelaAP('cResumo', [
-                { t: 'Ciclo', v: r => r.ciclo }, { t: 'OP', v: r => r.op }, { t: 'Situação OP', v: r => r.situacao }, { t: 'Peças úteis p/ pedido', v: r => r.pecas, f: 'n', num: 1 }, { t: 'Linhas atendidas', v: r => r.itens, num: 1 }
-            ], r.resumo, 'Resumo OPs ' + c.pedido);
-            const corGrade = { 'Fecha com estoque': 'var(--cor-despacho)', 'Parcial': '#B8862A', 'Sem estoque': 'var(--cor-alerta)' };
-            registrarTabelaAP('cGrade', [
-                { t: 'Referência', v: r => r.ref }, { t: 'Descrição', v: r => r.desc }, { t: 'Produto', v: r => r.produto }, { t: 'Cor', v: r => r.cor }, { t: 'Tam', v: r => r.tam },
-                { t: 'Pendente', v: r => r.pendente, f: 'n', num: 1, soma: 1 }, { t: 'Do estoque', v: r => r.doEstoque, f: 'n', num: 1, soma: 1 }, { t: 'Falta Estoque', v: r => r.falta, f: 'n', num: 1, soma: 1 },
-                { t: 'R$ pendente', v: r => r.rsPendente, f: 'rs', num: 1, soma: 1 },
-                { t: 'Status', v: r => r.status, h: r => `<span class="pill" style="background:${corGrade[r.status]}; color:white;">${escHtml(r.status)}</span>` }
-            ], r.grade, 'Grade ' + c.pedido);
-            res = `<div class="ap-cartoes">
-                    ${cartaoAP('CLIENTE', `<span style="font-size:16px;">${escHtml(r.cliente)}</span>`, escHtml(r.situacao), 'var(--cor-fila)')}
-                    ${cartaoAP('PEÇAS EM FALTA', fmtNAP(r.pecasFalta), 'itens com falta de estoque', 'var(--cor-alerta)')}
-                    ${cartaoAP('PEÇAS COBERTAS POR OP', fmtNAP(r.pecasCobertas), fmtPctAP(r.cobertura) + ' de cobertura', 'var(--cor-despacho)')}
-                    ${cartaoAP('ITENS QUE FECHAM', `${fmtNAP(r.itensFecham)} / ${fmtNAP(r.itensTotal)}`, 'com as OPs existentes', 'var(--cor-roxo)')}
-                </div>
-                <p class="ap-nota">A consulta mostra <strong>todas</strong> as OPs com a mesma referência/cor/tamanho, sem descontar o que já foi para pedidos mais atrasados — para a cobertura real (sem contar a mesma peça duas vezes), veja a ALOCAÇÃO. OPs de remessa e de ciclos bloqueados aparecem marcadas como "não conta" e ficam fora do "Qt em OPs".</p>
-                ${!r.itens.length && r.grade.length ? `<div class="ap-alerta" style="border-color:var(--cor-despacho);"><i class="fas fa-circle-check"></i> Pedido <strong>100% com estoque</strong>: ${fmtNAP(r.pecasEstoque)} de ${fmtNAP(r.pecasPendentes)} peças pendentes já estão no estoque.</div>` : ''}
-                ${r.grade.length ? blocoTabelaAP('cGrade', 'GRADE COMPLETA DO PEDIDO', tabelasAP.cGrade.cols, r.grade, 'var(--cor-primaria)') : ''}
-                ${r.itens.length ? blocoTabelaAP('cItens', 'ITENS DO PEDIDO COM FALTA DE ESTOQUE', tabelasAP.cItens.cols, r.itens, 'var(--cor-alerta)') : ''}
-                ${r.ops.length ? blocoTabelaAP('cOps', 'OPs QUE ATENDEM OS ITENS EM FALTA', tabelasAP.cOps.cols, r.ops, 'var(--cor-fila)') : ''}
-                ${r.resumo.length ? blocoTabelaAP('cResumo', 'RESUMO POR OP', tabelasAP.cResumo.cols, r.resumo, 'var(--cor-historico)') : ''}`;
-        }
-    }
-    return `<div class="ap-filtros">
+    const c = estadoAP.consulta, cfg = configAP(), busca = `<div class="ap-filtros">
             <label>PEDIDO <input type="text" id="apConsultaPedido" value="${escHtml(c.pedido)}" placeholder="nº do pedido" style="width:130px;"></label>
-            <label>CICLOS PREFERENCIAIS <input type="text" id="apConsultaCiclos" value="${escHtml(c.ciclos)}" style="width:120px;" title="Separados por espaço — o primeiro tem prioridade"></label>
             <button class="btn btn-acao" id="apBtnConsultar"><i class="fas fa-magnifying-glass"></i> CONSULTAR</button>
-        </div>${res}`;
+        </div>`;
+    if (!c.pedido) return busca;
+    const pedidos = estadoAP.pedidosEfetivos || estadoAP.pedidos, r = MotorAnalisePedidos.consultaPelaAlocacao(pedidos, estadoAP.resultado, c.pedido, cfg);
+    if (!r) return busca + `<div class="ap-vazio">Pedido <strong>${escHtml(c.pedido)}</strong> não encontrado na BASE PEDIDOS.</div>`;
+    if (!r.grade.length) return busca + `<div class="ap-vazio">O pedido <strong>${escHtml(r.pedido)}</strong> (${escHtml(r.cliente)}) não tem peça pendente.</div>`;
+    // ---- resposta em uma frase
+    const pior = r.ops[0], nomeEt = o => `${escHtml(o.local)} (etapa ${o.et} — ${escHtml(MotorAnalisePedidos.NOMES_POSICAO[o.et] || '')})`;
+    const semOP = r.grade.filter(g => g.falta > 0).length, segura = pior ? ` A OP mais longe de terminar é a <strong>${escHtml(pior.rotulo)}</strong>, em ${nomeEt(pior)}.` : '';
+    const [cor, icone, titulo, texto] = r.falta > 0
+        ? ['var(--cor-alerta)', 'fa-triangle-exclamation', `NÃO FECHA — FALTAM ${fmtNAP(r.falta)} PEÇAS SEM OP`, r.foraDoCalculo
+            ? 'Este pedido está <strong>fora do cálculo</strong> na CONFIGURAÇÃO (bloqueado ou estado excluído), por isso nenhuma OP é reservada para ele.'
+            : `${fmtNAP(semOP)} grade(s) sem peça suficiente em estoque nem em OP livre.${segura}`]
+        : r.dasOPs > 0 ? ['var(--cor-sugestao)', 'fa-industry', 'FECHA 100% COM ESTOQUE + OPs', `${fmtNAP(r.doEstoque)} peças já estão no estoque e ${fmtNAP(r.dasOPs)} vêm de ${fmtNAP(r.nOPs)} OP(s) reservada(s) para ele.${segura}`]
+        : ['var(--cor-despacho)', 'fa-circle-check', 'FECHA 100% COM O ESTOQUE', `As ${fmtNAP(r.pendente)} peças pendentes já estão no estoque.`];
+    const dias = r.prev > 0 ? hojeSerialAP() - r.prev : null, pct = v => r.pendente ? v / r.pendente : 0;
+    const info = [escHtml(r.situacao), r.prev > 0 ? `Nec. Fat. ${fmtDataAP(r.prev)}${dias > 0 ? ` (<strong style="color:var(--cor-alerta);">${fmtNAP(dias)} dias de atraso</strong>)` : ''}` : '', r.estado ? escHtml(r.estado) : '', r.restricao ? 'Restrição: ' + escHtml(r.restricao) : ''].filter(Boolean).join(' · ');
+    // ---- grade (falta → vem de OP → no estoque) com filtro
+    const grupos = { todas: ['Todas', () => true], falta: ['Falta', g => g.falta > 0], op: ['Vem de OP', g => g.dasOPs > 0], estoque: ['No estoque', g => g.falta <= 0 && g.dasOPs <= 0] };
+    const f = grupos[c.filtro] ? c.filtro : 'todas', peso = g => g.falta > 0 ? 0 : (g.dasOPs > 0 ? 1 : 2), ordenada = [...r.grade].sort((a, b) => peso(a) - peso(b)), mostrar = ordenada.filter(grupos[f][1]);
+    registrarTabelaAP('cGrade', [
+        { t: 'Referência', v: g => g.ref }, { t: 'Descrição', v: g => g.desc }, { t: 'Cor', v: g => g.cor }, { t: 'Tam', v: g => g.tam },
+        { t: 'Pendente', v: g => g.pendente, f: 'n', num: 1, soma: 1 }, { t: 'Do estoque', v: g => g.doEstoque, f: 'n', num: 1, soma: 1 }, { t: 'Das OPs', v: g => g.dasOPs, f: 'n', num: 1, soma: 1 },
+        { t: 'Falta', v: g => g.falta, h: g => g.falta > 0 ? `<strong style="color:var(--cor-alerta);">${fmtNAP(g.falta)}</strong>` : '0', f: 'n', num: 1, soma: 1 },
+        { t: 'Status', v: g => g.status, h: g => `<span class="pill" style="background:${COR_GRADE_CONSULTA_AP[g.status]}; color:white;">${escHtml(g.status)}</span>` },
+        { t: 'OPs (ciclo-OP-peças)', tTela: 'De qual OP vem — peças · local · dias · etapa', v: g => g.opsUsadas, cls: 'ap-col-ops',
+            h: g => (g.opsUsadas ? htmlListaOPsAP(g.opsUsadas, g.locaisOps) : (g.falta > 0 ? '' : '<span class="ap-op-vazio">—</span>'))
+                + (g.falta > 0 && !r.foraDoCalculo ? `<span class="ap-op-vazio">${g.emOPsDeOutros > 0 ? `faltam ${fmtNAP(g.falta)}: as outras ${fmtNAP(g.emOPsDeOutros)} peças em OP são de pedidos na frente deste` : `faltam ${fmtNAP(g.falta)}: precisa de OP nova`}</span>` : '') },
+        { t: 'Local das OPs [etapa]', v: g => g.locaisOps, soExcel: true }, { t: 'Produto', v: g => g.produto, soExcel: true }, { t: 'R$ pendente', v: g => g.rsPendente, f: 'rs', num: 1, soma: 1 }
+    ], mostrar, 'Grade ' + r.pedido);
+    const botoes = `<span class="ap-consulta-filtro">${Object.entries(grupos).map(([k, [n, fn]]) => { const q = r.grade.filter(fn).length; return `<button class="btn${k === f ? ' ativo' : ''}" data-cfiltro="${k}"${q ? '' : ' disabled'}>${n} (${fmtNAP(q)})</button>`; }).join('')}</span>`;
+    // ---- OPs reservadas para o pedido
+    registrarTabelaAP('cOps', [
+        { t: 'OP', v: o => o.rotulo, h: o => `<strong>${escHtml(o.rotulo)}</strong>${o === pior && r.ops.length > 1 ? ' <span class="pill" style="background:#B8862A; color:white;" title="É a OP mais longe de terminar">segura o pedido</span>' : ''}` },
+        { t: 'Peças para este pedido', v: o => o.pecas, f: 'n', num: 1, soma: 1 }, { t: 'Grades', v: o => o.grades, f: 'n', num: 1 }, { t: 'Referências', v: o => o.refs.join(', ') },
+        { t: 'Local', v: o => o.local }, { t: 'Etapa', v: o => o.et, h: o => `${o.et} — ${escHtml(MotorAnalisePedidos.NOMES_POSICAO[o.et] || '')}` },
+        { t: 'Dias no local', v: o => diasNoLocalAP(o.rotulo, o.local), f: 'n', num: 1 }, { t: 'Situação OP', v: o => o.situacao }
+    ], r.ops, 'OPs do pedido ' + r.pedido);
+    // ---- demais OPs com a mesma grade
+    const usadas = new Set(r.ops.map(o => (o.rotulo + '|' + o.local).toUpperCase()));
+    const outras = MotorAnalisePedidos.consultarPedido(pedidos, estadoAP.ocupacao, c.pedido, cfg.ciclosPreferenciais, cfg).ops.filter(o => !usadas.has(`${String(o.ciclo ?? '').trim()}-${String(o.op ?? '').trim()}|${String(o.local ?? '').trim()}`.toUpperCase()));
+    registrarTabelaAP('cOutras', [
+        { t: 'Referência', v: o => o.ref }, { t: 'Cor', v: o => o.cor }, { t: 'Tam', v: o => o.tam }, { t: 'OP', v: o => `${o.ciclo}-${o.op}` }, { t: 'Peças na OP', v: o => o.qtd, f: 'n', num: 1 },
+        { t: 'Local', v: o => o.local }, { t: 'Dias no local', v: o => o.diasLocal, f: 'n', num: 1 }, { t: 'Situação OP', v: o => o.situacao },
+        { t: 'Por que não entra', v: o => o.naoConta ? 'Não conta: ' + o.naoConta : 'Reservada para outro pedido ou sobrando' }
+    ], outras, 'Outras OPs ' + r.pedido);
+    return busca + `<div class="ap-consulta-resposta" style="border-left-color:${cor};">
+            <div class="ap-consulta-cab"><strong>PEDIDO ${escHtml(r.pedido)}</strong> — ${escHtml(r.cliente)}<div>${info}</div></div>
+            <div class="ap-consulta-titulo" style="color:${cor};"><i class="fas ${icone}"></i> ${titulo}</div><div>${texto}</div>
+            <div class="ap-consulta-barra" title="Verde: estoque · Azul: OPs · Vermelho: falta"><i style="width:${pct(r.doEstoque) * 100}%; background:var(--cor-despacho);"></i><i style="width:${pct(r.dasOPs) * 100}%; background:var(--cor-sugestao);"></i><i style="width:${pct(r.falta) * 100}%; background:var(--cor-alerta);"></i></div>
+        </div>
+        <div class="ap-cartoes">
+            ${cartaoAP('PEÇAS PENDENTES', fmtNAP(r.pendente), fmtRSAP(r.rsPendente), 'var(--cor-fila)')}
+            ${cartaoAP('JÁ NO ESTOQUE', fmtNAP(r.doEstoque), fmtPctAP(pct(r.doEstoque)) + ' do pedido', 'var(--cor-despacho)')}
+            ${cartaoAP('VÊM DE OPs', fmtNAP(r.dasOPs), r.nOPs ? `${fmtNAP(r.nOPs)} OP(s) · ${fmtPctAP(pct(r.dasOPs))}` : 'nenhuma OP', 'var(--cor-sugestao)')}
+            ${cartaoAP('FALTAM', fmtNAP(r.falta), r.falta > 0 ? 'sem estoque e sem OP' : 'nada falta', r.falta > 0 ? 'var(--cor-alerta)' : 'var(--cor-despacho)')}
+        </div>
+        ${blocoTabelaAP('cGrade', 'GRADE DO PEDIDO', tabelasAP.cGrade.cols, mostrar, 'var(--cor-primaria)', botoes)}
+        ${r.ops.length ? blocoTabelaAP('cOps', 'OPs RESERVADAS PARA ESTE PEDIDO', tabelasAP.cOps.cols, r.ops, 'var(--cor-sugestao)') : ''}
+        ${outras.length ? `<details class="ap-consulta-outras"><summary>Outras OPs com a mesma grade, que não são deste pedido (${fmtNAP(outras.length)} linhas)</summary>${blocoTabelaAP('cOutras', 'OUTRAS OPs COM A MESMA GRADE', tabelasAP.cOutras.cols, outras, 'var(--cor-historico)')}</details>` : ''}`;
 }
 
 // ---------- PEDIDOS 100% ----------
@@ -876,10 +894,11 @@ function ligarEventosAnalisePedidos() {
         if (md && !md.disabled) { estadoAP.modo = md.dataset.modo; recalcularAnalisePedidos(); renderizarAnalisePedidos(); return; }
         const ir = e.target.closest('[data-ir-visao]'); if (ir) { e.preventDefault(); estadoAP.visao = ir.dataset.irVisao; renderizarAnalisePedidos(); return; }
         const lp = e.target.closest('.ap-link-pedido');
-        if (lp) { e.preventDefault(); estadoAP.consulta.pedido = lp.dataset.pedido; estadoAP.visao = 'consulta'; renderizarAnalisePedidos(); window.scrollTo({ top: 0 }); return; }
+        if (lp) { e.preventDefault(); estadoAP.consulta.pedido = lp.dataset.pedido; estadoAP.consulta.filtro = 'todas'; estadoAP.visao = 'consulta'; renderizarAnalisePedidos(); window.scrollTo({ top: 0 }); return; }
         const xl = e.target.closest('.ap-excel'); if (xl) { baixarExcelTabelaAP(xl.dataset.tabela); return; }
         if (e.target.closest('#apBtnPublicar')) { if (exigirAdmin('publicar a análise de pedidos')) publicarAnalisePedidosAP('tudo'); return; }
-        if (e.target.closest('#apBtnConsultar')) { estadoAP.consulta.pedido = $('apConsultaPedido').value.trim(); estadoAP.consulta.ciclos = $('apConsultaCiclos').value; renderizarAnalisePedidos(); return; }
+        if (e.target.closest('#apBtnConsultar')) { estadoAP.consulta.pedido = $('apConsultaPedido').value.trim(); estadoAP.consulta.filtro = 'todas'; renderizarAnalisePedidos(); return; }
+        const cf = e.target.closest('[data-cfiltro]'); if (cf) { estadoAP.consulta.filtro = cf.dataset.cfiltro; renderizarAnalisePedidos(); return; }
         const rem = e.target.closest('.ap-et-remover'); if (rem) { rem.closest('tr').remove(); return; }
         const add = e.target.closest('.ap-et-add');
         if (add || e.target.closest('#apEtNova')) {
@@ -921,7 +940,7 @@ function ligarEventosAnalisePedidos() {
             recalcularAnalisePedidos(); renderizarAnalisePedidos();
         }
     });
-    raiz.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.target.id === 'apConsultaPedido' || e.target.id === 'apConsultaCiclos')) $('apBtnConsultar').click(); });
+    raiz.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'apConsultaPedido') $('apBtnConsultar').click(); });
 }
 
 // ---------- DIAS DE ATRASO POR OP (usado na Sequência do ENFESTO) ----------
