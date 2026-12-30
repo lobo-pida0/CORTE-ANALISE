@@ -258,7 +258,7 @@ function renderizarSequenciamentoCostura() {
             : '';
         // Sem previsão (Enfesto/Etiquetação, ou OP sem tempo) → nunca "começa hoje"; ficava apagada. Aqui não apaga.
         const semTempoNoGrupo = grupo === 'ENFESTO' || grupo === 'ETIQUETACAO' || !op.dataInicioProducao;   // sem previsão (OP sem tempo) também não apaga
-        return separador + `<tr data-seq-chave="${chaveLinha}" title="Clique 2 vezes para ver os pedidos que esta OP atende" style="${(comecaHoje || semTempoNoGrupo) ? '' : 'opacity:0.6;'}">
+        return separador + `<tr data-seq-chave="${chaveLinha}" title="Clique 2 vezes para ver os pedidos que esta OP atende" style="${(comecaHoje || semTempoNoGrupo) ? '' : 'opacity:0.6;'}${estiloDestaqueSeqCostura(chaveLinha)}">
             <td><input type="checkbox" class="check-imprimir-seq" data-id="${chaveLinha}" data-tempo="${op.tempoCostura ?? ''}" data-pecas="${Math.round(op.qtd || 0)}"${marcadasAntes.has(chaveLinha) ? ' checked' : ''}></td>
             <td>${setasHtml}<strong>${op.op}</strong>${(() => { const pl = planosAnteriores.get(montarChaveOP(op.ciclo, op.op)); if (!pl) return '';
                 return ` <button type="button" class="alerta-plano-seq" data-plano-op="${chaveLinha}" title="Estava no plano de ${formatarDiaISOBR(pl[0].dia)}${pl.length > 1 ? ` (e em mais ${pl.length - 1} plano(s))` : ''} e continua na fila — clique para ver">!</button>`; })()}</td>
