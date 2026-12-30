@@ -35,7 +35,7 @@ let subabaPreparacao = GRUPOS_PREPARACAO[0].chave;
 let filtroTipoPreparacao = 'todas';   // 'todas' | 'inteiras' | 'partes'
 function definirFiltroTipoPreparacao(v) { filtroTipoPreparacao = v; renderizarPreparacao(); }
 const passaFiltroTipoPrep = o => filtroTipoPreparacao === 'todas' || (filtroTipoPreparacao === 'partes') === !!o.parte;
-const chaveLinhaPrep = o => `${chaveOPPrep(o)}|${o.local}|${o.parte ? 'P' : 'I'}`;   // observação é por linha (a inteira e a parte têm anotações separadas)
+const chaveLinhaPrep = o => `${chaveOPPrep(o)}|${o.local}|${o.parte ? 'P' : 'I'}`;   // uma linha da tela (OP + local + inteira/parte): usada na ordem manual e nas marcações
 function abrirSubabaPreparacao(chave) { subabaPreparacao = chave; renderizarPreparacao(); }
 const chaveOPPrep = o => `${o.ciclo || ''}-${o.op}`;
 
@@ -183,76 +183,101 @@ function importarTemposPreparacao() {
     r.readAsArrayBuffer(input.files[0]);
 }
 
-// ---- URGENTE: marcação compartilhada (linha 'urgentes_preparacao' da tabela destino_producao), igual ao Destino ----
-function obterUrgentesPreparacao() { try { return new Set(JSON.parse(localStorage.getItem('urgentesPreparacao') || '[]')); } catch (e) { return new Set(); } }
-async function publicarUrgentesPreparacao() {
+// ---- URGENTE e OBSERVAÇÃO: são da OP (chave "ciclo-OP"), não do local — acompanham a OP em qualquer janela, inteira ou parte. ----
+// Compartilhados na tabela destino_producao (linhas 'urgentes_preparacao' e 'obs_preparacao'). Cada mudança fica numa lista de
+// PENDENTES até a nuvem confirmar; ao gravar, lê a nuvem e aplica só as pendentes, uma gravação por vez — assim duas anotações
+// seguidas, ou duas pessoas ao mesmo tempo, não apagam uma à outra, e o que falhar é reenviado depois.
+const PREP_NUVEM = {
+    urgentes: { id: 'urgentes_preparacao', ls: 'urgentesPreparacao', pend: 'urgentesPrepPend', em: 'urgentesNuvemEm', vazio: () => [], ler: d => (d && d.chaves) || [], dados: v => ({ chaves: v }),
+        aplicar: (v, pend) => { const u = new Set(v); Object.entries(pend).forEach(([k, on]) => { if (on) u.add(k); else u.delete(k); }); return [...u]; } },
+    obs: { id: 'obs_preparacao', ls: 'obsPreparacao', pend: 'obsPrepPend', em: 'obsNuvemEm', vazio: () => ({}), ler: d => (d && d.obs) || {}, dados: v => ({ obs: v }),
+        aplicar: (v, pend) => { const o = { ...v }; Object.entries(pend).forEach(([k, t]) => { Object.keys(o).forEach(x => { if (x === k || x.startsWith(k + '|')) delete o[x]; }); if (t) o[k] = t; }); return o; } }   // tira também as antigas, que eram por local
+};
+const obterPendPrep = c => lerJSONLocal(c.pend, {}) || {};
+function gravarLocalPrep(chave, valor) { try { localStorage.setItem(chave, JSON.stringify(valor)); } catch (e) { /* ignora */ } }
+function mudarPrepLocal(tipo, chave, valor) {
+    const c = PREP_NUVEM[tipo], pend = obterPendPrep(c); pend[chave] = valor;
+    gravarLocalPrep(c.pend, pend); gravarLocalPrep(c.ls, c.aplicar(lerJSONLocal(c.ls, c.vazio()) || c.vazio(), { [chave]: valor }));
+}
+let filaPrepNuvem = Promise.resolve();
+function publicarPendentesPrep(tipo) { const r = filaPrepNuvem.then(() => publicarPendentesPrepAgora(tipo)); filaPrepNuvem = r.catch(() => {}); return r; }
+async function publicarPendentesPrepAgora(tipo) {
+    const c = PREP_NUVEM[tipo], pend = obterPendPrep(c); if (!Object.keys(pend).length) return true;
     if (!supabaseClient || !sessaoAdminAtual) return false;
     try {
-        const agora = new Date().toISOString(), por = String((sessaoAdminAtual.user && sessaoAdminAtual.user.email) || '').split('@')[0].toUpperCase();
-        localStorage.setItem('urgentesPendentePublicar', '1');
-        const { error } = await supabaseClient.from('destino_producao').upsert({ id: 'urgentes_preparacao', dados: { chaves: [...obterUrgentesPreparacao()] }, atualizado_em: agora, atualizado_por: por }, { onConflict: 'id' });
+        const { data, error: e1 } = await supabaseClient.from('destino_producao').select('dados').eq('id', c.id).maybeSingle();
+        if (e1) throw e1;
+        const novo = c.aplicar(c.ler(data && data.dados), pend), agora = new Date().toISOString(), por = String((sessaoAdminAtual.user && sessaoAdminAtual.user.email) || '').split('@')[0].toUpperCase();
+        const { error } = await supabaseClient.from('destino_producao').upsert({ id: c.id, dados: c.dados(novo), atualizado_em: agora, atualizado_por: por }, { onConflict: 'id' });
         if (error) throw error;
-        localStorage.setItem('urgentesNuvemEm', agora); localStorage.removeItem('urgentesPendentePublicar');
+        const resta = obterPendPrep(c); Object.keys(pend).forEach(k => { if (resta[k] === pend[k]) delete resta[k]; });   // o que mudou enquanto gravava continua pendente
+        gravarLocalPrep(c.pend, resta); gravarLocalPrep(c.ls, c.aplicar(novo, resta)); localStorage.setItem(c.em, agora);
         return true;
-    } catch (e) { registrarLogDebug('error', ['Falha ao publicar as urgências da preparação: ' + e.message]); return false; }
+    } catch (e) {
+        registrarLogDebug('error', [`Falha ao publicar ${c.id}: ` + e.message]);
+        showToast('<i class="fas fa-triangle-exclamation"></i> Salvo neste computador; a nuvem falhou e vou tentar de novo depois.', true, 5000);
+        return false;
+    }
 }
-async function carregarUrgentesPreparacaoDaNuvem() {
-    if (!supabaseClient) return;
-    carregarObsPreparacaoDaNuvem(); carregarOrdemPreparacaoDaNuvem();
+// Redesenha sem tirar o foco de quem está escrevendo uma observação (espera sair do campo).
+function redesenharPrepSemAtrapalhar() {
+    const f = document.activeElement;
+    if (f && f.classList && f.classList.contains('prep-obs')) { f.addEventListener('blur', () => setTimeout(renderizarPreparacao, 0), { once: true }); return; }
+    renderizarPreparacao();
+}
+async function carregarPrepDaNuvem(tipo) {
+    const c = PREP_NUVEM[tipo];
     try {
-        if (localStorage.getItem('urgentesPendentePublicar') === '1') { if (sessaoAdminAtual) await publicarUrgentesPreparacao(); return; }
-        const v = await linhaDestinoMudou('urgentes_preparacao', 'urgentesNuvemEm'); if (v.existe && !v.mudou) return;
-        const { data, error } = await supabaseClient.from('destino_producao').select('dados, atualizado_em').eq('id', 'urgentes_preparacao').maybeSingle();
+        if (Object.keys(obterPendPrep(c)).length) await publicarPendentesPrep(tipo);
+        const v = await linhaDestinoMudou(c.id, c.em); if (v.existe && !v.mudou) return;
+        const { data, error } = await supabaseClient.from('destino_producao').select('dados').eq('id', c.id).maybeSingle();
         if (error) throw error;
-        if (!data || data.atualizado_em === localStorage.getItem('urgentesNuvemEm')) return;
-        localStorage.setItem('urgentesPreparacao', JSON.stringify((data.dados && data.dados.chaves) || []));
-        localStorage.setItem('urgentesNuvemEm', data.atualizado_em);
-        renderizarPreparacao();
-    } catch (e) { registrarLogDebug('error', ['Falha ao carregar as urgências da preparação: ' + e.message]); }
+        if (!data || !data.dados) return;
+        const novo = c.aplicar(c.ler(data.dados), obterPendPrep(c)), mudou = JSON.stringify(novo) !== localStorage.getItem(c.ls);
+        gravarLocalPrep(c.ls, novo); localStorage.setItem(c.em, v.em || '');
+        if (mudou) redesenharPrepSemAtrapalhar();
+    } catch (e) { registrarLogDebug('error', [`Falha ao carregar ${c.id}: ` + e.message]); }
 }
+async function carregarUrgentesPreparacaoDaNuvem() {   // urgentes + observações + ordem manual
+    if (!supabaseClient) return;
+    if (localStorage.getItem('urgentesPendentePublicar') === '1') {   // versão anterior deixou marcações sem enviar: sobem como pendentes
+        const pend = obterPendPrep(PREP_NUVEM.urgentes); obterUrgentesPreparacao().forEach(k => { if (!(k in pend)) pend[k] = true; });
+        gravarLocalPrep(PREP_NUVEM.urgentes.pend, pend); localStorage.removeItem('urgentesPendentePublicar');
+    }
+    carregarOrdemPreparacaoDaNuvem();
+    await Promise.all([carregarPrepDaNuvem('urgentes'), carregarPrepDaNuvem('obs')]);
+}
+
+function obterUrgentesPreparacao() { return new Set(lerJSONLocal('urgentesPreparacao', []) || []); }
 async function alternarUrgentePreparacao(chave) {
     if (!exigirAdminOuUsuario('marcar OP como urgente')) return;
-    const u = obterUrgentesPreparacao(); if (u.has(chave)) u.delete(chave); else u.add(chave);
-    localStorage.setItem('urgentesPreparacao', JSON.stringify([...u]));
-    if (u.has(chave)) {   // janela com ordem manual: a urgente vai pro topo (sem ordem manual, a ordem automática já põe urgentes primeiro)
+    const ligar = !obterUrgentesPreparacao().has(chave);
+    mudarPrepLocal('urgentes', chave, ligar);
+    if (ligar) {   // janela com ordem manual: a urgente vai pro topo (sem ordem manual, a ordem automática já põe urgentes primeiro)
         const todas = obterOrdemPrep(), mexidos = [];
         obterOPsPreparacao().filter(o => chaveOPPrep(o) === chave && (todas[o.local] || []).length).forEach(o => { const k = chaveLinhaPrep(o); todas[o.local] = [k, ...todas[o.local].filter(x => x !== k)]; mexidos.push(o.local); });
         if (mexidos.length) { salvarOrdemPrepLocal(todas); publicarOrdemPrepNaNuvem([...new Set(mexidos)]); }
     }
     renderizarPreparacao();
-    publicarUrgentesPreparacao();
+    await publicarPendentesPrep('urgentes');
 }
 
-// ---- OBSERVAÇÃO por OP: texto livre, compartilhado (linha 'obs_preparacao' da tabela destino_producao) ----
-// Ao salvar, lê a nuvem e troca SÓ a chave editada (duas pessoas editando OPs diferentes não se sobrescrevem).
-function obterObsPreparacao() { try { return JSON.parse(localStorage.getItem('obsPreparacao') || '{}') || {}; } catch (e) { return {}; } }
-async function salvarObsPreparacao(chave, texto) {
+function obterObsPreparacao() { return lerJSONLocal('obsPreparacao', {}) || {}; }
+// Texto da OP. As anotações antigas eram por local ("ciclo-OP|LOCAL|I"): enquanto ninguém editar, vale a do local em que a OP está
+// e, se ali não tem, a da etapa mais adiantada (ordem das janelas em GRUPOS_PREPARACAO).
+function obsDaOPPrep(o, obs) {
+    const k = chaveOPPrep(o); if (obs[k]) return obs[k];
+    if (obs[chaveLinhaPrep(o)]) return obs[chaveLinhaPrep(o)];
+    const rank = [...LOCAIS_PREPARACAO]; let melhor = '', pos = -2;
+    Object.keys(obs).forEach(x => { if (!x.startsWith(k + '|')) return; const r = rank.indexOf(x.split('|')[1]); if (r > pos) { pos = r; melhor = obs[x]; } });
+    return melhor;
+}
+async function salvarObsPreparacao(chave, texto) {   // chave = "ciclo-OP"
     if (!exigirAdminOuUsuario('escrever observação na preparação')) { renderizarPreparacao(); return; }
     texto = String(texto || '').trim().slice(0, 500);
-    const o = obterObsPreparacao(); if (texto) o[chave] = texto; else delete o[chave];
-    try { localStorage.setItem('obsPreparacao', JSON.stringify(o)); } catch (e) { /* ignora */ }
-    if (!supabaseClient || !sessaoAdminAtual) return;
-    try {
-        const { data, error: e1 } = await supabaseClient.from('destino_producao').select('dados').eq('id', 'obs_preparacao').maybeSingle();
-        if (e1) throw e1;
-        const nuvem = (data && data.dados && data.dados.obs) || {}; if (texto) nuvem[chave] = texto; else delete nuvem[chave];
-        const agora = new Date().toISOString(), por = String((sessaoAdminAtual.user && sessaoAdminAtual.user.email) || '').split('@')[0].toUpperCase();
-        const { error } = await supabaseClient.from('destino_producao').upsert({ id: 'obs_preparacao', dados: { obs: nuvem }, atualizado_em: agora, atualizado_por: por }, { onConflict: 'id' });
-        if (error) throw error;
-        localStorage.setItem('obsPreparacao', JSON.stringify(nuvem));
-    } catch (e) { registrarLogDebug('error', ['Falha ao publicar a observação da preparação: ' + e.message]); showToast('<i class="fas fa-triangle-exclamation"></i> Observação salva só neste navegador (falha na nuvem).', true, 5000); }
-}
-async function carregarObsPreparacaoDaNuvem() {
-    if (!supabaseClient) return;
-    try {
-        const v = await linhaDestinoMudou('obs_preparacao', 'obsNuvemEm'); if (v.existe && !v.mudou) return;
-        const { data, error } = await supabaseClient.from('destino_producao').select('dados').eq('id', 'obs_preparacao').maybeSingle();
-        if (error) throw error;
-        if (!data || !data.dados || !data.dados.obs) return;
-        const novo = JSON.stringify(data.dados.obs); if (novo === localStorage.getItem('obsPreparacao')) { localStorage.setItem('obsNuvemEm', v.em || ''); return; }
-        if (document.activeElement && document.activeElement.classList && document.activeElement.classList.contains('prep-obs')) return;   // não tira o foco de quem está digitando (tenta de novo no próximo ciclo)
-        localStorage.setItem('obsPreparacao', novo); localStorage.setItem('obsNuvemEm', v.em || ''); renderizarPreparacao();
-    } catch (e) { registrarLogDebug('error', ['Falha ao carregar as observações da preparação: ' + e.message]); }
+    mudarPrepLocal('obs', chave, texto);
+    document.querySelectorAll('.prep-obs').forEach(i => { if (i.dataset.op === chave && i !== document.activeElement) { i.value = texto; i.title = texto; } });   // a mesma OP em outra janela
+    await publicarPendentesPrep('obs');
 }
 
 // ---- LUPA: procura a OP em TODAS as janelas da Preparação (inteiras e partes) e leva até a linha ----
@@ -289,7 +314,7 @@ function renderizarBuscaPreparacao() {
 }
 
 // ---- ORDEM MANUAL (setinhas ▲▼): por janela (local). Guarda a lista de chaves de linha na ordem escolhida; OP nova (que não estava na lista)
-// entra no FIM, na ordem automática. Marcar urgente leva a OP pro topo da janela se ela já tem ordem manual. Nuvem: destino_producao 'ordem_preparacao'.
+// entra no FIM, na ordem automática — menos a URGENTE, que entra no TOPO (senão ela chega na janela e fica escondida lá embaixo). Marcar urgente leva a OP pro topo da janela se ela já tem ordem manual. Nuvem: destino_producao 'ordem_preparacao'.
 function obterOrdemPrep() { try { return JSON.parse(localStorage.getItem('ordemPreparacao') || '{}') || {}; } catch (e) { return {}; } }
 function salvarOrdemPrepLocal(o) { try { localStorage.setItem('ordemPreparacao', JSON.stringify(o)); } catch (e) { /* ignora */ } }
 function aplicarOrdemManualPrep(lista, local) {
@@ -297,7 +322,8 @@ function aplicarOrdemManualPrep(lista, local) {
     const pos = new Map(ord.map((k, i) => [k, i])), com = [], sem = [];
     lista.forEach(o => (pos.has(chaveLinhaPrep(o)) ? com : sem).push(o));
     com.sort((a, b) => pos.get(chaveLinhaPrep(a)) - pos.get(chaveLinhaPrep(b)));
-    return com.concat(sem);
+    const urg = obterUrgentesPreparacao(), ehUrg = o => urg.has(chaveOPPrep(o));
+    return [...sem.filter(ehUrg), ...com, ...sem.filter(o => !ehUrg(o))];
 }
 function listaDaJanelaPrep(ops, local, filtro) { return aplicarOrdemManualPrep(ops.filter(o => o.local === local && (!filtro || filtro(o))).sort(ordenarPreparacao), local); }
 async function publicarOrdemPrepNaNuvem(locais) {   // lê a linha da nuvem, troca só as janelas mexidas e grava (duas pessoas em janelas diferentes não se sobrescrevem)
@@ -414,7 +440,7 @@ function renderizarPreparacao() {
                 <td style="text-align:center;"><i class="fas fa-fire prep-urg${urg ? ' ativa' : ''}" style="cursor:pointer; color:${urg ? 'var(--cor-alerta)' : 'var(--borda-cor)'};" onclick="alternarUrgentePreparacao('${escPrep(chaveOPPrep(o))}')" title="${urg ? 'Tirar urgência' : 'Marcar como urgente'}"></i></td>
                 <td style="white-space:nowrap;"><strong>${escPrep(o.op)}</strong>${o.parte ? ' <span class="pill selo-parte" title="Esta linha é uma PARTE da OP (não a OP inteira)">PARTE</span>' : ''}<div style="font-size:10px; color:var(--texto-secundario);">ciclo ${escPrep(o.ciclo)}</div>${htmlOutrasMetades(o)}</td>
                 <td><div class="prep-produto" title="${escPrep(o.descRef)} ${escPrep(o.ref)}">${escPrep(o.descRef)}</div><div style="font-size:10px; color:var(--texto-secundario);">${escPrep(o.ref)}${o.cor ? ' · ' + escPrep(o.cor) : ''}</div></td>
-                ${colLocalProd ? `<td>${htmlLocalProd(o)}</td>` : ''}${colAtraso ? `<td style="text-align:right; white-space:nowrap;">${htmlDiasAtrasoOP(atrasoDe(o))}</td>` : ''}<td style="white-space:nowrap;">${htmlFinalPrep(o.fin, hoje)}</td><td style="text-align:right;">${htmlDiasPrep(o.dias)}</td><td class="prep-qtd" style="text-align:right; font-weight:bold;">${o.qtd}</td>${colTempo ? `<td style="text-align:right; white-space:nowrap;">${tp(o) ? tp(o).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) : '—'}</td><td class="prep-qtd" style="text-align:right; white-space:nowrap; font-weight:bold;">${fmtMinPrep((o.qtd || 0) * tp(o))}</td>` : ''}<td class="prep-qtd prep-obs-cel"><input type="text" class="prep-obs" maxlength="500" value="${escPrep(obsTodas[chaveLinhaPrep(o)] || '')}" placeholder="observação…" title="${escPrep(obsTodas[chaveLinhaPrep(o)] || '')}" onchange="salvarObsPreparacao('${escPrep(chaveLinhaPrep(o))}', this.value)"></td></tr>`; }).join('');
+                ${colLocalProd ? `<td>${htmlLocalProd(o)}</td>` : ''}${colAtraso ? `<td style="text-align:right; white-space:nowrap;">${htmlDiasAtrasoOP(atrasoDe(o))}</td>` : ''}<td style="white-space:nowrap;">${htmlFinalPrep(o.fin, hoje)}</td><td style="text-align:right;">${htmlDiasPrep(o.dias)}</td><td class="prep-qtd" style="text-align:right; font-weight:bold;">${o.qtd}</td>${colTempo ? `<td style="text-align:right; white-space:nowrap;">${tp(o) ? tp(o).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) : '—'}</td><td class="prep-qtd" style="text-align:right; white-space:nowrap; font-weight:bold;">${fmtMinPrep((o.qtd || 0) * tp(o))}</td>` : ''}<td class="prep-qtd prep-obs-cel"><input type="text" class="prep-obs" maxlength="500" data-op="${escPrep(chaveOPPrep(o))}" value="${escPrep(obsDaOPPrep(o, obsTodas))}" placeholder="observação…" title="${escPrep(obsDaOPPrep(o, obsTodas))}" onchange="salvarObsPreparacao('${escPrep(chaveOPPrep(o))}', this.value)"></td></tr>`; }).join('');
             return `<div id="prepJanela-${g.chave}-${ij}" class="prep-janela" style="border:1px solid ${cor}; border-left:6px solid ${cor}; border-radius:8px; overflow:hidden; min-width:0;">
                 <div class="prep-janela-cab" style="padding:8px 12px; background:${cor}2E; border-bottom:2px solid ${cor}; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; font-size:13px;"><strong style="display:flex; align-items:center; gap:8px;"><span style="width:12px; height:12px; border-radius:50%; background:${cor}; display:inline-block;"></span>${escPrep(j.rotulo)}</strong><span style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">${temOrdemManual ? `<button class="btn somente-admin tambem-usuario data-limite-costura-esconde-impressao" style="padding:1px 8px; font-size:10px; margin:0; background:var(--bg-card); color:var(--texto-cor); border:1px solid var(--borda-cor);" onclick="voltarOrdemAutomaticaPrep('${escPrep(localJ)}')" title="Você mexeu na ordem desta janela. Clique para voltar à ordem automática."><i class="fas fa-rotate-left"></i> ORDEM AUTOMÁTICA</button>` : ''}<span style="background:${cor}; color:white; padding:2px 10px; border-radius:12px; font-size:11px; font-weight:bold;">${lista.length} OP(s)${lista.some(o => o.parte) ? ` (${lista.filter(o => o.parte).length} parte${lista.filter(o => o.parte).length > 1 ? 's' : ''})` : ''} · ${pecas.toLocaleString('pt-BR')} peças${minJanela ? ' · ⏱ ' + fmtMinPrep(minJanela) : ''}${diasJanela ? ' · 📅 ' + fmtDiasPrep(diasJanela) : ''}${lista.filter(o => urgentes.has(chaveOPPrep(o))).length ? ' · 🔥 ' + lista.filter(o => urgentes.has(chaveOPPrep(o))).length : ''}</span><button class="btn imprimir-esconder-sempre" style="padding:3px 10px; font-size:11px; background:var(--cor-historico); color:white;" onclick="imprimirJanelaPreparacao('prepJanela-${g.chave}-${ij}')" title="Imprime só esta janela (só as OPs marcadas)"><i class="fas fa-print"></i> IMPRIMIR</button></span></div>
                 ${lista.length ? `<div class="prep-rolagem" style="max-height:460px; overflow:auto;"><table class="tabela-dados"><thead><tr><th></th><th class="data-limite-costura-esconde-impressao" title="Mudar a ordem"></th><th title="Urgente"><i class="fas fa-fire"></i></th><th>OP</th><th>Produto</th>${colLocalProd ? '<th title="Local de produção (Local Obs. da POR_OP, ou da Fila de Corte)">Local prod.</th>' : ''}${colAtraso ? '<th style="text-align:right;" title="Dias de atraso: hoje − data do pedido mais antigo que a OP atende (Análise de Pedidos). Negativo = ainda no prazo">Dias atraso</th>' : ''}<th>Final.</th><th>No local</th><th class="prep-qtd" style="text-align:right;">Qtd</th>${colTempo ? `<th style="text-align:right;" title="Minutos por peça (${escPrep(j.tempo)})">Min/peça</th><th class="prep-qtd" style="text-align:right;" title="Qtd × minutos por peça">Tempo</th>` : ''}<th class="prep-qtd" style="min-width:220px;">Observação</th></tr></thead><tbody>${linhas}</tbody></table></div>` : '<div style="padding:14px; text-align:center; color:var(--texto-secundario); font-size:12px;">Nenhuma OP neste local.</div>'}</div>`;

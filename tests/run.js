@@ -399,7 +399,7 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
       definirPessoasPreparacao('SUP', '0'); return [...ok, zera() === '—', fmtDiasPrep(0.5)];
     }), [true, true, true, true, '0,5 dia']);
     igual('observação por OP: salva, aparece no campo e persiste ao redesenhar', await p.evaluate(async () => {
-      abrirSubabaPreparacao('SUP'); const o1 = obterOPsPreparacao().find(o => o.ciclo === '211' && o.op === '1'), k1 = chaveLinhaPrep(o1); await salvarObsPreparacao(k1, '  falta botão  '); renderizarPreparacao();
+      abrirSubabaPreparacao('SUP'); const o1 = obterOPsPreparacao().find(o => o.ciclo === '211' && o.op === '1'), k1 = chaveOPPrep(o1); await salvarObsPreparacao(k1, '  falta botão  '); renderizarPreparacao();
       const inp = [...document.querySelectorAll('#prepJanela-SUP-0 tr')].find(tr => tr.querySelector('.check-prep') && tr.querySelector('.check-prep').dataset.chave === '211-1').querySelector('.prep-obs');
       const r = [inp.value, obterObsPreparacao()[k1]]; await salvarObsPreparacao(k1, ''); return [...r, k1 in obterObsPreparacao()];
     }), ['falta botão', 'falta botão', false]);
@@ -963,6 +963,35 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
         chaves.forEach((k, i) => bak[i] === null ? localStorage.removeItem(k) : localStorage.setItem(k, bak[i])); renderizarPlanoCostura();
       }
     }), [true, true, 10, 4]);
+    igual('PREPARAÇÃO: observação e urgente acompanham a OP quando ela muda de local (e a urgente entra no topo mesmo com ordem manual)', await p.evaluate(async () => {
+      const ks = ['porOPPreparacao', 'urgentesPreparacao', 'obsPreparacao', 'ordemPreparacao', 'urgentesPrepPend', 'obsPrepPend', 'urgentesNuvemEm', 'obsNuvemEm', 'ordemPrepNuvemEm'], bak = ks.map(k => localStorage.getItem(k));
+      const velho = supabaseClient, velhaS = sessaoAdminAtual, velhoP = papelUsuarioAtual, espera = ms => new Promise(r => setTimeout(r, ms));
+      ks.forEach(k => localStorage.removeItem(k)); papelUsuarioAtual = 'usuario'; sessaoAdminAtual = { user: { email: 'raquel@x.com' } };
+      const T = { obs_preparacao: { dados: { obs: { '900-9|PNP PREP PARTES SUP|I': 'antiga 17/11', '900-9|PNP SEPARAR PECAS / UNIR CORPO E PTS|I': 'antiga oficina' } }, atualizado_em: 'a' }, urgentes_preparacao: { dados: { chaves: ['900-5'] }, atualizado_em: 'a' } };
+      let falhar = false;
+      supabaseClient = { from: () => ({ upsert: async l => { await espera(15); if (falhar) return { error: { message: 'sem rede' } }; T[l.id] = JSON.parse(JSON.stringify(l)); return { error: null }; }, select: () => ({ eq: (_, id) => ({ maybeSingle: async () => { await espera(15); return { data: T[id] ? JSON.parse(JSON.stringify(T[id])) : null, error: null }; } }) }) }) };
+      const mk = (op, local, parte) => ({ op, ciclo: '900', local, parte: !!parte, ref: 'R', descRef: 'X', cor: '', qtd: 5, tipo: '', localProd: '', fin: null, dias: 1 });
+      const poe = l => localStorage.setItem('porOPPreparacao', JSON.stringify(l)), SUP = 'PNP PREP PARTES SUP', UNIR = 'PNP SEPARAR PECAS / UNIR CORPO E PTS';
+      const tela = sub => { abrirSubabaPreparacao(sub); return [...$('preparacaoConteudo').querySelectorAll('tr[data-prep-linha]')].map(tr => [tr.dataset.prepLinha.split('|')[0], tr.querySelector('.prep-obs').value, tr.querySelector('.prep-urg').classList.contains('ativa')].join('/')); };
+      try {
+        poe([mk('1', SUP), mk('2', SUP), mk('7', UNIR), mk('8', UNIR), mk('9', UNIR)]);
+        await carregarUrgentesPreparacaoDaNuvem();
+        localStorage.setItem('ordemPreparacao', JSON.stringify({ [UNIR]: ['900-7|' + UNIR + '|I', '900-8|' + UNIR + '|I'] }));
+        abrirSubabaPreparacao('SUP');
+        const inp = [...document.querySelectorAll('.prep-obs')]; inp.find(i => i.dataset.op === '900-1').value = 'vai para MS'; inp.find(i => i.dataset.op === '900-1').dispatchEvent(new Event('change'));
+        inp.find(i => i.dataset.op === '900-2').value = 'sem patch'; inp.find(i => i.dataset.op === '900-2').dispatchEvent(new Event('change'));   // as duas gravações se cruzam
+        await alternarUrgentePreparacao('900-1'); await filaPrepNuvem;
+        const nuvem = [T.obs_preparacao.dados.obs['900-1'], T.obs_preparacao.dados.obs['900-2'], T.urgentes_preparacao.dados.chaves.join()];
+        // a OP 1 anda para "Separar peças" (inteira) e deixa uma parte na outra janela
+        poe([mk('1', UNIR), mk('1', SUP, true), mk('2', SUP), mk('7', UNIR), mk('8', UNIR), mk('9', UNIR)]);
+        const depois = tela('UNIR'), parte = tela('SUP').find(x => x.startsWith('900-1'));
+        // sem rede: fica pendente, não é apagada pela nuvem e sobe depois
+        falhar = true; await salvarObsPreparacao('900-7', 'offline'); const naNuvem = T.obs_preparacao.dados.obs['900-7'];
+        falhar = false; T.obs_preparacao.atualizado_em = 'outra pessoa'; T.obs_preparacao.dados.obs['900-8'] = 'da outra pessoa'; await carregarUrgentesPreparacaoDaNuvem();
+        const o = obterObsPreparacao(); await salvarObsPreparacao('900-9', '');   // limpar tira também as antigas por local
+        return [nuvem, depois, parte, naNuvem === undefined, o['900-7'], o['900-8'], T.obs_preparacao.dados.obs['900-7'], tela('UNIR').find(x => x.startsWith('900-9'))];
+      } finally { supabaseClient = velho; sessaoAdminAtual = velhaS; papelUsuarioAtual = velhoP; ks.forEach((k, i) => bak[i] === null ? localStorage.removeItem(k) : localStorage.setItem(k, bak[i])); renderizarPreparacao(); }
+    }), [['vai para MS', 'sem patch', '900-5,900-1'], ['900-1/vai para MS/true', '900-7//false', '900-8//false', '900-9/antiga oficina/false'], '900-1/vai para MS/true', true, 'offline', 'da outra pessoa', 'offline', '900-9//false']);
     igual('excluir plano: some do navegador, grava marca na nuvem, e navegador antigo também remove ao abrir (sem reenviar)', await p.evaluate(async () => {
       const velho = supabaseClient, velhaS = sessaoAdminAtual, velhoC = window.confirm, velhoP = papelUsuarioAtual; const nuvem = {};
       supabaseClient = { from: () => ({ upsert: row => { nuvem[row.id] = row; return Promise.resolve({ error: null }); }, select: () => ({ range: () => Promise.resolve({ data: Object.values(nuvem).map(r => ({ id: r.id, dados: r.dados })), error: null }) }) }) };
