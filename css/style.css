@@ -1569,3 +1569,15 @@ body:not(:has(#aba-prioridades.ativa)) #seqAtrasoAchou { display: none; }
 @media screen { #secaoImprimirSeqCostura .tabela-dados th { white-space: normal; padding: 9px 8px; } #secaoImprimirSeqCostura .tabela-dados td { padding: 7px 8px; } }
 @media screen and (min-width: 1100px) { #secaoImprimirSeqCostura .tabela-dados td:nth-child(8) { min-width: 250px; } }
 .barra-tela .btn { padding: 9px 12px; }
+
+/* ===== RESUMO DO DIA ===== */
+.rd-titulo { font-family: var(--fonte-display); font-size: 22px; font-weight: 600; margin: 2px 2px 14px; } .rd-titulo::first-letter { text-transform: uppercase; }
+.rd-grade { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+@media (max-width: 1250px) { .rd-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); } } @media (max-width: 800px) { .rd-grade { grid-template-columns: 1fr; } }
+.rd-quadro { margin: 0; display: flex; flex-direction: column; } .rd-quadro .secao-header { min-height: 26px; } .rd-corpo { padding: 12px 16px 14px; font-size: 13.5px; }
+.rd-abrir { border: 1px solid rgba(255,255,255,.35); border-radius: 6px; background: transparent; color: white; font: inherit; font-size: 12px; padding: 3px 10px; cursor: pointer; } .rd-abrir:hover { background: rgba(255,255,255,.15); }
+.rd-nums { display: flex; gap: 18px; } .rd-num { flex: 1; min-width: 0; display: flex; flex-direction: column; } .rd-num strong { font-family: var(--fonte-display); font-size: 32px; line-height: 1.2; } .rd-num.ruim strong { color: var(--cor-alerta); } .rd-num span { color: var(--texto-secundario); font-size: 12.5px; line-height: 1.4; }
+.rd-sub { margin-top: 10px; font-size: 12px; font-weight: 700; color: var(--texto-secundario); }
+.rd-linha { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 6px; border: 0; border-bottom: 1px solid var(--borda-cor); background: transparent; color: var(--texto-cor); font: inherit; text-align: left; cursor: pointer; } .rd-linha:last-child { border-bottom: 0; } .rd-linha:hover, .rd-linha:focus-visible { background: var(--bg-painel); }
+.rd-linha > span:last-child { text-align: right; } .rd-corta { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .rd-corta + span { white-space: nowrap; }
+.rd-alerta { color: var(--cor-alerta); font-weight: 700; } .rd-ruim { color: var(--cor-alerta); } .rd-ok { color: var(--cor-despacho); } .rd-fraco, .rd-vazio { color: var(--texto-secundario); } .rd-vazio { padding: 14px 0; }

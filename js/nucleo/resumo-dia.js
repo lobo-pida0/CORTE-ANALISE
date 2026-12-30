@@ -1,0 +1,136 @@
+// 📋 RESUMO DO DIA — tela de entrada do admin: o que precisa de atenção hoje, em 6 quadros. Não calcula nada próprio: cada
+// quadro lê o mesmo resultado da tela dele (Sequência Atraso, Plano, Preparação, Análise de Pedidos) e o clique abre essa tela.
+// Cada pessoa vê só os quadros das telas que já pode abrir (abaLiberadaAgora).
+const isoResumo = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const fmtResumo = v => Math.round(Number(v) || 0).toLocaleString('pt-BR');
+const reaisResumo = v => 'R$\u00a0' + fmtResumo(v);
+const diaMesResumo = iso => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+function diaUtilAnteriorResumo(iso) {   // pula fim de semana e feriado cadastrado; dia extra conta
+    const d = new Date(iso + 'T12:00:00'), feriados = new Set(obterFeriados()), extras = new Set(obterDiasExtras());
+    do { d.setDate(d.getDate() - 1); } while (!extras.has(isoResumo(d)) && (d.getDay() === 0 || d.getDay() === 6 || feriados.has(isoResumo(d))));
+    return isoResumo(d);
+}
+
+// ---- 1. PLANILHAS: de quando é cada base. ok = de hoje (o KPI é sempre do dia útil anterior: o relatório sai depois)
+function planilhasResumo(hoje) {
+    const linhas = [], ontem = diaUtilAnteriorResumo(hoje);
+    const poe = (aba, nome, iso) => {
+        if (!abaLiberadaAgora(aba)) return;
+        const d = iso ? new Date(iso) : null, ok = !!d && !isNaN(d) && isoResumo(d) === hoje;
+        linhas.push({ aba, nome, ok, txt: !d || isNaN(d) ? 'sem data' : `${isoResumo(d) === hoje ? 'hoje' : diaMesResumo(isoResumo(d))} ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}` });
+    };
+    const poeKPI = (nome, dia) => { if (abaLiberadaAgora('aba-kpi')) linhas.push({ aba: 'aba-kpi', nome, ok: !!dia && dia >= ontem, txt: dia ? 'dados até ' + diaMesResumo(dia) : 'sem dados' }); };
+    const ultimo = lista => lista.sort().pop() || '';
+    poe('aba-prioridades', 'Sincronização das OPs', papelUsuarioAtual === 'admin' ? obterUltimaAtualizacao('bancoOPs') : versaoNuvemBaixada.global);
+    poe('aba-analise-pedidos', 'Análise de Pedidos', (estadoAP.meta || {}).basesEm || (estadoAP.meta || {}).publicadoEm);
+    poe('aba-seq-costura', 'POR_OP da Sequência', obterPorOPCosturaEm().em);
+    poe('aba-preparacao', 'POR_OP da Preparação', localStorage.getItem('porOPPreparacaoEm'));
+    poeKPI('KPI da costura', ultimo(Object.keys(obterEficienciaCostura())));
+    poeKPI('KPI do acabamento', ultimo(Object.keys(obterEfAcab())));
+    return linhas;
+}
+// ---- 2. CORTE: a mesma fila da Sequência Atraso, com a configuração dela
+function corteResumo(hoje) {
+    const cfg = obterCfgSeqAtraso(), localProd = obterLocalProducaoPorOP();
+    const R = montarSequenciaAtraso(bancoDadosOPs || [], cfg, { diasAtraso: o => diasAtrasoDaOP(o.id, o.ciclo), feriados: obterFeriados(), extras: obterDiasExtras(), localProducao: o => localProd.get(o.id) || '' });
+    const fila = R.dias.flatMap(d => d.ops.map(x => ({ x, dia: d.iso })));
+    return { total: R.total, atrasadas: R.atrasadas, hoje: R.dias.find(d => d.iso === hoje) || null, capacidade: Number(cfg.capacidade) || 0,
+        piores: fila.filter(a => a.x.atraso > 0).sort((a, b) => b.x.atraso - a.x.atraso).slice(0, 5) };
+}
+// ---- 3 e 4. PLANO de um dia, por tipo
+function planoResumo(dia) {
+    return TIPOS_PLANO.map(tipo => {
+        const planos = obterPlanosCostura(tipo), plano = planos[dia];
+        // só cobra plano de quem costuma ter (algum nos 15 dias antes); senão seria um aviso vermelho todo dia à toa
+        if (!plano) { const lim = new Date(dia + 'T12:00:00'); lim.setDate(lim.getDate() - 15); const de = isoResumo(lim); return { tipo, plano: null, costuma: Object.keys(planos).some(d => d >= de && d < dia) }; }
+        const r = compararPlanoCostura(dia, tipo), pecas = plano.ops.reduce((t, o) => t + (o.qtd || 0), 0), base = { tipo, plano, ops: plano.ops.length, pecas };
+        if (r.estado !== 'conferido') return { ...base, conferido: false };
+        const obs = plano.obs || {};
+        return { ...base, conferido: true, pct: r.pct, naoSairam: r.qtdNao, semJustificativa: r.itens.filter(x => x.status === 'nao' && !obs[chaveOPPlanoCostura(x)]).length };
+    });
+}
+// ---- 5. PREPARAÇÃO
+function preparacaoResumo(hoje) {
+    const ops = obterOPsPreparacao(), urg = obterUrgentesPreparacao(), distintas = f => new Set(ops.filter(f).map(chaveOPPrep)).size;
+    return { total: distintas(() => true), urgentes: distintas(o => urg.has(chaveOPPrep(o))), vencidas: distintas(o => o.fin && o.fin < hoje), paradas: distintas(o => (o.dias || 0) >= 15) };
+}
+// ---- 6. PEDIDOS
+function pedidosResumo() {
+    const R = estadoAP.resultado; if (!R) return null;
+    const fecham = MotorAnalisePedidos.situacaoPedidos(estadoAP.pedidosEfetivos || estadoAP.pedidos, R).filter(p => p.status === 'Fecha com estoque'), rs = l => l.reduce((t, p) => t + (Number(p.rsPendente) || 0), 0);
+    const bloq = fecham.filter(p => /bloq/i.test(p.situacao || ''));
+    return { atrasados: R.indicadoresPainel.atrasados, rsFalta: R.indicadoresPainel.rsFaltaAtrasado, fecham: fecham.length, rsFecham: rs(fecham), bloqueados: bloq.length, rsBloqueados: rs(bloq) };
+}
+
+function irParaResumo(aba, extra) {
+    const b = $('abrirAba-' + aba); if (b) b.click(); else abrirAba(null, aba);
+    if (extra && extra.op && $('seqAtrasoBusca')) { $('seqAtrasoBusca').value = extra.op; buscarOPSeqAtraso(1); }
+    if (extra && extra.tipo) { abrirSubabaPlano(extra.tipo); const dt = $(cfgPlano(extra.tipo).data); if (dt) { dt.value = extra.dia; renderizarPlanoCostura(); } }
+    if (extra && extra.visao) { estadoAP.visao = extra.visao; renderizarAnalisePedidos(); }
+}
+let resumoCarregandoPedidos = false;
+function renderizarResumoDia() {
+    const el = $('resumoDiaConteudo'); if (!el || !sessaoAdminAtual) return;
+    const agora = new Date(), hoje = isoResumo(agora), ontem = diaUtilAnteriorResumo(hoje), nomeTipo = { costura: 'Costura', acabamento: 'Acabamento', enfesto: 'Enfesto' };
+    const alerta = t => `<span class="rd-alerta">${t}</span>`, num = (v, rotulo, ruim) => `<div class="rd-num${ruim ? ' ruim' : ''}"><strong>${v}</strong><span>${rotulo}</span></div>`;
+    // um quadro com erro não derruba os outros
+    const quadro = (aba, icone, titulo, montar) => {
+        if (aba && !abaLiberadaAgora(aba)) return '';
+        let q; try { q = montar(); } catch (e) { registrarLogDebug('error', [`Resumo do dia, quadro "${titulo}": ` + e.message]); q = { corpo: '<div class="rd-vazio">Não consegui montar este quadro. Abra a tela dele para ver os dados.</div>' }; }
+        return `<div class="secao rd-quadro"><div class="secao-header${q.tom ? ' tom-' + q.tom : ''}"><span><i class="fas ${icone}"></i> ${titulo}</span>${aba ? `<button type="button" class="rd-abrir" data-aba="${aba}">ABRIR <i class="fas fa-arrow-right"></i></button>` : ''}</div><div class="rd-corpo">${q.corpo}</div></div>`;
+    };
+    const linhaPlano = (p, dia, direita) => `<button type="button" class="rd-linha" data-aba="aba-plano-costura" data-tipo="${p.tipo}" data-dia="${dia}"><span>${nomeTipo[p.tipo]}</span>${direita}</button>`;
+    const html = [
+        quadro('', 'fa-file-import', 'PLANILHAS', () => {
+            const l = planilhasResumo(hoje), velhas = l.filter(x => !x.ok).length;
+            return { tom: velhas ? 'alerta' : 'ok', corpo: l.map(x => `<button type="button" class="rd-linha" data-aba="${x.aba}"><span>${x.nome}</span><span>${x.ok ? `<i class="fas fa-circle-check rd-ok"></i> ${x.txt}` : alerta(`<i class="fas fa-triangle-exclamation"></i> ${x.txt}`)}</span></button>`).join('') };
+        }),
+        quadro('aba-prioridades', 'fa-scissors', 'CORTE', () => {
+            const c = corteResumo(hoje); if (!c.total) return { corpo: '<div class="rd-vazio">Nenhuma OP na fila de corte. Sincronize a planilha de OPs.</div>' };
+            return { tom: c.atrasadas ? 'alerta' : 'ok', corpo: `<div class="rd-nums">${num(fmtResumo(c.atrasadas), `atrasadas de ${fmtResumo(c.total)} OPs`, c.atrasadas > 0)}${num(c.hoje ? fmtResumo(c.hoje.pecasCap) : '0', `peças previstas hoje${c.capacidade ? ` (capacidade ${fmtResumo(c.capacidade)})` : ''}`)}</div>`
+                + (c.piores.length ? '<div class="rd-sub">Mais atrasadas</div>' + c.piores.map(a => `<button type="button" class="rd-linha" data-aba="aba-prioridades" data-op="${escHtml(a.x.chave)}" title="Ver na sequência"><span class="rd-corta"><strong>${escHtml(a.x.chave)}</strong> ${escHtml(a.x.op.desc || '')}</span><span>${alerta(a.x.atraso + ' dias')} · corta ${diaMesResumo(a.dia)}</span></button>`).join('') : '') };
+        }),
+        quadro('aba-plano-costura', 'fa-list-check', `PLANO DE ${diaMesResumo(ontem)} (DIA ANTERIOR)`, () => {
+            const ps = planoResumo(ontem), ruim = ps.some(p => p.conferido && p.pct < 80);
+            return { tom: ruim ? 'alerta' : (ps.some(p => p.conferido) ? 'ok' : ''), corpo: ps.map(p => linhaPlano(p, ontem, !p.plano ? '<span class="rd-fraco">sem plano</span>' : !p.conferido ? '<span class="rd-fraco">aguardando o relatório</span>'
+                : `<span><strong class="${p.pct < 80 ? 'rd-ruim' : 'rd-ok'}">${p.pct}%</strong> cumprido${p.naoSairam ? ` · ${p.naoSairam} não saíram` : ''}${p.semJustificativa ? ` · ${alerta(p.semJustificativa + ' sem justificativa')}` : ''}</span>`)).join('') };
+        }),
+        quadro('aba-plano-costura', 'fa-clipboard-check', 'PLANO DE HOJE', () => {
+            const ps = planoResumo(hoje);
+            return { tom: ps.some(p => !p.plano && p.costuma) ? 'alerta' : '', corpo: ps.map(p => linhaPlano(p, hoje, p.plano ? `<span><strong>${fmtResumo(p.ops)}</strong> OPs · <strong>${fmtResumo(p.pecas)}</strong> peças</span>` : p.costuma ? alerta('ainda sem plano') : '<span class="rd-fraco">sem plano</span>')).join('') };
+        }),
+        quadro('aba-preparacao', 'fa-boxes-packing', 'PREPARAÇÃO', () => {
+            const p = preparacaoResumo(hoje); if (!p.total) return { corpo: '<div class="rd-vazio">A planilha POR_OP da preparação ainda não chegou.</div>' };
+            return { tom: p.urgentes || p.vencidas ? 'alerta' : 'ok', corpo: `<div class="rd-nums">${num(fmtResumo(p.urgentes), 'urgentes', p.urgentes > 0)}${num(fmtResumo(p.vencidas), 'com finalização vencida', p.vencidas > 0)}${num(fmtResumo(p.paradas), 'há 15 dias ou mais no local', p.paradas > 0)}</div><div class="rd-sub">de ${fmtResumo(p.total)} OPs na preparação</div>` };
+        }),
+        quadro('aba-analise-pedidos', 'fa-cubes', 'PEDIDOS', () => {
+            const p = pedidosResumo(); if (!p) return { corpo: `<div class="rd-vazio">${resumoCarregandoPedidos ? '<i class="fas fa-spinner fa-spin"></i> Calculando os pedidos…' : 'As bases da Análise de Pedidos ainda não foram importadas.'}</div>` };
+            return { tom: p.atrasados ? 'alerta' : 'ok', corpo: `<div class="rd-nums">${num(fmtResumo(p.atrasados), `atrasados · faltam ${reaisResumo(p.rsFalta)}`, p.atrasados > 0)}${num(fmtResumo(p.fecham), `fecham 100% com o estoque · ${reaisResumo(p.rsFecham)}`)}</div>
+                ${p.bloqueados ? `<button type="button" class="rd-linha" data-aba="aba-analise-pedidos" data-visao="fechados"><span>Desses, estão bloqueados</span><span><strong>${fmtResumo(p.bloqueados)}</strong> · ${reaisResumo(p.rsBloqueados)}</span></button>` : ''}` };
+        })
+    ].join('');
+    el.innerHTML = `<div class="rd-titulo">${escHtml(agora.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' }))}</div><div class="rd-grade">${html}</div>`;
+}
+// Abre com o que já tem neste computador e completa com a nuvem. A Análise de Pedidos (mais pesada) é calculada uma vez, por último.
+async function abrirResumoDia() {
+    const precisaPedidos = abaLiberadaAgora('aba-analise-pedidos') && !estadoAP.resultado;
+    if (precisaPedidos) resumoCarregandoPedidos = true;
+    renderizarResumoDia();
+    const redesenha = () => { const a = $('aba-resumo'); if (a && a.classList.contains('ativa')) renderizarResumoDia(); };
+    const tarefas = [];
+    if (abaLiberadaAgora('aba-plano-costura') || abaLiberadaAgora('aba-kpi')) tarefas.push(atualizarPlanoDaNuvem());
+    if (abaLiberadaAgora('aba-preparacao')) tarefas.push(carregarUrgentesPreparacaoDaNuvem());
+    await Promise.allSettled(tarefas); redesenha();
+    if (precisaPedidos) {
+        await new Promise(r => setTimeout(r, 50));   // deixa a tela aparecer antes do cálculo
+        try { await abrirAbaAnalisePedidos(); } catch (e) { registrarLogDebug('error', ['Resumo do dia: falha ao calcular os pedidos: ' + e.message]); }
+        resumoCarregandoPedidos = false; redesenha();
+    }
+}
+function ligarEventosResumoDia() {
+    const raiz = $('resumoDiaConteudo'); if (!raiz) return;
+    raiz.addEventListener('click', e => {
+        const b = e.target.closest('[data-aba]'); if (!b) return;
+        irParaResumo(b.dataset.aba, { op: b.dataset.op, tipo: b.dataset.tipo, dia: b.dataset.dia, visao: b.dataset.visao });
+    });
+}
