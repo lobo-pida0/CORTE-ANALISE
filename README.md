@@ -112,7 +112,7 @@ Sequência e Preparação mostram de quando é o POR_OP ("POR_OP: dd/mm hh:mm"),
 A data é gravada na importação e publicada em `metadados_sistema` (id `porop`) para o papel sequência.
 
 ### Aba RESUMO — `js/nucleo/resumo-dia.js`
-Tela de entrada do admin: um quadro por setor (corte, preparação, costura e acabamento, com as 5 OPs mais atrasadas de cada) e os
+Tela de entrada do admin: um quadro por setor (matéria-prima, corte, preparação, costura e acabamento, com as 5 OPs mais atrasadas de cada) e os
 de planilhas do dia, plano do dia útil anterior, plano de hoje e pedidos.
 Não calcula nada próprio: lê o resultado de cada tela, e o clique leva até ela. Cada papel vê só os quadros das telas que já abre;
 usuário e sequência têm a aba, mas continuam entrando na tela de sempre.
