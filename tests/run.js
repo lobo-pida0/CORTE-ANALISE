@@ -419,6 +419,17 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
       definirFiltroTipoPreparacao('partes'); r.push(n()); definirFiltroTipoPreparacao('inteiras'); r.push(n()); definirFiltroTipoPreparacao('todas');
       localStorage.setItem('porOPPreparacao', JSON.stringify(bak)); renderizarPreparacao(); return r;
     }), [2, 1, true, 1, 1]);
+    igual('marcar urgente não tira a janela do lugar na tela (nem a página, nem o quadro do grupo, nem a janela voltam pro topo)', await p.evaluate(async () => {
+      const bak = localStorage.getItem('porOPPreparacao'), L = [], abaAntes = document.querySelector('.aba-conteudo.ativa');
+      ['PNP PREP PARTES SUP', 'PNP PREP GOLA E PUNHO', 'PNP COSTURA PROGAMADA'].forEach((local, j) => { for (let i = 0; i < 40; i++) L.push({ op: 'S' + j + i, ciclo: '400', local, parte: false, ref: '', descRef: 'X', cor: '', qtd: 1, tipo: '', localProd: '', fin: null, dias: i }); });
+      localStorage.setItem('porOPPreparacao', JSON.stringify(L)); abrirAba(null, 'aba-preparacao'); abrirSubabaPreparacao('SUP');
+      const jan = () => document.querySelector('#prepJanela-SUP-1 .prep-rolagem'), quadro = jan().closest('.secao-corpo');
+      quadro.scrollTop = 600; jan().scrollTop = 300; window.scrollTo(0, 700);
+      const topo = () => [Math.round(jan().getBoundingClientRect().top), jan().scrollTop], antes = topo(), visivel = jan().offsetParent !== null;
+      await alternarUrgentePreparacao('400-S120'); const depois = topo(); await alternarUrgentePreparacao('400-S120');
+      localStorage.setItem('porOPPreparacao', bak); renderizarPreparacao(); if (abaAntes) abrirAba(null, abaAntes.id); window.scrollTo(0, 0);
+      return [visivel, antes[1], JSON.stringify(antes) === JSON.stringify(depois)];
+    }), [true, 300, true]);
     igual('marcar urgente não joga a rolagem da janela pro topo', await p.evaluate(async () => {
       const bak = localStorage.getItem('porOPPreparacao'), L = [];
       for (let i = 0; i < 60; i++) L.push({ op: 'R' + i, ciclo: '400', local: 'PNP PREP PARTES SUP', parte: false, ref: '', descRef: 'X', cor: '', qtd: 1, tipo: '', localProd: '', fin: '2026-12-' + String(1 + (i % 28)).padStart(2, '0'), dias: 1 });
