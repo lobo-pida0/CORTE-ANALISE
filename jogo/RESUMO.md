@@ -9,6 +9,7 @@ Atualizado em 30/12/2026. Leia este arquivo antes de mexer no jogo.
 - **Protótipo 3D:** `jogo/prototipo-3d.html`. É uma ideia guardada para o futuro.
 - **Branch:** `claude/sweet-fermat-7lngfe`. Salvar e enviar depois de cada mudança.
 - **Link público:** https://claude.ai/artifact/4kF7EzLYd1E5oonYMidG5J (versão `1798597184-cd02`, igual ao arquivo do projeto).
+- **Álbum de fotos e vídeos (privado):** https://claude.ai/artifact/RcDv9bBGSjybF12rnaHPLo
 - **Resto do repositório:** é um aplicativo de trabalho, sem relação com o jogo. Não mexer.
 
 ## Como trabalhar
