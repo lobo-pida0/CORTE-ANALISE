@@ -514,7 +514,6 @@
     <div id="aba-prioridades" class="aba-conteudo">
         <div class="secao">
             <div class="secao-header" style="background:var(--cor-alerta);"><span><i class="fas fa-hourglass-half"></i> SEQUÊNCIA DE CORTE – POR DIAS DE ATRASO</span><span id="contSeqAtraso"></span></div>
-            <div style="padding:8px 20px 0; font-size:11px; color:var(--texto-secundario);">OPs que ainda não foram cortadas (Programação → Enfesto; as que estão no CORTE ficam fora), o maior <strong>dias de atraso</strong> primeiro (depois a Data Finalização mais próxima e a OP maior), distribuídas nos dias de corte pela capacidade em peças. Dias de atraso e pedidos vêm da Análise de Pedidos. OPs do laser não ocupam a capacidade.</div>
             <div class="secao-corpo" id="seqAtrasoConteudo"></div>
         </div>
         <!-- Lista antiga de OPs prioritárias: escondida (a aba virou SEQUÊNCIA ATRASO), mantida para não quebrar o Radar e os filtros -->
@@ -749,17 +748,7 @@
     <div id="aba-seq-costura" class="aba-conteudo">
         <div class="secao" style="margin-bottom:var(--espaco-md);">
             <div class="secao-header" style="background:var(--cor-primaria);"><span><i class="fas fa-shirt"></i> SEQUENCIAMENTO DA PRODUÇÃO</span></div>
-            <div style="display:flex; align-items:flex-end; gap:var(--espaco-md); padding:14px 20px; background:var(--bg-painel); flex-wrap:wrap;">
-                <div class="campo-meta" style="width:auto;">
-                    <label style="visibility:hidden;">.</label>
-                    <label class="btn somente-admin tambem-usuario tambem-sequencia" style="background:var(--cor-primaria); color:white; cursor:pointer; margin:0;" title="Planilha POR_OP — importação própria dessa aba, separada da Fila de Corte"><i class="fas fa-file-import"></i> IMPORTAR PLANILHA
-                        <input id="inputPorOPCostura" type="file" accept=".xlsx, .xls" style="display:none;">
-                    </label>
-                </div>
-                <div class="campo-meta" style="width:auto;">
-                    <label style="visibility:hidden;">.</label>
-                    <button class="btn" onclick="exibirHistoricoBalancoCostura()" style="background:var(--bg-card); color:var(--texto-cor); border:1px solid var(--borda-cor); margin:0;" title="Últimos balanços da costura (saídas por dia)"><i class="fas fa-clock-rotate-left"></i> HISTÓRICO DO BALANÇO</button>
-                </div>
+            <div class="barra-tela">
                 <div class="campo-meta" style="width:220px;"><label>GRUPO</label>
                     <select id="seqCostGrupo">
                         <option value="CALCA">Calça</option>
@@ -773,23 +762,26 @@
                     </select>
                 </div>
                 <div class="campo-meta" style="width:230px;"><label><i class="fas fa-magnifying-glass"></i> BUSCAR OP NA COSTURA</label><input type="search" id="seqCostBusca" placeholder="OP, referência ou descrição…" autocomplete="off"></div>
-                <div class="campo-meta" style="width:110px;"><label>Nº DE PESSOAS</label><input type="number" id="seqCostPessoas" min="1" step="1" value="5"></div>
-                <div class="campo-meta" style="width:110px;"><label>HORAS POR DIA</label><input type="number" id="seqCostHoras" min="0.5" step="0.5" value="8"></div>
-                <div class="campo-meta" style="width:110px;"><label>EFICIÊNCIA (%)</label><input type="number" id="seqCostEficiencia" min="1" max="100" step="1" value="85"></div>
-                <div style="flex:1; min-width:260px; background:var(--bg-card); border:1px solid var(--borda-cor); border-radius:8px; padding:12px 16px;">
-                    <div style="font-size:11px; color:var(--texto-secundario); text-transform:uppercase; font-weight:700;">Minutos disponíveis no dia</div>
-                    <div id="seqCostDisponivel" style="font-size:26px; font-weight:700; font-family:var(--fonte-display);">—</div>
-                </div>
-                <div class="campo-meta" style="width:auto;">
-                    <label style="visibility:hidden;">.</label>
+                <button type="button" class="btn btn-ajustar" id="btnAjustarSeqCost" onclick="alternarAjustes('seqCostAjustes', this)" aria-expanded="false" title="Pessoas, horas, eficiência, feriados e dias extras"><i class="fas fa-sliders"></i> <span id="seqCostResumoCfg">—</span> <i class="fas fa-chevron-down"></i></button>
+                <span class="barra-tela-fim">
+                    <label class="btn somente-admin tambem-usuario tambem-sequencia" style="background:var(--cor-primaria); color:white; cursor:pointer; margin:0;" title="Planilha POR_OP — importação própria dessa aba, separada da Fila de Corte"><i class="fas fa-file-import"></i> IMPORTAR PLANILHA
+                        <input id="inputPorOPCostura" type="file" accept=".xlsx, .xls" style="display:none;">
+                    </label>
+                    <button id="btnImprimirSeqCostura" class="btn" style="background:var(--cor-historico); color:white;" title="Imprime só a fila da tela, sem o resto do sistema"><i class="fas fa-print"></i> IMPRIMIR</button>
+                    <button id="btnOrdemAutomaticaEnfesto" class="btn somente-admin tambem-usuario" style="background:var(--cor-alerta); color:white; display:none;" title="Descarta a ordem que você arrumou na mão e volta a ordenar pelos dias de atraso (maior primeiro)"><i class="fas fa-rotate-left"></i> ORDEM AUTOMÁTICA</button>
+                    <label class="somente-admin tambem-sequencia" style="display:inline-flex; flex-direction:column; font-size:10px; font-weight:700; color:var(--texto-secundario); gap:2px;" title="Dia do plano em que as OPs marcadas vão ser salvas (dá para programar a semana)">DIA DO PLANO<input type="date" id="seqCostDiaPlano" style="padding:4px 6px;"></label>
+                    <button id="btnPlanoSeqCostura" class="btn somente-admin tambem-sequencia" style="background:var(--cor-despacho); color:white;" title="Salva as OPs marcadas na lista (inclusive as do VEM AÍ) no plano do dia escolhido ao lado (aba PLANO)"><i class="fas fa-clipboard-check"></i> SALVAR NO PLANO</button>
+                </span>
+                <div class="barra-tela ajustes-tela" id="seqCostAjustes" style="display:none;">
+                    <div class="campo-meta" style="width:110px;"><label>Nº DE PESSOAS</label><input type="number" id="seqCostPessoas" min="1" step="1" value="5"></div>
+                    <div class="campo-meta" style="width:110px;"><label>HORAS POR DIA</label><input type="number" id="seqCostHoras" min="0.5" step="0.5" value="8"></div>
+                    <div class="campo-meta" style="width:110px;"><label>EFICIÊNCIA (%)</label><input type="number" id="seqCostEficiencia" min="1" max="100" step="1" value="85"></div>
+                    <div class="ajustes-numero"><span>Minutos disponíveis no dia</span><strong id="seqCostDisponivel">—</strong></div>
                     <button id="btnGerenciarFeriados" class="btn somente-admin tambem-usuario" style="background:var(--cor-historico); color:white;" title="Feriados afetam o cronograma: o dia inteiro passa a valer 0 minutos disponíveis, pulado igual sábado/domingo"><i class="fas fa-calendar-xmark"></i> FERIADOS</button>
                     <button id="btnGerenciarDiasExtras" class="btn somente-admin tambem-usuario tambem-sequencia" style="background:var(--cor-despacho); color:white;" title="Dias de trabalho extra (ex.: sábado): passam a contar como dia útil no cronograma e nos prazos"><i class="fas fa-calendar-plus"></i> DIAS EXTRAS</button>
+                    <button class="btn" onclick="exibirHistoricoBalancoCostura()" style="background:var(--bg-card); color:var(--texto-cor); border:1px solid var(--borda-cor); margin:0;" title="Últimos balanços da costura (saídas por dia)"><i class="fas fa-clock-rotate-left"></i> HISTÓRICO DO BALANÇO</button>
                 </div>
-                <button id="btnImprimirSeqCostura" class="btn" style="background:var(--cor-historico); color:white;" title="Imprime só a fila da tela, sem o resto do sistema"><i class="fas fa-print"></i> IMPRIMIR</button>
-                <label class="somente-admin tambem-sequencia" style="display:inline-flex; flex-direction:column; font-size:10px; font-weight:700; color:var(--texto-secundario); gap:2px;" title="Dia do plano em que as OPs marcadas vão ser salvas (dá para programar a semana)">DIA DO PLANO<input type="date" id="seqCostDiaPlano" style="padding:4px 6px;"></label>
-                <button id="btnPlanoSeqCostura" class="btn somente-admin tambem-sequencia" style="background:var(--cor-despacho); color:white;" title="Salva as OPs marcadas na lista (inclusive as do VEM AÍ) no plano do dia escolhido ao lado (aba PLANO)"><i class="fas fa-clipboard-check"></i> SALVAR NO PLANO</button>
                 <div id="seqCapacidadeSelecao" class="seq-capacidade" title="Soma o TEMPO (MIN) das OPs marcadas (e das que já estão no plano do DIA DO PLANO, deste grupo) e compara com os MINUTOS DISPONÍVEIS NO DIA"></div>
-                <button id="btnOrdemAutomaticaEnfesto" class="btn somente-admin tambem-usuario" style="background:var(--cor-alerta); color:white; display:none;" title="Descarta a ordem que você arrumou na mão e volta a ordenar pelos dias de atraso (maior primeiro)"><i class="fas fa-rotate-left"></i> ORDEM AUTOMÁTICA</button>
                 <div id="seqCostBuscaResultado" style="display:none; flex-basis:100%;"></div>
             </div>
         </div>
@@ -869,7 +861,7 @@
                     <input id="inputTemposPreparacao" type="file" accept=".xlsx, .xls" style="display:none;"></label>
                 <span id="preparacaoDataPorOP" class="prep-selo-data"></span><span id="preparacaoTemposInfo" class="prep-selo"></span>
                 <label class="prep-busca"><i class="fas fa-magnifying-glass"></i><input type="search" id="prepBusca" placeholder="Buscar OP, referência ou descrição…" autocomplete="off"></label>
-                <div class="prep-dica"><i class="fas fa-circle-info"></i> Marque as OPs de uma janela e clique em <strong>IMPRIMIR</strong> nela: sai só aquela janela, só com as marcadas (sem marcar, sai a janela inteira). Ordem: finalização mais próxima primeiro. <span class="prep-legenda"><span class="prep-chip prep-chip-vermelho">vencida / 15+ dias</span> <span class="prep-chip prep-chip-amarelo">vence em 3 dias / 7+ dias</span></span></div>
+                <details class="ajuda"><summary title="Como funciona">?</summary><div>Marque as OPs de uma janela e clique em <strong>IMPRIMIR</strong> nela: sai só aquela janela, só com as marcadas (sem marcar, sai a janela inteira). Ordem: finalização mais próxima primeiro.</div></details><span class="prep-legenda"><span class="prep-chip prep-chip-vermelho">vencida / 15+ dias</span> <span class="prep-chip prep-chip-amarelo">vence em 3 dias / 7+ dias</span></span>
             </div>
         </div>
         <div id="prepBuscaResultado" style="display:none; margin-bottom:12px;"></div>
@@ -895,10 +887,10 @@
             <div id="planoCosturaConteudo" style="padding:14px 20px;">
                 <div style="display:flex; align-items:flex-end; gap:var(--espaco-md); flex-wrap:wrap; margin-bottom:10px;">
                     <div class="campo-meta" style="width:170px;"><label>DIA DO PLANO</label><input type="date" id="planoCosturaData"></div>
+                    <details class="ajuda"><summary title="Como funciona">?</summary><div id="planoCosturaAviso"></div></details>
                     <span id="planoCosturaStatusDia"></span>
                     <span id="planoCosturaContador" style="margin-left:auto; font-size:12px;"></span>
                 </div>
-                <div id="planoCosturaAviso" style="font-size:12px; color:var(--texto-secundario); margin-bottom:12px; padding:8px 12px; border-radius:8px; background:var(--bg-painel);"></div>
                 <div id="planoCosturaLista"></div>
             </div>
         </div>
@@ -914,10 +906,10 @@
             <div id="planoAcabConteudo" style="padding:14px 20px;">
                 <div style="display:flex; align-items:flex-end; gap:var(--espaco-md); flex-wrap:wrap; margin-bottom:10px;">
                     <div class="campo-meta" style="width:170px;"><label>DIA DO PLANO</label><input type="date" id="planoAcabData"></div>
+                    <details class="ajuda"><summary title="Como funciona">?</summary><div id="planoAcabAviso"></div></details>
                     <span id="planoAcabStatusDia"></span>
                     <span id="planoAcabContador" style="margin-left:auto; font-size:12px;"></span>
                 </div>
-                <div id="planoAcabAviso" style="font-size:12px; color:var(--texto-secundario); margin-bottom:12px; padding:8px 12px; border-radius:8px; background:var(--bg-painel);"></div>
                 <div id="planoAcabLista"></div>
             </div>
         </div>
@@ -933,10 +925,10 @@
             <div id="planoEnfConteudo" style="padding:14px 20px;">
                 <div style="display:flex; align-items:flex-end; gap:var(--espaco-md); flex-wrap:wrap; margin-bottom:10px;">
                     <div class="campo-meta" style="width:170px;"><label>DIA DO PLANO</label><input type="date" id="planoEnfData"></div>
+                    <details class="ajuda"><summary title="Como funciona">?</summary><div id="planoEnfAviso"></div></details>
                     <span id="planoEnfStatusDia"></span>
                     <span id="planoEnfContador" style="margin-left:auto; font-size:12px;"></span>
                 </div>
-                <div id="planoEnfAviso" style="font-size:12px; color:var(--texto-secundario); margin-bottom:12px; padding:8px 12px; border-radius:8px; background:var(--bg-painel);"></div>
                 <div id="planoEnfLista"></div>
             </div>
         </div>

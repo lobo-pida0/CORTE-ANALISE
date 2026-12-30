@@ -439,6 +439,33 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
         return r;
       } finally { supabaseClient = velho; sessaoAdminAtual = velhaS; papelUsuarioAtual = velhoP; ks.forEach((k, i) => bak[i] === null ? localStorage.removeItem(k) : localStorage.setItem(k, bak[i])); renderizarPreparacao(); }
     }), [1, '1,2', 'CALÇA É', true, true, false, 1, '1,2', 1, '3', 1, 2]);
+    igual('visual: ajustes recolhidos abrem pelo botão e a escolha fica gravada; resumo da capacidade no botão; título da Sequência Atraso preso ao rolar; "?" fecha ao clicar fora', await p.evaluate(async () => {
+      const abaAntes = document.querySelector('.aba-conteudo.ativa'), vel = bancoDadosOPs, velCfg = localStorage.getItem('ajustesAbertos'), velSeq = localStorage.getItem('seqAtrasoCfg'), q = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      localStorage.removeItem('ajustesAbertos'); localStorage.setItem('seqAtrasoCfg', JSON.stringify({ soComPedido: false }));
+      abrirAba(null, 'aba-seq-costura'); renderizarSequenciamentoCostura(); const aj = $('seqCostAjustes'); aj.style.display = 'none';
+      const r = [/pessoas .* min\/dia/.test($('seqCostResumoCfg').textContent)]; $('btnAjustarSeqCost').click(); r.push(aj.offsetParent !== null, ajustesAbertos('seqCostAjustes')); $('btnAjustarSeqCost').click(); r.push(aj.offsetParent === null);
+      bancoDadosOPs = Array.from({ length: 150 }, (_, i) => ({ id: String(8000 + i), ciclo: '211', etapa: 6, qtd: 100, desc: 'X', diasAtraso: 5 }));
+      abrirAba(null, 'aba-prioridades'); renderizarAbaPrioridades(); r.push($('seqAtrasoAjustes').offsetParent === null);
+      $('btnAjustarSeqAtraso').click(); renderizarAbaPrioridades(); r.push($('seqAtrasoAjustes').offsetParent !== null);   // continua aberto ao recalcular
+      const aj2 = document.querySelector('#seqAtrasoConteudo .ajuda'); aj2.open = true; document.body.click(); r.push(!aj2.open);
+      window.scrollTo(0, 2000); await new Promise(ok => setTimeout(ok, 700)); await q(); r.push(window.innerWidth < 1100 || Math.abs(document.querySelector('.seq-atraso-tabela thead th').getBoundingClientRect().top) < 2);
+      bancoDadosOPs = vel; [['ajustesAbertos', velCfg], ['seqAtrasoCfg', velSeq]].forEach(([k, v]) => v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v));
+      renderizarAbaPrioridades(); if (abaAntes) abrirAba(null, abaAntes.id); window.scrollTo(0, 0); return r;
+    }), [true, true, true, true, true, true, true, true]);
+    igual('SEQUÊNCIA ATRASO: buscar OP leva até a linha e destaca; repete na próxima com o mesmo número; destaque fica ao recalcular; fora da fila explica o motivo', await p.evaluate(async () => {
+      const abaAntes = document.querySelector('.aba-conteudo.ativa'), vel = bancoDadosOPs, ks = ['seqAtrasoCfg', 'atrasoPorOP', 'localProducaoSinc'], bak = ks.map(k => localStorage.getItem(k)), espera = ms => new Promise(r => setTimeout(r, ms));
+      localStorage.removeItem('atrasoPorOP'); localStorage.setItem('localProducaoSinc', JSON.stringify({ 9500: 'MS' })); localStorage.setItem('seqAtrasoCfg', JSON.stringify({ locaisFora: ['MS'] }));
+      const mk = (id, ciclo, mais) => ({ id: String(id), ciclo, etapa: 6, qtd: 100, desc: 'X', diasAtraso: 5, localExcel: 'PNP ENFESTO', ...mais });
+      bancoDadosOPs = [...Array.from({ length: 150 }, (_, i) => mk(8000 + i, '211')), mk(8010, '811', { diasAtraso: 1 }), mk(9500, '211'), mk(9501, '211', { etapa: 7 }), mk(9502, '211', { diasAtraso: null }), mk(9503, '211', { localExcel: 'PNP AGUARD MAT PRIMA', etapa: 0 })];
+      abrirAba(null, 'aba-prioridades'); renderizarAbaPrioridades(); window.scrollTo(0, 0);
+      const digita = v => { const i = $('seqAtrasoBusca'); i.value = v; i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); }, achada = () => [...document.querySelectorAll('.seq-atraso-achada')].map(t => t.dataset.chave).join();
+      digita('8001'); await espera(1200); const box = document.querySelector('.seq-atraso-achada').getBoundingClientRect(), r = [achada(), window.scrollY > 500, box.top > 0 && box.bottom < innerHeight, /211-8001/.test($('seqAtrasoAchou').textContent) && $('seqAtrasoAchou').getBoundingClientRect().bottom <= innerHeight && $('seqAtrasoAchou').getBoundingClientRect().top > 0];
+      renderizarAbaPrioridades(); r.push(achada());
+      digita('8010'); const p1 = achada(); digita('8010'); const p2 = achada(); digita('8010'); r.push([p1, p2, achada()].join('>')); digita('811-8010'); r.push(achada());
+      const motivo = v => { digita(v); return [achada(), $('seqAtrasoAchou') === null, $('seqAtrasoBuscaMsg').textContent.replace(/^.*?: /, '').slice(0, 24)].join('|'); };
+      r.push(motivo('9500'), motivo('9501'), motivo('211-9502'), motivo('9503'), motivo('1'.repeat(6)));
+      bancoDadosOPs = vel; ks.forEach((k, i) => bak[i] === null ? localStorage.removeItem(k) : localStorage.setItem(k, bak[i])); limparBuscaSeqAtraso(); renderizarAbaPrioridades(); if (abaAntes) abrirAba(null, abaAntes.id); window.scrollTo(0, 0); return r;
+    }), ['211-8001', true, true, true, '211-8001', '211-8010>811-8010>211-8010', '811-8010', '|true|o local de produção MS e', '|true|já está no CORTE.', '|true|não atende nenhum pedido', '|true|está aguardando matéria-', '|true|não está na Sincronizaçã']);
     igual('marcar urgente não tira a janela do lugar na tela (nem a página, nem o quadro do grupo, nem a janela voltam pro topo)', await p.evaluate(async () => {
       const bak = localStorage.getItem('porOPPreparacao'), L = [], abaAntes = document.querySelector('.aba-conteudo.ativa');
       ['PNP PREP PARTES SUP', 'PNP PREP GOLA E PUNHO', 'PNP COSTURA PROGAMADA'].forEach((local, j) => { for (let i = 0; i < 40; i++) L.push({ op: 'S' + j + i, ciclo: '400', local, parte: false, ref: '', descRef: 'X', cor: '', qtd: 1, tipo: '', localProd: '', fin: null, dias: i }); });

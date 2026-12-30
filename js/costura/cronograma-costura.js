@@ -170,6 +170,7 @@ function renderizarSequenciamentoCostura() {
     const filaComResultado = calcularCronogramaCostura(fila, minutosDisponiveis);
 
     if ($('seqCostDisponivel')) $('seqCostDisponivel').textContent = Math.round(minutosDisponiveis).toLocaleString('pt-BR');
+    if ($('seqCostResumoCfg')) { const n = id => (parseFloat($(id)?.value) || 0).toLocaleString('pt-BR'); $('seqCostResumoCfg').textContent = `${n('seqCostPessoas')} pessoas · ${n('seqCostHoras')}h · ${n('seqCostEficiencia')}% = ${Math.round(minutosDisponiveis).toLocaleString('pt-BR')} min/dia`; }
     if ($('seqCostContOPs')) $('seqCostContOPs').textContent = `${filaComResultado.length} OP(s)`;
     if (typeof renderizarEntradaCostura === 'function') executarSeguro('quadro do que vem para a costura', renderizarEntradaCostura);
     if ($('seqCostDataPorOP')) { const c = obterPorOPCosturaEm(); $('seqCostDataPorOP').innerHTML = obterPorOPCosturaDetalhado().length ? htmlSeloDataDado('POR_OP', c.em, 0, true) : ''; }
@@ -184,7 +185,7 @@ function renderizarSequenciamentoCostura() {
             $('seqCostResumoAtraso').innerHTML = '';
         } else {
             const partes = [];
-            if (jaAtrasadas > 0) partes.push(`<span style="color:var(--cor-alerta); font-weight:700;">${jaAtrasadas} já atrasada${jaAtrasadas === 1 ? '' : 's'}</span>`);
+            if (jaAtrasadas > 0) partes.push(`<span class="selo-atraso-cab">${jaAtrasadas} já atrasada${jaAtrasadas === 1 ? '' : 's'}</span>`);
             if (vaoAtrasar > 0) partes.push(`<span style="color:#E07B39; font-weight:700;">${vaoAtrasar} ${vaoAtrasar === 1 ? 'vai' : 'vão'} atrasar</span>`);
             $('seqCostResumoAtraso').innerHTML = partes.join(' · ');
         }

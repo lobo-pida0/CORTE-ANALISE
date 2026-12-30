@@ -148,6 +148,7 @@ function inicializarEventosUI() {
         });
         wireEvento('btnImprimirSeqCostura', 'click', () => { imprimirSecao('secaoImprimirSeqCostura'); });
         wireEvento('btnOrdemAutomaticaEnfesto', 'click', () => { resetarOrdemAutomaticaEnfesto(); });
+        if (ajustesAbertos('seqCostAjustes')) alternarAjustes('seqCostAjustes', $('btnAjustarSeqCost'));
         wireEvento('seqCostPessoas', 'input', () => { renderizarSequenciamentoCostura(); });
         wireEvento('seqCostHoras', 'input', () => { renderizarSequenciamentoCostura(); });
         wireEvento('seqCostEficiencia', 'input', () => { renderizarSequenciamentoCostura(); });

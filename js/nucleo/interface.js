@@ -166,3 +166,16 @@ function esconderTooltipOP() { const tt = $('tooltip-op'); if (!tt) return; tt.s
 
 // MODAIS E MENUS
 function fecharModais() { $('ctxMenu').style.display = 'none'; $('omniSearchOverlay').style.display = 'none'; $('modalFracionarOverlay').style.display = 'none'; if ($('modalDiasExtras')) $('modalDiasExtras').style.display = 'none'; $('modalGargalo').style.display = 'none'; $('modalPrioridadeClientes').style.display = 'none'; $('modalSequenciamentoFifo').style.display = 'none'; $('modalAgrupamentoReferencia').style.display = 'none'; $('modalBalancoSincronizacao').style.display = 'none'; $('modalGuiaSistema').style.display = 'none'; $('modalLoginAdmin').style.display = 'none'; $('modalPrioridadeManual').style.display = 'none'; $('modalFeriados').style.display = 'none'; $('modalBalancoUrgencias').style.display = 'none'; if ($('modalOficinasKPI')) $('modalOficinasKPI').style.display = 'none'; if ($('modalDetalheSetorKPI')) $('modalDetalheSetorKPI').style.display = 'none'; if ($('modalPedidosDaOP')) $('modalPedidosDaOP').style.display = 'none'; }
+
+// Ajustes de uma tela, recolhidos numa barra só: o botão abre/fecha e a escolha fica gravada neste navegador.
+function alternarAjustes(id, botao) {
+    const el = $(id); if (!el) return;
+    const abrir = el.style.display === 'none';
+    el.style.display = abrir ? '' : 'none'; if (botao) botao.setAttribute('aria-expanded', String(abrir));
+    const abertos = lerJSONLocal('ajustesAbertos', {}) || {}; abertos[id] = abrir;
+    try { localStorage.setItem('ajustesAbertos', JSON.stringify(abertos)); } catch (e) { /* ignora */ }
+}
+const ajustesAbertos = id => !!(lerJSONLocal('ajustesAbertos', {}) || {})[id];
+// "?" de ajuda: clicar fora (ou Esc) fecha.
+document.addEventListener('click', e => { document.querySelectorAll('details.ajuda[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('details.ajuda[open]').forEach(d => { d.open = false; }); });
