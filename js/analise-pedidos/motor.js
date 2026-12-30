@@ -699,7 +699,7 @@ const MotorAnalisePedidos = (() => {
             const f = num(l.faltaEstoque);
             if (!(f > 0) || txt(l.pedido) === '') continue;
             if (foraDoCalculo(l, cfg)) continue;
-            dem0.push({ pedido: l.pedido, rk: rkEd.rank(l), cliente: l.coligador ?? '', ref: l.ref, cor: l.cor, tam: l.tam, falta: f, prev: dataDoPedido(l), situacao: l.situacao, desc: l.desc, chegada: num(l.chegada), prior: num(l.prior), inclusao: num(l.inclusao) });
+            dem0.push({ linha: l, pedido: l.pedido, rk: rkEd.rank(l), cliente: l.coligador ?? '', ref: l.ref, cor: l.cor, tam: l.tam, falta: f, prev: dataDoPedido(l), situacao: l.situacao, desc: l.desc, chegada: num(l.chegada), prior: num(l.prior), inclusao: num(l.inclusao) });
         }
         // Empate na data: a planilha original desempata só pelo nº do pedido; na simulação usa a ordem do ERP (chegada, prior, inclusão)
         const prEst = rkEd.ativo ? [[dem0.map(d => d.rk), 1]] : [];   // estados prioritários pegam as OPs primeiro
@@ -756,7 +756,7 @@ const MotorAnalisePedidos = (() => {
             d.pecasOP = m;
             d.alocado = m >= d.demAcum ? d.falta : (m > d.demAnt ? m - d.demAnt : 0);
             d.descoberto = d.falta - d.alocado;
-            d.opsUsadas = ''; d.locaisOps = '';
+            d.opsUsadas = ''; d.locaisOps = ''; d.partes = [];
             if (d.alocado === 0) return;
             const fo = faixaO.get(d.chave); if (!fo) return;
             const porRot = new Map(), locs = [];
@@ -766,6 +766,7 @@ const MotorAnalisePedidos = (() => {
                 const q = Math.min(o.ofAcum, d.demAcum) - Math.max(o.ofAnt, d.demAnt);
                 if (q > 0) {
                     porRot.set(o.rotulo, (porRot.get(o.rotulo) || 0) + q);
+                    d.partes.push({ rotulo: o.rotulo, ciclo: o.ciclo, op: o.op, situacao: o.situacao, local: txt(o.local), et: o.et, entrada: o.entrada, pecas: q });
                     const r = o.rotulo + ': ' + txt(o.local) + ' [E' + o.et + ']';
                     if (!locs.includes(r)) locs.push(r);
                 }
@@ -968,14 +969,37 @@ const MotorAnalisePedidos = (() => {
         return {
             encontrado: !!cab, cliente: cab ? cab.nome : '', situacao: cab ? cab.situacao : '',
             pecasFalta, pecasCobertas: cobertas, cobertura: pecasFalta ? cobertas / pecasFalta : 0,
-            itensFecham: itens.filter(i => i.status === 'Fecha').length, itensTotal: itens.length, itens, ops, resumo,
-            // GRADE COMPLETA do pedido (todas as linhas pendentes, inclusive as que já fecham com estoque)
-            grade: linhasPed.filter(l => num(l.pendente) > 0).map(l => { const pend = num(l.pendente), est = Math.min(pend, num(l.fechaFisico)), falta = Math.max(0, pend - est);
-                return { ref: l.ref, desc: l.desc, produto: l.produto, cor: l.cor, tam: l.tam, pendente: pend, doEstoque: est, falta, rsPendente: num(l.rsPendente), status: falta <= 0 ? 'Fecha com estoque' : (est > 0 ? 'Parcial' : 'Sem estoque') }; }),
-            pecasPendentes: linhasPed.reduce((s, l) => s + Math.max(0, num(l.pendente)), 0), pecasEstoque: linhasPed.reduce((s, l) => s + Math.min(Math.max(0, num(l.pendente)), num(l.fechaFisico)), 0)
+            itensFecham: itens.filter(i => i.status === 'Fecha').length, itensTotal: itens.length, itens, ops, resumo
         };
     }
 
-    return { calcular, consultarPedido, ocupacaoComRemessa, simularEstoque, situacaoPedidos, quaseFechados, ordemFechamento, gargaloPorLocal, necessidadeAbastecimento, atrasadosComOPs, escopoPedidos, mesDoSerial, dataDoPedido, diasNoLocal, paresRemessa, CONFIG_PADRAO, NOMES_POSICAO, serialDeData, dataDeSerial, num, listaDe, _cmpExcel: cmpExcel };
+    // CONSULTA PEDIDO pela MESMA conta da Alocação (R = calcular(pedidos, ...), com a mesma lista de pedidos): cada linha do
+    // pedido com o que vem do estoque, o que vem de cada OP RESERVADA para ele e o que falta de verdade (sem OP).
+    function consultaPelaAlocacao(pedidos, R, numeroPedido, cfgEntrada) {
+        const cfg = { ...CONFIG_PADRAO, ...(cfgEntrada || {}) }, alvo = up(numeroPedido);
+        const linhas = (pedidos || []).filter(l => up(l.pedido) === alvo), cab = linhas[0]; if (!cab) return null;
+        const demPorLinha = new Map(); ((R && R._demanda) || []).forEach(d => { if (up(d.pedido) === alvo) demPorLinha.set(d.linha, d); });
+        const ops = new Map(), restr = new Set();
+        const grade = linhas.filter(l => num(l.pendente) > 0).map(l => {
+            const d = demPorLinha.get(l), pend = num(l.pendente), est = Math.min(pend, num(l.fechaFisico)), op = d ? d.alocado : 0, falta = Math.max(0, pend - est - op);
+            const status = falta > 0 ? (est + op > 0 ? 'Falta parte' : 'Falta tudo') : (op > 0 ? (est > 0 ? 'Estoque + OP' : 'Vem de OP') : 'No estoque');
+            ((d && d.partes) || []).forEach(x => {
+                const k = up(x.rotulo + '|' + x.local); let o = ops.get(k);
+                if (!o) { o = { ...x, pecas: 0, grades: 0, refs: [] }; ops.set(k, o); }
+                o.pecas += x.pecas; o.grades++; if (!o.refs.includes(txt(l.ref))) o.refs.push(txt(l.ref));
+            });
+            return { ref: l.ref, desc: l.desc, produto: l.produto, cor: l.cor, tam: l.tam, pendente: pend, doEstoque: est, dasOPs: op, falta, rsPendente: num(l.rsPendente), status,
+                opsUsadas: d ? d.opsUsadas : '', locaisOps: d ? d.locaisOps : '', emOPsDeOutros: falta > 0 && d ? Math.max(0, d.pecasOP - op) : 0 };
+        });
+        linhas.forEach(l => { if (txt(l.restricao)) restr.add(txt(l.restricao)); });
+        const soma = f => grade.reduce((s, g) => s + g[f], 0);
+        // a OP mais longe de terminar primeiro: é ela que segura o pedido
+        const lista = [...ops.values()].sort((a, b) => a.et - b.et || b.pecas - a.pecas);
+        return { pedido: txt(cab.pedido), cliente: txt(cab.coligador) || txt(cab.nome), nome: txt(cab.nome), estado: txt(cab.estado), situacao: txt(cab.situacao), prev: dataDoPedido(cab), chegada: num(cab.chegada) || '', prior: cab.prior,
+            restricao: [...restr].join(' / '), foraDoCalculo: foraDoCalculo(cab, cfg), grade, ops: lista, nOPs: new Set(lista.map(o => up(o.rotulo))).size,
+            pendente: soma('pendente'), doEstoque: soma('doEstoque'), dasOPs: soma('dasOPs'), falta: soma('falta'), rsPendente: soma('rsPendente') };
+    }
+
+    return { calcular, consultarPedido, consultaPelaAlocacao, ocupacaoComRemessa, simularEstoque, situacaoPedidos, quaseFechados, ordemFechamento, gargaloPorLocal, necessidadeAbastecimento, atrasadosComOPs, escopoPedidos, mesDoSerial, dataDoPedido, diasNoLocal, paresRemessa, CONFIG_PADRAO, NOMES_POSICAO, serialDeData, dataDeSerial, num, listaDe, _cmpExcel: cmpExcel };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = MotorAnalisePedidos;

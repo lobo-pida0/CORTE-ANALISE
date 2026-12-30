@@ -151,6 +151,10 @@ ABASTECIMENTO (botão próprio): o que mais precisa abastecer por causa da deman
 | `dados.js` | importa as bases (a planilha inteira ou os dois relatórios), acha as colunas pelo nome e guarda no IndexedDB; configuração no localStorage |
 | `tela.js` | as visões, busca, BAIXAR EXCEL, consulta de pedido e a tela de configuração (campos amarelos + etapas) |
 
+**Consulta pedido:** usa a mesma conta da Alocação (`consultaPelaAlocacao`): por grade, o que vem do estoque, o que vem de cada
+OP reservada para o pedido e o que falta de verdade. As outras OPs da mesma grade (de outros pedidos, sobrando ou que não
+contam) ficam recolhidas no fim, só para consulta.
+
 **Estados (teste de prioridade por estado):** em IMPORTAR BASES dá para mandar também o relatório **PEDIDOS DE VENDA A
 FATURAR** (uma linha por pedido, com a coluna **Estado**). Ele vira a base ESTADOS (pedido → estado), publicada com as outras
 (`analise_pedidos.estados`, `supabase/analise-pedidos-estados.sql`). Com ela: filtro **Estado** na barra de filtros, coluna
