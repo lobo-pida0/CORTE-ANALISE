@@ -903,7 +903,7 @@
             </div>
         </div>
         <div class="secao" style="margin-bottom:var(--espaco-md);">
-            <div class="secao-header" style="background:#35505C; display:flex; justify-content:space-between; align-items:center; gap:10px;"><span><i class="fas fa-list-check"></i> CONFERÊNCIA — O QUE SAIU DO QUE FOI PROGRAMADO</span><button id="btnExportarPlanoCostura" class="btn" onclick="exportarPlanoXRealizadoExcel('costura')" style="background:var(--cor-despacho); color:white; margin:0;" title="Baixa um Excel com o planejado x realizado de todos os planos salvos"><i class="fas fa-file-excel"></i> EXPORTAR EXCEL</button></div>
+            <div class="secao-header" style="background:#35505C; display:flex; justify-content:space-between; align-items:center; gap:10px;"><span><i class="fas fa-list-check"></i> CONFERÊNCIA — O QUE SAIU DO QUE FOI PROGRAMADO</span><span class="plano-exp-periodo" data-tipo="costura"><label>De <input type="date" class="plano-exp-de" onchange="const a = this.closest('.plano-exp-periodo').querySelector('.plano-exp-ate'); if (this.value && !a.value) a.value = this.value;"></label><label>Até <input type="date" class="plano-exp-ate"></label><button id="btnExportarPlanoCostura" class="btn" onclick="exportarPlanoXRealizadoExcel('costura')" style="background:var(--cor-despacho); color:white; margin:0;" title="Baixa o planejado x realizado do período De/Até (vazio = todos os planos). Para um dia só, use o botão EXCEL na linha do dia."><i class="fas fa-file-excel"></i> EXPORTAR EXCEL</button></span></div>
             <div id="planoCosturaConferencia" style="padding:14px 20px;"></div>
         </div>
         </div>
@@ -922,7 +922,7 @@
             </div>
         </div>
         <div class="secao" style="margin-bottom:var(--espaco-md);">
-            <div class="secao-header" style="background:#35505C; display:flex; justify-content:space-between; align-items:center; gap:10px;"><span><i class="fas fa-list-check"></i> CONFERÊNCIA — O QUE SAIU DO QUE FOI PROGRAMADO (ACABAMENTO)</span><button id="btnExportarPlanoAcab" class="btn" onclick="exportarPlanoXRealizadoExcel('acabamento')" style="background:var(--cor-despacho); color:white; margin:0;" title="Baixa um Excel com o planejado x realizado de todos os planos salvos do acabamento"><i class="fas fa-file-excel"></i> EXPORTAR EXCEL</button></div>
+            <div class="secao-header" style="background:#35505C; display:flex; justify-content:space-between; align-items:center; gap:10px;"><span><i class="fas fa-list-check"></i> CONFERÊNCIA — O QUE SAIU DO QUE FOI PROGRAMADO (ACABAMENTO)</span><span class="plano-exp-periodo" data-tipo="acabamento"><label>De <input type="date" class="plano-exp-de" onchange="const a = this.closest('.plano-exp-periodo').querySelector('.plano-exp-ate'); if (this.value && !a.value) a.value = this.value;"></label><label>Até <input type="date" class="plano-exp-ate"></label><button id="btnExportarPlanoAcab" class="btn" onclick="exportarPlanoXRealizadoExcel('acabamento')" style="background:var(--cor-despacho); color:white; margin:0;" title="Baixa o planejado x realizado do período De/Até (vazio = todos os planos). Para um dia só, use o botão EXCEL na linha do dia."><i class="fas fa-file-excel"></i> EXPORTAR EXCEL</button></span></div>
             <div id="planoAcabConferencia" style="padding:14px 20px;"></div>
         </div>
         </div>
@@ -941,7 +941,7 @@
             </div>
         </div>
         <div class="secao" style="margin-bottom:var(--espaco-md);">
-            <div class="secao-header" style="background:#35505C; display:flex; justify-content:space-between; align-items:center; gap:10px;"><span><i class="fas fa-list-check"></i> CONFERÊNCIA — PLANEJADO x REALIZADO DO ENFESTO</span><button id="btnExportarPlanoEnf" class="btn" onclick="exportarPlanoXRealizadoExcel('enfesto')" style="background:var(--cor-despacho); color:white; margin:0;" title="Baixa um Excel com o planejado x realizado de todos os planos salvos do enfesto"><i class="fas fa-file-excel"></i> EXPORTAR EXCEL</button></div>
+            <div class="secao-header" style="background:#35505C; display:flex; justify-content:space-between; align-items:center; gap:10px;"><span><i class="fas fa-list-check"></i> CONFERÊNCIA — PLANEJADO x REALIZADO DO ENFESTO</span><span class="plano-exp-periodo" data-tipo="enfesto"><label>De <input type="date" class="plano-exp-de" onchange="const a = this.closest('.plano-exp-periodo').querySelector('.plano-exp-ate'); if (this.value && !a.value) a.value = this.value;"></label><label>Até <input type="date" class="plano-exp-ate"></label><button id="btnExportarPlanoEnf" class="btn" onclick="exportarPlanoXRealizadoExcel('enfesto')" style="background:var(--cor-despacho); color:white; margin:0;" title="Baixa o planejado x realizado do período De/Até (vazio = todos os planos). Para um dia só, use o botão EXCEL na linha do dia."><i class="fas fa-file-excel"></i> EXPORTAR EXCEL</button></span></div>
             <div id="planoEnfConferencia" style="padding:14px 20px;"></div>
         </div>
         </div>

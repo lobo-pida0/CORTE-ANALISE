@@ -266,11 +266,12 @@ function renderizarConferenciaPlanoCostura(tipo) {
     el.innerHTML = dias.map((d, i) => {
         const obsDia = (obterPlanosCostura(tipo)[d] || {}).obs || {};
         const r = compararPlanoCostura(d, tipo);
-        const btnExcluir = podeEditar ? `<button type="button" class="btn" style="padding:2px 8px; font-size:11px; margin:0 0 0 auto; background:var(--bg-card); color:var(--cor-alerta); border:1px solid var(--borda-cor);" onclick="event.preventDefault(); event.stopPropagation(); excluirPlanoCostura('${d}', '${tipo}')" title="Excluir este plano (some da nuvem também)"><i class="fas fa-trash"></i> EXCLUIR</button>` : '';
+        const btnExcel = `<button type="button" class="btn" style="padding:2px 8px; font-size:11px; margin:0 0 0 auto; background:var(--bg-card); color:var(--cor-despacho); border:1px solid var(--borda-cor);" onclick="event.preventDefault(); event.stopPropagation(); exportarPlanoXRealizadoExcel('${tipo}', '${d}')" title="Baixa o Excel só deste dia"><i class="fas fa-file-excel"></i> EXCEL</button>`;
+        const btnExcluir = podeEditar ? `<button type="button" class="btn" style="padding:2px 8px; font-size:11px; margin:0; background:var(--bg-card); color:var(--cor-alerta); border:1px solid var(--borda-cor);" onclick="event.preventDefault(); event.stopPropagation(); excluirPlanoCostura('${d}', '${tipo}')" title="Excluir este plano (some da nuvem também)"><i class="fas fa-trash"></i> EXCLUIR</button>` : '';
         const cab = `<strong>${formatarChaveDataBR(d)}</strong> <span style="color:var(--texto-secundario); font-size:11px;">(${r.plano.ops.length} OPs, ${fmt(r.plano.ops.reduce((t, o) => t + o.qtd, 0))} peças${r.plano.cap ? ' · ' + htmlCapacidadePlanoCostura(r.plano) : ''})</span>`;
         if (r.estado !== 'conferido') {
             const msg = r.estado === 'aguardando' ? `aguardando o relatório de ${formatarChaveDataBR(r.dataConf)}${tipo === 'enfesto' ? ' (movimentação do PNP ENFESTO no KPI)' : ''}` : `o relatório de ${formatarChaveDataBR(r.dataConf)} foi importado antes dessa versão (sem o detalhe por OP) — reimporte-o`;
-            return `<div style="border:1px solid var(--borda-cor); border-radius:8px; padding:10px 12px; margin-bottom:8px; background:var(--bg-painel); font-size:12px;">${cab} <span class="pill" style="background:var(--borda-cor); color:var(--texto-cor); margin-left:8px;">${msg}</span> ${btnExcluir}</div>`;
+            return `<div style="border:1px solid var(--borda-cor); border-radius:8px; padding:10px 12px; margin-bottom:8px; background:var(--bg-painel); font-size:12px;">${cab} <span class="pill" style="background:var(--borda-cor); color:var(--texto-cor); margin-left:8px;">${msg}</span> ${btnExcel} ${btnExcluir}</div>`;
         }
         const cor = r.pct >= 80 ? 'var(--cor-despacho)' : (r.pct >= 50 ? 'var(--cor-sugestao)' : 'var(--cor-alerta)');
         const linhas = r.itens.sort((a, b) => ({ nao: 0, parcial: 1, completa: 2 })[a.status] - ({ nao: 0, parcial: 1, completa: 2 })[b.status]).map(x => `<tr>
@@ -295,7 +296,7 @@ function renderizarConferenciaPlanoCostura(tipo) {
                 <span>conferido com <strong>${formatarChaveDataBR(r.dataConf)}</strong></span>
                 <span style="color:${cor}; font-weight:900; font-size:15px;">${r.pct}% cumprido</span>
                 <span>${fmt(r.pecasCumpridas)} de ${fmt(r.pecasProgramadas)} peças</span>
-                ${btnExcluir}
+                ${btnExcel}${btnExcluir}
                 <span style="color:var(--cor-despacho);">${r.qtdCompletas} completas</span><span style="color:var(--cor-sugestao);">${r.qtdParciais} parciais</span><span style="color:var(--cor-alerta);">${r.qtdNao} não saíram</span></summary>
             <table class="tabela-dados plano-conf-tabela" style="width:100%; margin-top:8px;"><colgroup><col style="width:120px;"><col style="width:30%;"><col style="width:110px;"><col style="width:100px;"><col style="width:70px;"><col style="width:170px;"><col></colgroup>
                 <thead><tr><th>OP</th><th>GRUPO / PRODUTO</th><th>FINALIZAÇÃO (SALVA)</th><th style="text-align:right;">PROGRAMADO</th><th style="text-align:right;">SAIU</th><th>SITUAÇÃO</th><th>OBSERVAÇÃO / JUSTIFICATIVA</th></tr></thead><tbody>${linhas}</tbody></table>${extras}
@@ -324,38 +325,44 @@ function abrirSubabaPlano(tipo) {
     renderizarPlanoCostura();
 }
 
-// ---- EXPORTAR EXCEL: planejado x realizado de todos os planos salvos (um tipo por vez: costura, acabamento ou enfesto).
+// ---- EXPORTAR EXCEL: planejado x realizado dos planos salvos (um tipo por vez: costura, acabamento ou enfesto).
+// de/ate ('AAAA-MM-DD', vazios = sem limite): só os planos desse período; o botão EXCEL de cada dia manda o mesmo dia nos dois.
 // Aba PLANEJADO x REALIZADO = uma linha por OP de cada dia (+ o que saiu sem estar no plano); aba RESUMO = uma linha por dia.
-function montarPlanoXRealizado(tipo) {
-    const dias = Object.keys(obterPlanosCostura(tipo)).sort();
+function montarPlanoXRealizado(tipo, de, ate) {
+    const planos = obterPlanosCostura(tipo), dias = Object.keys(planos).filter(d => (!de || d >= de) && (!ate || d <= ate)).sort();
     const resumo = [['DATA DO PLANO', 'OPs NO PLANO', 'PEÇAS PROGRAMADAS', 'PEÇAS QUE SAÍRAM (DO PLANO)', '% CUMPRIDO', 'OPs COMPLETAS', 'OPs PARCIAIS', 'OPs QUE NÃO SAÍRAM', 'OPs FORA DO PLANO', 'PEÇAS FORA DO PLANO', 'PESSOAS', 'HORAS/DIA', 'EFICIÊNCIA USADA (%)', 'SITUAÇÃO']];
-    const detalhe = [['DATA DO PLANO', 'CICLO', 'OP', 'GRUPO', 'DESCRIÇÃO', 'FINALIZAÇÃO (SALVA)', 'PROGRAMADO', 'SAIU', 'FALTAM', '% DA OP', 'SITUAÇÃO']];
+    const detalhe = [['DATA DO PLANO', 'CICLO', 'OP', 'GRUPO', 'DESCRIÇÃO', 'FINALIZAÇÃO (SALVA)', 'PROGRAMADO', 'SAIU', 'FALTAM', '% DA OP', 'SITUAÇÃO', 'OBSERVAÇÃO / JUSTIFICATIVA']];
     const nomeSit = { completa: 'SAIU POR COMPLETO', parcial: 'SAIU PARCIAL', nao: 'NÃO SAIU' };
     dias.forEach(d => {
         const r = compararPlanoCostura(d, tipo), data = formatarChaveDataBR(d), cap = r.plano.cap || {};
+        const obsDia = planos[d].obs || {}, obsDe = o => obsDia[chaveOPPlanoCostura(o)] || '';
         const prog = r.plano.ops.reduce((t, o) => t + o.qtd, 0);
         const comum = [cap.pessoas ?? '', cap.horas ?? '', cap.ef ?? ''];
         if (r.estado !== 'conferido') {
             const sit = r.estado === 'aguardando' ? 'AGUARDANDO RELATÓRIO' : 'RELATÓRIO SEM DETALHE POR OP (reimportar)';
             resumo.push([data, r.plano.ops.length, prog, '', '', '', '', '', '', '', ...comum, sit]);
-            r.plano.ops.forEach(o => detalhe.push([data, o.ciclo || '', o.op, o.grupo || '', o.desc || '', formatarDataBR(o.fin) || '', o.qtd, '', '', '', sit]));
+            r.plano.ops.forEach(o => detalhe.push([data, o.ciclo || '', o.op, o.grupo || '', o.desc || '', formatarDataBR(o.fin) || '', o.qtd, '', '', '', sit, obsDe(o)]));
             return;
         }
         resumo.push([data, r.plano.ops.length, r.pecasProgramadas, r.pecasCumpridas, r.pct, r.qtdCompletas, r.qtdParciais, r.qtdNao, r.extras.length, r.pecasExtras, ...comum, 'CONFERIDO']);
-        r.itens.forEach(x => detalhe.push([data, x.ciclo || '', x.op, x.grupo || '', x.desc || '', formatarDataBR(x.fin) || '', x.qtd, x.saiu, Math.max(0, x.qtd - x.saiu), x.qtd ? Math.round(Math.min(x.saiu, x.qtd) / x.qtd * 100) : 0, nomeSit[x.status]]));
-        r.extras.forEach(x => { const sep = String(x.chave).split('-'); detalhe.push([data, sep.length > 1 ? sep[0] : '', sep.length > 1 ? sep.slice(1).join('-') : x.chave, '', '', '', 0, x.saiu, '', '', 'SAIU SEM ESTAR NO PLANO']); });
+        r.itens.forEach(x => detalhe.push([data, x.ciclo || '', x.op, x.grupo || '', x.desc || '', formatarDataBR(x.fin) || '', x.qtd, x.saiu, Math.max(0, x.qtd - x.saiu), x.qtd ? Math.round(Math.min(x.saiu, x.qtd) / x.qtd * 100) : 0, nomeSit[x.status], obsDe(x)]));
+        r.extras.forEach(x => { const sep = String(x.chave).split('-'); detalhe.push([data, sep.length > 1 ? sep[0] : '', sep.length > 1 ? sep.slice(1).join('-') : x.chave, '', '', '', 0, x.saiu, '', '', 'SAIU SEM ESTAR NO PLANO', '']); });
     });
     return { dias, resumo, detalhe };
 }
-function exportarPlanoXRealizadoExcel(tipo) {
+// Sem "dia": usa o período De/Até do cabeçalho da conferência (vazio = todos os planos).
+function exportarPlanoXRealizadoExcel(tipo, dia) {
     if (!exigirBibliotecaExcel()) return;
-    const m = montarPlanoXRealizado(tipo);
-    if (!m.dias.length) return alert('Ainda não há planos salvos pra exportar.');
+    const campo = q => { const el = document.querySelector(`.plano-exp-periodo[data-tipo="${tipo}"] .plano-exp-${q}`); return el ? el.value : ''; };
+    let de = dia || campo('de'), ate = dia || campo('ate');
+    if (de && ate && de > ate) [de, ate] = [ate, de];
+    const m = montarPlanoXRealizado(tipo, de, ate);
+    if (!m.dias.length) return alert(de || ate ? 'Não há plano salvo nesse período.' : 'Ainda não há planos salvos pra exportar.');
     const wb = XLSX.utils.book_new();
-    [['PLANEJADO x REALIZADO', m.detalhe, [14, 8, 10, 14, 40, 18, 12, 10, 10, 10, 26]], ['RESUMO POR DIA', m.resumo, [14, 12, 18, 22, 12, 14, 14, 18, 16, 18, 10, 10, 18, 26]]].forEach(([nome, linhas, larg]) => {
+    [['PLANEJADO x REALIZADO', m.detalhe, [14, 8, 10, 14, 40, 18, 12, 10, 10, 10, 26, 60]], ['RESUMO POR DIA', m.resumo, [14, 12, 18, 22, 12, 14, 14, 18, 16, 18, 10, 10, 18, 26]]].forEach(([nome, linhas, larg]) => {
         const ws = XLSX.utils.aoa_to_sheet(linhas); ws['!cols'] = larg.map(w => ({ wch: w })); XLSX.utils.book_append_sheet(wb, ws, nome);
     });
-    XLSX.writeFile(wb, `Plano_${cfgPlano(tipo).nome}_planejado_x_realizado_${hojeISOLocalPlanoCostura()}.xlsx`);
+    XLSX.writeFile(wb, `Plano_${cfgPlano(tipo).nome}_planejado_x_realizado_${!de && !ate ? hojeISOLocalPlanoCostura() : (m.dias.length === 1 ? m.dias[0] : m.dias[0] + '_a_' + m.dias[m.dias.length - 1])}.xlsx`);
     showToast(`<i class="fas fa-file-excel"></i> Planejado x realizado do ${cfgPlano(tipo).nome} exportado (${m.dias.length} dia(s)).`);
 }
 

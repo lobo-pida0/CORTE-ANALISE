@@ -925,6 +925,24 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
       const l = m.detalhe.filter(r => r[0] === dia).map(r => [r[2], r[6], r[7], r[8], r[9], r[10]]);
       return [l, m.resumo.find(r => r[0] === dia).slice(1, 10), !!document.getElementById('btnExportarPlanoAcab'), !!document.getElementById('btnExportarPlanoCostura')];
     }), [[['801', 100, 100, 0, 100, 'SAIU POR COMPLETO'], ['802', 60, 20, 40, 33, 'SAIU PARCIAL'], ['899', 0, 7, '', '', 'SAIU SEM ESTAR NO PLANO']], [2, 160, 120, 75, 1, 1, 0, 1, 7], true, true]);
+    igual('exportar plano: a observação sai no Excel; botão EXCEL baixa só o dia; De/Até filtra o período; vazio traz tudo', await p.evaluate(() => {
+      const hoje = hojeISOLocalPlanoCostura(), bak = localStorage.getItem('planoAcabamento'), pl = obterPlanosCostura('acabamento');
+      pl[hoje].obs = { '211-802': 'faltou linha' };
+      pl['2026-01-05'] = { ops: [{ op: '9', ciclo: '211', grupo: 'Acabamento', qtd: 5, desc: 'x' }], obs: { '211-9': 'antiga' }, salvoEm: '2026-01-05T10:00:00Z' };
+      pl['2026-01-07'] = { ops: [{ op: '10', ciclo: '211', grupo: 'Acabamento', qtd: 6, desc: 'y' }], salvoEm: '2026-01-07T10:00:00Z' };
+      salvarPlanosCostura(pl, 'acabamento'); renderizarPlanoCostura();
+      const velho = XLSX.writeFile, saidas = [];
+      XLSX.writeFile = (wb, nome) => { const l = XLSX.utils.sheet_to_json(wb.Sheets['PLANEJADO x REALIZADO'], { header: 1, defval: '' }); saidas.push([nome.replace(/^.*realizado_/, '').replace(hoje, 'HOJE'), wb.Sheets['RESUMO POR DIA'] ? XLSX.utils.sheet_to_json(wb.Sheets['RESUMO POR DIA'], { header: 1 }).length - 1 : 0, l[0][11], l.slice(1).filter(r => r[11]).map(r => r[2] + ':' + r[11]).join()]); };
+      try {
+        const caixa = document.querySelector('.plano-exp-periodo[data-tipo="acabamento"]'), de = caixa.querySelector('.plano-exp-de'), ate = caixa.querySelector('.plano-exp-ate');
+        [...$('planoAcabConferencia').querySelectorAll('button')].find(b => b.textContent.trim() === 'EXCEL').click();   // linha do dia mais recente = hoje
+        de.value = '2026-01-05'; de.dispatchEvent(new Event('change')); $('btnExportarPlanoAcab').click();   // só De: o Até acompanha
+        ate.value = '2026-01-07'; $('btnExportarPlanoAcab').click();
+        de.value = ate.value = ''; $('btnExportarPlanoAcab').click();
+      } finally { XLSX.writeFile = velho; localStorage.setItem('planoAcabamento', bak); renderizarPlanoCostura(); }
+      const T = 'OBSERVAÇÃO / JUSTIFICATIVA', total = saidas[3][1];
+      return [saidas.slice(0, 3), saidas[3][0], total >= 3, saidas[3][3], T];
+    }), [[['HOJE.xlsx', 1, 'OBSERVAÇÃO / JUSTIFICATIVA', '802:faltou linha'], ['2026-01-05.xlsx', 1, 'OBSERVAÇÃO / JUSTIFICATIVA', '9:antiga'], ['2026-01-05_a_2026-01-07.xlsx', 2, 'OBSERVAÇÃO / JUSTIFICATIVA', '9:antiga']], 'HOJE.xlsx', true, '9:antiga,802:faltou linha', 'OBSERVAÇÃO / JUSTIFICATIVA']);
     igual('excluir plano: some do navegador, grava marca na nuvem, e navegador antigo também remove ao abrir (sem reenviar)', await p.evaluate(async () => {
       const velho = supabaseClient, velhaS = sessaoAdminAtual, velhoC = window.confirm, velhoP = papelUsuarioAtual; const nuvem = {};
       supabaseClient = { from: () => ({ upsert: row => { nuvem[row.id] = row; return Promise.resolve({ error: null }); }, select: () => ({ range: () => Promise.resolve({ data: Object.values(nuvem).map(r => ({ id: r.id, dados: r.dados })), error: null }) }) }) };
