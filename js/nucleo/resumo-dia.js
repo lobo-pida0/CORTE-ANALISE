@@ -59,6 +59,20 @@ function sequenciaResumo(grupos) {
     const unicas = f => new Set(itens.filter(f).map(i => i.chave)).size, pecas = f => itens.filter(f).reduce((t, i) => t + i.qtd, 0);
     return { total: unicas(() => true), atrasadas: unicas(i => i.dias > 0), pecas: pecas(() => true), pecasAndamento: pecas(i => i.andamento), piores: piorPrimeiroResumo(itens) };
 }
+// ---- MATÉRIA-PRIMA: OPs paradas nesses 3 locais (ocupação da Análise de Pedidos — a Sincronização não traz os três juntos)
+const LOCAIS_MP_RESUMO = [['PNP AGUARD MATERIA PRIMA', 'aguardando'], ['PNP AGUARD PROGRAMACAO-MAT PRIMA ESTOQUE', 'MP estoque'], ['PNP ANALISE DE MATERIA PRIMA', 'em análise']];
+function materiaPrimaResumo() {
+    if (!estadoAP.ocupacao) return null;
+    const nomes = new Map(LOCAIS_MP_RESUMO), porOP = new Map();
+    for (const o of estadoAP.ocupacao) {   // uma linha por tamanho → uma por OP + local
+        const local = String(o.local || '').trim().toUpperCase(); if (!nomes.has(local)) continue;
+        const chave = montarChaveOP(o.ciclo, o.op), k = chave + '|' + local; let a = porOP.get(k);
+        if (!a) { a = { chave, op: String(o.op), ciclo: String(o.ciclo || ''), local, onde: nomes.get(local), desc: o.descRef || o.ref || '', qtd: 0, dias: Number(diasAtrasoDaOP(o.op, o.ciclo)) || 0 }; porOP.set(k, a); }
+        a.qtd += Number(o.qtd) || 0;
+    }
+    const itens = [...porOP.values()], conta = f => new Set(itens.filter(f).map(i => i.chave)).size, pecas = f => itens.filter(f).reduce((t, i) => t + i.qtd, 0);
+    return { total: conta(() => true), pecas: pecas(() => true), atrasadas: conta(i => i.dias > 0), piores: piorPrimeiroResumo(itens), locais: LOCAIS_MP_RESUMO.map(([l, nome]) => ({ nome, ops: conta(i => i.local === l), pecas: pecas(i => i.local === l) })) };
+}
 const GRUPOS_COSTURA_RESUMO = ['CALCA', 'CAMISA', 'MALHA', 'JAQUETA_GANDOLA_PARKA', 'HIBRIDA'];
 // ---- 5. PREPARAÇÃO
 function preparacaoResumo(hoje) {
@@ -84,7 +98,7 @@ function irParaResumo(aba, extra) {
     else if (extra && extra.grupo && aba === 'aba-seq-costura') { $('seqCostGrupo').value = extra.grupo; renderizarSequenciamentoCostura(); }
     if (extra && extra.linha && aba === 'aba-preparacao') irParaOPNaPreparacao(extra.grupo, Number(extra.ij), extra.linha);
     if (extra && extra.tipo) { abrirSubabaPlano(extra.tipo); const dt = $(cfgPlano(extra.tipo).data); if (dt) { dt.value = extra.dia; renderizarPlanoCostura(); } }
-    if (extra && extra.visao) { estadoAP.visao = extra.visao; renderizarAnalisePedidos(); }
+    if (extra && extra.visao) { estadoAP.visao = extra.visao; if (extra.busca) estadoAP.busca[extra.visao] = extra.busca; renderizarAnalisePedidos(); }
 }
 let resumoCarregandoPedidos = false;
 function renderizarResumoDia() {
@@ -92,10 +106,10 @@ function renderizarResumoDia() {
     const agora = new Date(), hoje = isoResumo(agora), ontem = diaUtilAnteriorResumo(hoje), nomeTipo = { costura: 'Costura', acabamento: 'Acabamento', enfesto: 'Enfesto' };
     const alerta = t => `<span class="rd-alerta">${t}</span>`, num = (v, rotulo, ruim) => `<div class="rd-num${ruim ? ' ruim' : ''}"><strong>${v}</strong><span>${rotulo}</span></div>`;
     // um quadro com erro não derruba os outros
-    const quadro = (aba, icone, titulo, montar, grupo) => {
+    const quadro = (aba, icone, titulo, montar, grupo, attrsAbrir) => {
         if (aba && !abaLiberadaAgora(aba)) return '';
         let q; try { q = montar(); } catch (e) { registrarLogDebug('error', [`Resumo do dia, quadro "${titulo}": ` + e.message]); q = { corpo: '<div class="rd-vazio">Não consegui montar este quadro. Abra a tela dele para ver os dados.</div>' }; }
-        return `<div class="secao rd-quadro"><div class="secao-header${q.tom ? ' tom-' + q.tom : ''}"><span><i class="fas ${icone}"></i> ${titulo}</span>${aba ? `<button type="button" class="rd-abrir" data-aba="${aba}"${grupo ? ` data-grupo="${grupo}"` : ''}>ABRIR <i class="fas fa-arrow-right"></i></button>` : ''}</div><div class="rd-corpo">${q.corpo}</div></div>`;
+        return `<div class="secao rd-quadro"><div class="secao-header${q.tom ? ' tom-' + q.tom : ''}"><span><i class="fas ${icone}"></i> ${titulo}</span>${aba ? `<button type="button" class="rd-abrir" data-aba="${aba}"${grupo ? ` data-grupo="${grupo}"` : ''}${attrsAbrir || ''}>ABRIR <i class="fas fa-arrow-right"></i></button>` : ''}</div><div class="rd-corpo">${q.corpo}</div></div>`;
     };
     const linhaPlano = (p, dia, direita) => `<button type="button" class="rd-linha" data-aba="aba-plano-costura" data-tipo="${p.tipo}" data-dia="${dia}"><span>${nomeTipo[p.tipo]}</span>${direita}</button>`;
     const linhaOP = (a, aba, attrs, fim) => `<button type="button" class="rd-linha" data-aba="${aba}" ${attrs} title="${escHtml(a.chave)} ${escHtml(a.desc)} — clique para ver"><span class="rd-corta"><strong>${escHtml(a.chave)}</strong> ${escHtml(a.desc)}</span><span>${alerta(fmtResumo(a.dias) + (a.dias === 1 ? ' dia' : ' dias'))} · ${escHtml(fim)}</span></button>`;
@@ -104,7 +118,12 @@ function renderizarResumoDia() {
         const q = sequenciaResumo(grupos); if (!q.total) return { corpo: '<div class="rd-vazio">Nenhuma OP nesta fila. Confira a POR_OP da Sequência.</div>' };
         return { tom: q.atrasadas ? 'alerta' : 'ok', corpo: `<div class="rd-nums">${num(fmtResumo(q.atrasadas), `atrasadas de ${fmtResumo(q.total)} OPs`, q.atrasadas > 0)}${num(fmtResumo(q.pecasAndamento), 'peças em andamento' + (q.pecas > q.pecasAndamento ? ` · ${fmtResumo(q.pecas - q.pecasAndamento)} aguardando` : ''))}</div>` + listaPiores(q.piores, 'aba-seq-costura') };
     }, grupoAbrir);
-    const html = [
+    const setores = [
+        quadro('aba-analise-pedidos', 'fa-scroll', 'MATÉRIA-PRIMA', () => {
+            const m = materiaPrimaResumo(); if (!m) return { corpo: `<div class="rd-vazio">${resumoCarregandoPedidos ? '<i class="fas fa-spinner fa-spin"></i> Carregando…' : 'A ocupação da Análise de Pedidos ainda não foi importada.'}</div>` };
+            return { tom: m.atrasadas ? 'alerta' : 'ok', corpo: `<div class="rd-nums">${m.locais.map(l => num(fmtResumo(l.ops), `${l.nome}<br>${fmtResumo(l.pecas)} peças`)).join('')}</div><div class="rd-sub">Mais atrasadas (${fmtResumo(m.atrasadas)} de ${fmtResumo(m.total)} OPs)</div>`
+                + (m.piores.length ? m.piores.map(a => `<button type="button" class="rd-linha" data-pedidos-op="${escHtml(a.op)}" data-ciclo="${escHtml(a.ciclo)}" title="${escHtml(a.chave)} ${escHtml(a.desc)} — clique para ver os pedidos que ela atende"><span class="rd-corta"><strong>${escHtml(a.chave)}</strong> ${escHtml(a.desc)}</span><span>${alerta(fmtResumo(a.dias) + (a.dias === 1 ? ' dia' : ' dias'))} · ${a.onde}</span></button>`).join('') : '<div class="rd-vazio">Nenhuma OP atrasada.</div>') };
+        }, '', ' data-visao="ops" data-busca="PRIMA" title="OPs a programar que estão nos locais de matéria-prima"'),
         quadro('aba-prioridades', 'fa-scissors', 'CORTE', () => {
             const c = corteResumo(hoje); if (!c.total) return { corpo: '<div class="rd-vazio">Nenhuma OP na fila de corte. Sincronize a planilha de OPs.</div>' };
             return { tom: c.atrasadas ? 'alerta' : 'ok', corpo: `<div class="rd-nums">${num(fmtResumo(c.atrasadas), `atrasadas de ${fmtResumo(c.total)} OPs`, c.atrasadas > 0)}${num(c.hoje ? fmtResumo(c.hoje.pecasCap) : '0', `peças previstas hoje${c.capacidade ? ` (capacidade ${fmtResumo(c.capacidade)})` : ''}`)}</div>`
@@ -116,6 +135,8 @@ function renderizarResumoDia() {
         }),
         quadroSequencia('fa-shirt', 'COSTURA', GRUPOS_COSTURA_RESUMO),
         quadroSequencia('fa-box-open', 'ACABAMENTO', ['ACABAMENTO'], 'ACABAMENTO'),
+    ].join('');
+    const gerais = [
         quadro('', 'fa-file-import', 'PLANILHAS', () => {
             const l = planilhasResumo(hoje), velhas = l.filter(x => !x.ok).length;
             return { tom: velhas ? 'alerta' : 'ok', corpo: l.map(x => `<button type="button" class="rd-linha" data-aba="${x.aba}"><span>${x.nome}</span><span>${x.ok ? `<i class="fas fa-circle-check rd-ok"></i> ${x.txt}` : alerta(`<i class="fas fa-triangle-exclamation"></i> ${x.txt}`)}</span></button>`).join('') };
@@ -135,7 +156,7 @@ function renderizarResumoDia() {
                 ${p.bloqueados ? `<button type="button" class="rd-linha" data-aba="aba-analise-pedidos" data-visao="fechados"><span>Desses, estão bloqueados</span><span><strong>${fmtResumo(p.bloqueados)}</strong> · ${reaisResumo(p.rsBloqueados)}</span></button>` : ''}` };
         })
     ].join('');
-    el.innerHTML = `<div class="rd-titulo">${escHtml(agora.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' }))}</div><div class="rd-grade">${html}</div>`;
+    el.innerHTML = `<div class="rd-titulo">${escHtml(agora.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' }))}</div><div class="rd-grade">${setores}</div><div class="rd-grade rd-gerais">${gerais}</div>`;
 }
 // Abre com o que já tem neste computador e completa com a nuvem. A Análise de Pedidos (mais pesada) é calculada uma vez, por último.
 async function abrirResumoDia() {
@@ -156,7 +177,8 @@ async function abrirResumoDia() {
 function ligarEventosResumoDia() {
     const raiz = $('resumoDiaConteudo'); if (!raiz) return;
     raiz.addEventListener('click', e => {
+        const ped = e.target.closest('[data-pedidos-op]'); if (ped) { abrirPedidosDaOPSequencia(ped.dataset.pedidosOp, ped.dataset.ciclo); return; }   // matéria-prima não tem tela própria: mostra os pedidos da OP
         const b = e.target.closest('[data-aba]'); if (!b) return;
-        irParaResumo(b.dataset.aba, { op: b.dataset.op, tipo: b.dataset.tipo, dia: b.dataset.dia, visao: b.dataset.visao, grupo: b.dataset.grupo, ij: b.dataset.ij, linha: b.dataset.linha });
+        irParaResumo(b.dataset.aba, { op: b.dataset.op, tipo: b.dataset.tipo, dia: b.dataset.dia, visao: b.dataset.visao, busca: b.dataset.busca, grupo: b.dataset.grupo, ij: b.dataset.ij, linha: b.dataset.linha });
     });
 }
