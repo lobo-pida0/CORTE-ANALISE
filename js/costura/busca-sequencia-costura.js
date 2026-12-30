@@ -12,14 +12,17 @@ function buscarOPNaSequenciaCostura(texto) {
     });
     return achados;
 }
+// O destaque fica guardado por alguns segundos: a lista se redesenha quando chegam dados da nuvem e a linha nova já nasce destacada.
+const destaqueSeqCostura = { chave: '', ate: 0 };
+const estiloDestaqueSeqCostura = chave => chave === destaqueSeqCostura.chave && Date.now() < destaqueSeqCostura.ate ? 'outline:3px solid var(--cor-sugestao); outline-offset:-3px; opacity:1; background:rgba(62,124,151,.18);' : '';
 function irParaOPNaSequenciaCostura(grupo, chaveLinha) {
+    const achar = () => [...document.querySelectorAll('#seqCostListaOPs tr[data-seq-chave]')].find(x => x.dataset.seqChave === chaveLinha);
+    destaqueSeqCostura.chave = chaveLinha; destaqueSeqCostura.ate = Date.now() + 6000;
     const sel = $('seqCostGrupo'); if (sel) sel.value = grupo;
     renderizarSequenciamentoCostura();
-    const tr = [...document.querySelectorAll('#seqCostListaOPs tr[data-seq-chave]')].find(x => x.dataset.seqChave === chaveLinha);
-    if (!tr) return;
+    const tr = achar(); if (!tr) return;
     tr.scrollIntoView({ block: 'center', behavior: 'smooth' });
-    tr.style.outline = '3px solid var(--cor-sugestao)'; tr.style.outlineOffset = '-3px'; tr.style.opacity = '1';
-    setTimeout(() => { tr.style.outline = ''; tr.style.outlineOffset = ''; }, 3500);
+    setTimeout(() => { if (Date.now() < destaqueSeqCostura.ate) return; const x = achar(); if (x) ['outline', 'outlineOffset', 'background'].forEach(p => { x.style[p] = ''; }); }, 6050);
 }
 function renderizarBuscaSequenciaCostura() {
     const inp = $('seqCostBusca'), box = $('seqCostBuscaResultado'); if (!inp || !box) return;
