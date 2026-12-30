@@ -131,7 +131,7 @@ function renderizarSequenciaAtraso() {
             const o = x.op, q = Number(o.qtd) || 0; seq++; if (!o.laser || cfg.laserNaCapacidade) acum += q;
             const peds = pedidosDe(x), lp = x.localProducao || '';
             const pedTxt = peds === null ? '' : peds.map(p => p.pedido).join(', ');
-            return `<tr class="${x.atraso > 0 ? 'seq-atraso-atrasada' : ''}">
+            return `<tr data-chave="${escHtml(x.chave)}" class="${x.atraso > 0 ? 'seq-atraso-atrasada' : ''}${x.chave === buscaSeqAtraso.chave ? ' seq-atraso-achada' : ''}">
                 <td class="num">${seq}</td><td class="num">${i + 1}</td><td style="white-space:nowrap;"><strong>${escHtml(x.chave)}</strong>${x.fixo ? ' <span class="pill" style="background:var(--cor-roxo); color:white;" title="Dia fixo">fixo</span>' : ''}</td>
                 <td style="font-size:11px;">${escHtml(o.desc || '')}</td><td style="font-size:11px;">${escHtml(o.localExcel || nomesEtapas[o.etapa] || '')}</td>
                 <td style="font-size:11px;">${escHtml(lp)}${o.laser ? ' <span class="pill" style="background:var(--cor-historico); color:white;">laser</span>' : ''}</td>
@@ -147,6 +147,7 @@ function renderizarSequenciaAtraso() {
             <span class="seq-atraso-num" style="color:var(--cor-alerta);"><strong>${fmtN(R.atrasadas)}</strong> atrasadas</span>
             <span class="seq-atraso-num"><strong>${fmtN(R.dias.length)}</strong> dias${R.dias.length ? `, até ${fmtD(R.dias[R.dias.length - 1].data)}` : ''}</span>
             ${nFora ? `<span class="seq-atraso-num" title="Locais de produção desmarcados nos ajustes"><strong>${nFora}</strong> local(is) fora: ${fmtN(R.excluidas.n)} OPs</span>` : ''}
+            <span class="seq-atraso-busca"><i class="fas fa-magnifying-glass"></i><input type="search" id="seqAtrasoBusca" placeholder="Buscar OP e apertar Enter…" autocomplete="off" value="${escHtml(buscaSeqAtraso.termo)}"><button type="button" class="btn btn-acao" id="seqAtrasoBuscar">IR</button><span id="seqAtrasoBuscaMsg" role="status"></span></span>
             <span class="barra-tela-fim"><button type="button" class="btn btn-ajustar" id="btnAjustarSeqAtraso" onclick="alternarAjustes('seqAtrasoAjustes', this)" aria-expanded="${ajAberto}" title="Início, capacidade, laser, locais, prazos e dias fixos"><i class="fas fa-sliders"></i> <span>${resumoCfg}</span> <i class="fas fa-chevron-down"></i></button>
             <details class="ajuda ajuda-dir"><summary title="Como funciona">?</summary><div>Entram as OPs que ainda não foram cortadas (Programação → Enfesto; as que estão no CORTE ou aguardando matéria-prima ficam fora). Ordem: o maior <strong>dias de atraso</strong> primeiro, depois a Data Finalização mais próxima e a OP maior. São distribuídas nos dias de corte pela capacidade em peças; as do laser não ocupam a capacidade. Dias de atraso e pedidos vêm da Análise de Pedidos.</div></details></span>
         </div>
@@ -177,12 +178,70 @@ function renderizarSequenciaAtraso() {
             <th class="num">Seq.</th><th class="num">No dia</th><th>OP</th><th>Descrição</th><th>Local atual</th><th>Local de produção</th><th class="num">Peças</th><th class="num">Acum. no dia</th>
             <th>Data finalização</th><th class="num">Dias atraso</th><th>Pedidos que atende</th><th class="num">Min. enfesto</th></tr></thead>
             <tbody>${linhas || '<tr><td colspan="12" class="tabela-vazia">Nenhuma OP antes do corte. Importe a Sincronização.</td></tr>'}</tbody></table></div>`;
+    seqAtrasoAtual = R;
     if ($('contSeqAtraso')) $('contSeqAtraso').textContent = '';   // os números estão na barra logo abaixo
     // pedidos de cada OP: quem não vê a Análise busca na nuvem uma vez
     if (R.total && typeof obterPedidosPorOPGuardado === 'function' && !obterPedidosPorOPGuardado() && typeof carregarPedidosPorOPDaNuvem === 'function' && !renderizarSequenciaAtraso._buscou) {
         renderizarSequenciaAtraso._buscou = true;
         carregarPedidosPorOPDaNuvem().then(p => { if (p) renderizarSequenciaAtraso(); });
     }
+}
+// ---- BUSCA DE OP: leva até a linha e deixa marcada (continua marcada ao recalcular, até fechar ou buscar outra).
+// Aceita "5642", "211-5642" ou parte do número; com mais de uma, Enter de novo (ou PRÓXIMA) passa para a seguinte.
+const buscaSeqAtraso = { termo: '', chave: '', i: 0 };
+let seqAtrasoAtual = null;   // último cálculo desenhado
+function acharNaSeqAtraso(termo) {
+    const t = String(termo || '').trim().toUpperCase().replace(/\s+/g, ''); if (!t || !seqAtrasoAtual) return [];
+    const todas = seqAtrasoAtual.dias.flatMap(d => d.ops.map((x, i) => ({ x, d, i })));
+    const exatas = todas.filter(a => a.x.chave.toUpperCase() === t || String(a.x.op.id).toUpperCase() === t);
+    return exatas.length ? exatas : todas.filter(a => a.x.chave.toUpperCase().includes(t));
+}
+// A OP não está na fila: diz por quê, para a pessoa não achar que o sistema perdeu a OP.
+function motivoForaSeqAtraso(termo) {
+    const t = String(termo || '').trim().toUpperCase().replace(/\s+/g, ''), cfg = obterCfgSeqAtraso();
+    const o = (bancoDadosOPs || []).find(x => String(x.id).toUpperCase() === t || montarChaveOP(x.ciclo, x.id).toUpperCase() === t);
+    if (!o) return 'não está na Sincronização antes do corte (já foi cortada, espera matéria-prima ou o número está errado)';
+    if (o.etapa === 7) return 'já está no CORTE';
+    if (/AGUARD/i.test(o.localExcel || '') && /PRIMA/i.test(o.localExcel || '')) return 'está aguardando matéria-prima';
+    const lp = String((typeof obterLocalProducaoPorOP === 'function' ? obterLocalProducaoPorOP().get(o.id) : '') || '').trim().toUpperCase() || '(SEM LOCAL)';
+    const at = typeof diasAtrasoDaOP === 'function' ? diasAtrasoDaOP(o.id, o.ciclo) : null;
+    if (cfg.soComPedido && (at === null || at === undefined || at === '')) return 'não atende nenhum pedido (desmarque "Só OPs que atendem pedido" nos ajustes para ver)';
+    if ((cfg.locaisFora || []).some(v => String(v).toUpperCase() === lp)) return `o local de produção ${lp} está desmarcado nos ajustes`;
+    return 'está sem peças na Sincronização';
+}
+function buscarOPSeqAtraso(passo) {
+    const termo = ($('seqAtrasoBusca') ? $('seqAtrasoBusca').value : buscaSeqAtraso.termo).trim(), msg = $('seqAtrasoBuscaMsg');
+    if (!termo) { limparBuscaSeqAtraso(); return; }
+    const achadas = acharNaSeqAtraso(termo);
+    buscaSeqAtraso.i = termo === buscaSeqAtraso.termo && buscaSeqAtraso.chave && achadas.length ? (buscaSeqAtraso.i + (passo || 1) + achadas.length) % achadas.length : 0;
+    buscaSeqAtraso.termo = termo;
+    document.querySelectorAll('.seq-atraso-achada').forEach(tr => tr.classList.remove('seq-atraso-achada'));
+    if (!achadas.length) {
+        buscaSeqAtraso.chave = ''; mostrarAvisoBuscaSeqAtraso(null);
+        if (msg) msg.innerHTML = `<strong>${escHtml(termo)}</strong> não está na sequência: ${escHtml(motivoForaSeqAtraso(termo))}.`;
+        return;
+    }
+    if (msg) msg.textContent = '';
+    const a = achadas[buscaSeqAtraso.i]; buscaSeqAtraso.chave = a.x.chave;
+    const tr = [...document.querySelectorAll('.seq-atraso-tabela tr[data-chave]')].find(x => x.dataset.chave === a.x.chave);
+    if (tr) { tr.classList.add('seq-atraso-achada'); tr.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+    mostrarAvisoBuscaSeqAtraso(a, buscaSeqAtraso.i + 1, achadas.length);
+}
+// (fica no body: dentro da aba, a animação de entrada prende o position:fixed ao fim da página)
+// Etiqueta fixa no rodapé: onde a OP está e o atalho para voltar à busca (o campo ficou lá em cima).
+function mostrarAvisoBuscaSeqAtraso(a, n, total) {
+    let el = $('seqAtrasoAchou');
+    if (!a) { if (el) el.remove(); return; }
+    if (!el) { el = document.createElement('div'); el.id = 'seqAtrasoAchou'; document.body.appendChild(el); }
+    el.innerHTML = `<span><strong>${escHtml(a.x.chave)}</strong> · ${DIA_SEMANA_SEQ_ATRASO[a.d.data.getDay()]} ${String(a.d.data.getDate()).padStart(2, '0')}/${String(a.d.data.getMonth() + 1).padStart(2, '0')} · ${a.i + 1}ª do dia</span>
+        ${total > 1 ? `<button type="button" onclick="buscarOPSeqAtraso(1)">PRÓXIMA (${n} de ${total})</button>` : ''}
+        <button type="button" onclick="voltarBuscaSeqAtraso()"><i class="fas fa-arrow-up"></i> BUSCAR OUTRA</button><button type="button" onclick="limparBuscaSeqAtraso()" title="Fechar e tirar o destaque"><i class="fas fa-xmark"></i></button>`;
+}
+function voltarBuscaSeqAtraso() { const i = $('seqAtrasoBusca'); if (!i) return; i.scrollIntoView({ block: 'center', behavior: 'smooth' }); i.focus({ preventScroll: true }); i.select(); }
+function limparBuscaSeqAtraso() {
+    buscaSeqAtraso.termo = ''; buscaSeqAtraso.chave = ''; buscaSeqAtraso.i = 0; mostrarAvisoBuscaSeqAtraso(null);
+    if ($('seqAtrasoBusca')) $('seqAtrasoBusca').value = ''; if ($('seqAtrasoBuscaMsg')) $('seqAtrasoBuscaMsg').textContent = '';
+    document.querySelectorAll('.seq-atraso-achada').forEach(tr => tr.classList.remove('seq-atraso-achada'));
 }
 function lerFormSeqAtraso() {
     return {
@@ -195,7 +254,10 @@ function lerFormSeqAtraso() {
 }
 function ligarEventosSeqAtraso() {
     const raiz = $('seqAtrasoConteudo'); if (!raiz || raiz._ligado) return; raiz._ligado = true;
+    raiz.addEventListener('keydown', e => { if (e.target.id === 'seqAtrasoBusca' && e.key === 'Enter') { e.preventDefault(); buscarOPSeqAtraso(e.shiftKey ? -1 : 1); } });
+    raiz.addEventListener('search', e => { if (e.target.id === 'seqAtrasoBusca' && !e.target.value) limparBuscaSeqAtraso(); }, true);   // o X do campo
     raiz.addEventListener('click', e => {
+        if (e.target.closest('#seqAtrasoBuscar')) { buscarOPSeqAtraso(1); return; }
         if (e.target.closest('#seqAtrasoAplicar')) { salvarCfgSeqAtraso(lerFormSeqAtraso()); renderizarSequenciaAtraso(); }
         const qd = e.target.closest('.seq-atraso-quadro'); if (qd) { const tr = $('seqAtrasoDia-' + qd.dataset.dia); if (tr) tr.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
         if (e.target.closest('#seqAtrasoLocaisTodos')) { salvarCfgSeqAtraso({ ...lerFormSeqAtraso(), locaisFora: [] }); renderizarSequenciaAtraso._locaisAberto = true; renderizarSequenciaAtraso(); }

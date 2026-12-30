@@ -1540,3 +1540,15 @@ body.modo-analise #toggleSidebarPrioridades-2, body.modo-analise #btnMenuMaisOpc
     .seq-atraso-dia { scroll-margin-top: 34px; }
 }
 @media (max-width: 700px) { .barra-tela { padding: 10px 12px; } .barra-tela-fim { margin-left: 0; } .btn-ajustar { white-space: normal; text-align: left; } }
+
+/* Sequência Atraso: busca de OP */
+.seq-atraso-busca { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; } .seq-atraso-busca > i { color: var(--texto-secundario); }
+.barra-tela .seq-atraso-busca input[type=search] { width: 230px; } #seqAtrasoBuscaMsg { font-size: 12px; color: var(--cor-alerta); max-width: 420px; }
+.seq-atraso-tabela tr.seq-atraso-achada td { background: #FFE53B !important; color: #1b1b1b !important; border-top: 3px solid #E07A1F; border-bottom: 3px solid #E07A1F; }
+.seq-atraso-tabela tr.seq-atraso-achada td * { color: #1b1b1b !important; } .seq-atraso-tabela tr.seq-atraso-achada td:first-child { box-shadow: inset 6px 0 0 #E07A1F; }
+@media (prefers-reduced-motion: no-preference) { .seq-atraso-tabela tr.seq-atraso-achada td { animation: seqAtrasoPisca .5s ease-in-out .5s 3 alternate; } }
+@keyframes seqAtrasoPisca { to { background: #FF9F1C; } }
+#seqAtrasoAchou { position: fixed; z-index: 90; bottom: 18px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; max-width: 94vw; padding: 9px 14px; border-radius: 10px; background: #22333B; color: white; font-size: 13px; box-shadow: 0 6px 20px rgba(0,0,0,.35); }
+#seqAtrasoAchou button { padding: 5px 10px; border: 1px solid rgba(255,255,255,.4); border-radius: 6px; background: transparent; color: white; font: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer; } #seqAtrasoAchou button:hover { background: rgba(255,255,255,.15); }
+body:not(:has(#aba-prioridades.ativa)) #seqAtrasoAchou { display: none; }
+@media print { #seqAtrasoAchou { display: none; } }
