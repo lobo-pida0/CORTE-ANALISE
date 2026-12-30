@@ -475,6 +475,30 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
       r.push(new Set([...document.querySelectorAll('.ap-nav [data-visao]')].map(b => b.dataset.visao)).size);
       [estadoAP.visao, estadoAP.modo, estadoAP.ultimaDoGrupo] = vel; renderizarAnalisePedidos(); return r;
     }), ['atrasos', true, 'fechados', 'fechamento', 'alocacao', 'ordem', 'consulta', '', 'faltas', 15]);
+    igual('RESUMO DO DIA: números iguais aos das telas, dia útil anterior pula feriado, clique leva à tela certa e cada papel só vê os quadros das telas que já abre', await p.evaluate(async () => {
+      const ks = ['planoCostura', 'planoAcabamento', 'planoEnfesto', 'eficienciaCostura', 'eficienciaAcabamento', 'feriadosSeqProducao', 'diasExtrasSeqProducao', 'porOPPreparacao', 'porOPPreparacaoEm', 'urgentesPreparacao', 'atrasoPorOP', 'seqAtrasoCfg', 'localProducaoSinc'], bak = ks.map(k => localStorage.getItem(k));
+      const abaAntes = document.querySelector('.aba-conteudo.ativa'), vel = [bancoDadosOPs, supabaseClient, sessaoAdminAtual, papelUsuarioAtual, veAnalisePedidosAtual], poe = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+      ks.forEach(k => localStorage.removeItem(k)); supabaseClient = null; sessaoAdminAtual = { user: { email: 'a@x.com' } }; papelUsuarioAtual = 'admin';
+      const hoje = isoResumo(new Date()), r = [];
+      poe('feriadosSeqProducao', ['2026-12-31', '2027-01-01']); r.push(diaUtilAnteriorResumo('2027-01-04')); poe('diasExtrasSeqProducao', ['2027-01-02']); r.push(diaUtilAnteriorResumo('2027-01-04'));
+      poe('feriadosSeqProducao', []); poe('diasExtrasSeqProducao', []); const ontem = diaUtilAnteriorResumo(hoje), op = (n, q) => ({ op: String(n), ciclo: '211', grupo: 'Calça', qtd: q, desc: 'x' });
+      poe('planoCostura', { [ontem]: { ops: [op(1, 10), op(2, 10), op(3, 10)], obs: { '211-2': 'faltou linha' }, salvoEm: 'x' }, [hoje]: { ops: [op(4, 7), op(5, 8)], salvoEm: 'x' } });
+      poe('eficienciaCostura', { [ontem]: { locais: {}, opsMov: { '211-1': { q: 10 } } } });
+      const mk = (o, mais) => ({ op: o, ciclo: '900', local: 'PNP PREP PARTES SUP', parte: false, ref: '', descRef: '', qtd: 5, fin: null, dias: 1, ...mais });
+      poe('porOPPreparacao', [mk('1', { fin: '2020-01-01', dias: 20 }), mk('1', { parte: true, fin: '2020-01-01' }), mk('2'), mk('3', { dias: 15 })]); poe('urgentesPreparacao', ['900-2', '999-9']);
+      bancoDadosOPs = Array.from({ length: 80 }, (_, i) => ({ id: String(7000 + i), ciclo: '211', etapa: 6, qtd: 100, desc: 'CALCA', diasAtraso: i < 70 ? 70 - i : -3 }));
+      const p1 = planoResumo(ontem)[0]; r.push([p1.pct, p1.naoSairam, p1.semJustificativa].join()); poe('planoAcabamento', { [ontem]: { ops: [op(9, 1)], salvoEm: 'x' } }); r.push(planoResumo(hoje).map(p => p.plano ? p.ops + '/' + p.pecas : (p.costuma ? 'cobra' : '-')).join());
+      r.push(Object.values(preparacaoResumo(hoje)).join()); const c = corteResumo(hoje); r.push([c.total, c.atrasadas, c.piores[0].x.chave, c.piores.length].join());
+      $('abrirAba-aba-resumo').click(); await new Promise(ok => setTimeout(ok, 200)); renderizarResumoDia();
+      const quadros = () => { renderizarResumoDia(); return [...document.querySelectorAll('#resumoDiaConteudo .rd-abrir')].map(b => b.dataset.aba.replace('aba-', '')).join(); };
+      r.push(quadros(), document.querySelectorAll('#resumoDiaConteudo .rd-vazio').length <= 1);
+      if (estadoAP.resultado) r.push(pedidosResumo().atrasados === estadoAP.resultado.indicadoresPainel.atrasados); else r.push(pedidosResumo() === null);
+      document.querySelector('#resumoDiaConteudo [data-op]').click(); r.push(document.querySelector('.aba-conteudo.ativa').id, document.querySelector('.seq-atraso-achada').dataset.chave); limparBuscaSeqAtraso();
+      $('abrirAba-aba-resumo').click(); document.querySelector(`#resumoDiaConteudo [data-tipo=acabamento][data-dia="${ontem}"]`).click(); r.push(document.querySelector('.aba-conteudo.ativa').id, $('subaba-plano-acabamento').style.display, $('planoAcabData').value === ontem); abrirSubabaPlano('costura');
+      papelUsuarioAtual = 'usuario'; veAnalisePedidosAtual = false; r.push(quadros()); papelUsuarioAtual = 'sequencia'; veAnalisePedidosAtual = true; r.push(quadros()); papelUsuarioAtual = 'analise'; r.push(abaLiberadaAgora('aba-resumo'));
+      [bancoDadosOPs, supabaseClient, sessaoAdminAtual, papelUsuarioAtual, veAnalisePedidosAtual] = vel; ks.forEach((k, i) => bak[i] === null ? localStorage.removeItem(k) : localStorage.setItem(k, bak[i]));
+      $('planoAcabData').value = ''; renderizarPlanoCostura(); renderizarPreparacao(); renderizarAbaPrioridades(); if (abaAntes) abrirAba(null, abaAntes.id); window.scrollTo(0, 0); return r;
+    }), ['2026-12-30', '2027-01-02', '33,2,1', '2/15,cobra,-', '3,1,1,2', '80,70,211-7000,5', 'prioridades,plano-costura,plano-costura,preparacao,analise-pedidos', true, true, 'aba-prioridades', '211-7000', 'aba-plano-costura', '', true, 'prioridades,preparacao', 'plano-costura,plano-costura,preparacao,analise-pedidos', false]);
     igual('marcar urgente não tira a janela do lugar na tela (nem a página, nem o quadro do grupo, nem a janela voltam pro topo)', await p.evaluate(async () => {
       const bak = localStorage.getItem('porOPPreparacao'), L = [], abaAntes = document.querySelector('.aba-conteudo.ativa');
       ['PNP PREP PARTES SUP', 'PNP PREP GOLA E PUNHO', 'PNP COSTURA PROGAMADA'].forEach((local, j) => { for (let i = 0; i < 40; i++) L.push({ op: 'S' + j + i, ciclo: '400', local, parte: false, ref: '', descRef: 'X', cor: '', qtd: 1, tipo: '', localProd: '', fin: null, dias: i }); });
@@ -836,7 +860,7 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
       const out = { visiveis, ativa, usuario: exigirAdminOuUsuario('x'), admin: exigirAdmin('x'), visitante: document.body.classList.contains('modo-visitante') };
       papelUsuarioAtual = velhoP; sessaoAdminAtual = velhaS; aplicarRestricaoDeAbaVisitante(); return out;
     });
-    igual('papel "sequencia": Sequência, KPI e Plano da costura, sem ações de admin ou usuário', r, { visiveis: ['aba-kpi', 'aba-seq-costura', 'aba-preparacao', 'aba-plano-costura', 'aba-producao-grupo'], ativa: 'aba-seq-costura', usuario: false, admin: false, visitante: true });
+    igual('papel "sequencia": Sequência, KPI e Plano da costura, sem ações de admin ou usuário', r, { visiveis: ['aba-resumo', 'aba-kpi', 'aba-seq-costura', 'aba-preparacao', 'aba-plano-costura', 'aba-producao-grupo'], ativa: 'aba-seq-costura', usuario: false, admin: false, visitante: true });
     const fSeq = path.join(os.tmpdir(), 'corte-pro-seq-role.csv');
     fs.writeFileSync(fSeq, 'Descricao Local;OP;Ciclo;Qt OP Local\nPNP COST INF CALCA;9901;211;40\n');
     await p.evaluate(() => { localStorage.removeItem('porOPCosturaDetalhado'); sessaoAdminAtual = { user: { email: 'luis@x.com' } }; papelUsuarioAtual = 'sequencia'; atualizarIndicadorLogin(); });
@@ -859,7 +883,7 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
     }), [true, true, true, true, true, true, true]);
     await p.evaluate(() => { papelUsuarioAtual = 'admin'; sessaoAdminAtual = {}; localStorage.removeItem('porOPCosturaImportadaLocal'); aplicarRestricaoDeAbaVisitante(); });
   }
-  igual('aba inicial: quem vê a Análise de Pedidos começa nela; os outros papéis na aba deles', await p.evaluate(() => {
+  igual('aba inicial: admin começa no RESUMO; quem vê a Análise de Pedidos começa nela; os outros papéis na aba deles', await p.evaluate(() => {
     const vS = sessaoAdminAtual, vP = papelUsuarioAtual, vA = veAnalisePedidosAtual, r = [];
     sessaoAdminAtual = { user: { email: 'x@x.com' } };
     for (const [papel, ve] of [['admin', true], ['analise', true], ['remessa', true], ['usuario', true], ['usuario', false], ['sequencia', false], ['tv', false]]) { papelUsuarioAtual = papel; veAnalisePedidosAtual = ve; r.push(abaInicialDoPapel()); }
@@ -868,7 +892,7 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
     abrirAba(null, 'aba-fila'); aplicarRestricaoDeAbaVisitante(); const ficou = document.querySelector('.aba-conteudo.ativa').id;   // reaplicar o papel não tira a pessoa da aba
     sessaoAdminAtual = vS; papelUsuarioAtual = vP; veAnalisePedidosAtual = vA;
     return [r.join(), abriu + ' ' + ficou, !document.getElementById('abrirAba-aba-programacao')];
-  }), ['aba-analise-pedidos,aba-analise-pedidos,aba-analise-pedidos,aba-analise-pedidos,aba-prioridades,aba-seq-costura,aba-fila', 'aba-analise-pedidos aba-fila', true]);
+  }), ['aba-resumo,aba-analise-pedidos,aba-analise-pedidos,aba-analise-pedidos,aba-prioridades,aba-seq-costura,aba-fila', 'aba-resumo aba-fila', true]);
   igual('salvar de novo soma sem duplicar', await p.evaluate(() => obterPlanosCostura()[hojeISOLocalPlanoCostura()].ops.length), 3);
   await p.evaluate(() => { const h = hojeISOLocalPlanoCostura(), pl = obterPlanosCostura(); if (h !== '2026-10-26') { pl['2026-10-26'] = pl[h]; delete pl[h]; } salvarPlanosCostura(pl); abrirAba(null, 'aba-plano-costura'); $('planoCosturaData').value = '2026-10-26'; renderizarPlanoCostura(); });
   igual('aba do plano lista só as OPs adicionadas', await p.evaluate(() => document.querySelectorAll('#planoCosturaLista strong').length >= 3 && /101/.test(document.getElementById('planoCosturaLista').innerText)), true);

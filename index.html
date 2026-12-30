@@ -283,6 +283,7 @@
     </div>
 
     <div class="tabs-container">
+        <button id="abrirAba-aba-resumo" class="tab-btn somente-admin tambem-usuario tambem-sequencia">RESUMO</button>
         <button id="abrirAba-aba-prioridades" class="tab-btn">SEQUÊNCIA ATRASO</button>
         <button id="abrirAba-aba-kpi" class="tab-btn">KPI</button>
         <button id="abrirAba-aba-seq-costura" class="tab-btn">SEQUÊNCIA</button>
@@ -565,6 +566,9 @@
             </div>
         </div>
     </div>
+
+    <!-- 📋 RESUMO DO DIA (js/nucleo/resumo-dia.js) -->
+    <div id="aba-resumo" class="aba-conteudo"><div id="resumoDiaConteudo"></div></div>
 
     <div id="aba-kpi" class="aba-conteudo">
         <div class="secao">
@@ -1082,6 +1086,7 @@
         <script defer src="js/analise-pedidos/dados.js"></script>
         <script defer src="js/analise-pedidos/tela.js"></script>
         <!-- Por último: colunas fixas e ligação dos botões (init precisa ser o ÚLTIMO) -->
+        <script defer src="js/nucleo/resumo-dia.js"></script>
         <script defer src="js/nucleo/colunas-fixas.js"></script>
         <script defer src="js/nucleo/init.js"></script>
 </body>

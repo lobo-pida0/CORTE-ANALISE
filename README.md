@@ -111,6 +111,11 @@ Vale o plano do tipo do grupo (costura, acabamento ou enfesto). A Sequência bai
 Sequência e Preparação mostram de quando é o POR_OP ("POR_OP: dd/mm hh:mm"), em laranja se não for de hoje.
 A data é gravada na importação e publicada em `metadados_sistema` (id `porop`) para o papel sequência.
 
+### Aba RESUMO — `js/nucleo/resumo-dia.js`
+Tela de entrada do admin, com 6 quadros: planilhas do dia, corte, plano do dia útil anterior, plano de hoje, preparação e pedidos.
+Não calcula nada próprio: lê o resultado de cada tela, e o clique leva até ela. Cada papel vê só os quadros das telas que já abre;
+usuário e sequência têm a aba, mas continuam entrando na tela de sempre.
+
 ### Aba SEQUÊNCIA ATRASO (no lugar de PRIORIDADES) — `js/corte/sequencia-atraso.js`
 Igual à aba "Sequência Atraso" da planilha de programação: OPs ainda não cortadas (Programação → Enfesto, da Sincronização;
 CORTE e "aguardando matéria-prima" ficam fora), o maior **dias de atraso** primeiro (da Análise de Pedidos; depois Data

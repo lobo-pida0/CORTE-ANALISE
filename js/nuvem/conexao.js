@@ -165,8 +165,8 @@ async function enviarTelaLogin() {
 // qualquer forma (exigirAdmin), deixar as outras abas visíveis só deixaria
 // o visitante perdido clicando em telas que não fazem sentido pro papel dele.
 const ABAS_LIBERADAS_PARA_VISITANTE = ['aba-prioridades', 'aba-kpi', 'aba-seq-costura'];
-const ABAS_LIBERADAS_PARA_SEQUENCIA = ['aba-seq-costura', 'aba-kpi', 'aba-plano-costura', 'aba-producao-grupo', 'aba-preparacao'];   // papel "sequencia" (Luis): Sequência da costura + Preparação (só consulta) + só o bloco de eficiência da costura no KPI + Plano da costura
-const ABAS_LIBERADAS_PARA_USUARIO = ['aba-prioridades', 'aba-kpi', 'aba-seq-costura', 'aba-urgencias', 'aba-producao-grupo', 'aba-preparacao'];
+const ABAS_LIBERADAS_PARA_SEQUENCIA = ['aba-resumo', 'aba-seq-costura', 'aba-kpi', 'aba-plano-costura', 'aba-producao-grupo', 'aba-preparacao'];   // papel "sequencia" (Luis): Sequência da costura + Preparação (só consulta) + só o bloco de eficiência da costura no KPI + Plano da costura
+const ABAS_LIBERADAS_PARA_USUARIO = ['aba-resumo', 'aba-prioridades', 'aba-kpi', 'aba-seq-costura', 'aba-urgencias', 'aba-producao-grupo', 'aba-preparacao'];
 const ABAS_LIBERADAS_PARA_TV = ['aba-fila'];   // papel 'tv' (e conta sem papel): só a Fila Geral, em modo TV
 function abaLiberadaAgora(idAba) {
     if (!sessaoAdminAtual) return false;   // sem login não vê nenhuma aba (fica na tela de login)
@@ -180,6 +180,7 @@ function abaLiberadaAgora(idAba) {
 }
 // Primeira aba que o papel pode ver — pra onde vai quando tenta abrir uma aba proibida.
 function abaInicialDoPapel() {
+    if (papelUsuarioAtual === 'admin') return 'aba-resumo';   // o admin entra pelo RESUMO DO DIA; os outros papéis têm a aba, mas começam onde sempre começaram
     if (papelSoAnalise() || abaLiberadaAgora('aba-analise-pedidos')) return 'aba-analise-pedidos';   // quem vê a Análise de Pedidos sempre começa nela
     if (papelUsuarioAtual === 'tv') return 'aba-fila';
     if (papelUsuarioAtual === 'sequencia') return 'aba-seq-costura';
@@ -207,7 +208,7 @@ function aplicarRestricaoDeAbaVisitante() {
     if (sessaoAdminAtual && papelUsuarioAtual && !abaInicialJaAberta) {
         abaInicialJaAberta = true;
         const inicial = abaInicialDoPapel(), btn = $('abrirAba-' + inicial);
-        if (btn && (inicial === 'aba-analise-pedidos' || inicial === 'aba-seq-costura')) btn.click();   // o clique também carrega a tela
+        if (btn && (inicial === 'aba-resumo' || inicial === 'aba-analise-pedidos' || inicial === 'aba-seq-costura')) btn.click();   // o clique também carrega a tela
         else abrirAba(null, inicial);
         return;
     }
