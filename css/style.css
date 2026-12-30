@@ -1483,3 +1483,8 @@ body.modo-analise #toggleSidebarPrioridades-2, body.modo-analise #btnMenuMaisOpc
 .ap-filtro-clientes .ap-filtro-meses-lista { min-width: 380px; max-height: 360px; }
 .ap-filtro-clientes .ap-filtro-meses-lista input[type=search] { width: calc(100% - 12px); margin: 2px 6px 6px; padding: 5px 8px; border: 1px solid var(--borda-cor); border-radius: 5px; }
 .ap-filtro-clientes .ap-filtro-meses-lista label small { color: var(--texto-secundario); }
+
+/* Plano da costura: período do Excel no cabeçalho da conferência */
+.plano-exp-periodo { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 11px; font-weight: 700; }
+.plano-exp-periodo label { display: inline-flex; align-items: center; gap: 4px; color: white; }
+.plano-exp-periodo input[type=date] { width: 135px; padding: 4px 6px; font-size: 12px; margin: 0; }
