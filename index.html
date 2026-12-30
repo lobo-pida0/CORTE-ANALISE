@@ -81,20 +81,20 @@
             <div style="display:flex; gap:15px; margin-bottom:25px;">
                 <div
                     style="flex:1; background:rgba(76, 154, 106, 0.1); padding:15px; border-radius:8px; border:1px solid var(--cor-despacho); text-align:center;">
-                    <div style="font-size:11px; font-weight:900; color:var(--cor-despacho);">KIT 1 (Move agora)</div>
+                    <div style="font-size:12px; font-weight:900; color:var(--cor-despacho);">KIT 1 (Move agora)</div>
                     <div id="fracPcs1" style="font-size:22px; font-weight:900;">0 pçs</div>
                     <div id="fracTempo1" style="font-size:13px; font-weight:bold;">0 min</div>
                 </div>
                 <div
                     style="flex:1; background:var(--bg-painel); padding:15px; border-radius:8px; border:1px solid var(--borda-cor); text-align:center;">
-                    <div style="font-size:11px; font-weight:900; color:var(--texto-secundario);">KIT 2 (Nova OP p/ Fila)
+                    <div style="font-size:12px; font-weight:900; color:var(--texto-secundario);">KIT 2 (Nova OP p/ Fila)
                     </div>
                     <div id="fracPcs2" style="font-size:22px; font-weight:900;">0 pçs</div>
                     <div id="fracTempo2" style="font-size:13px; font-weight:bold;">0 min</div>
                 </div>
             </div>
             <div style="display:flex; gap:10px; justify-content:flex-end;">
-                <button id="fecharModais" class="btn" style="background:var(--cor-historico); color:white;">CANCELAR</button>
+                <button id="fecharModais" class="btn btn-neutro">CANCELAR</button>
                 <button id="confirmarFracionamento" class="btn btn-sugestao"><i class="fas fa-check-double"></i>
                     CONFIRMAR</button>
             </div>
@@ -179,20 +179,20 @@
         <button id="toggleSidebarPrioridades-2" class="btn" title="Ver OPs prioritárias (aba Prioridades)"
             style="background:rgba(184, 134, 42,0.2); color:#B8862A; position:relative;"><i class="fas fa-star"></i><span
                 id="badge-prioridades"
-                style="position:absolute; top:-6px; right:-6px; background:var(--cor-alerta); color:white; border-radius:50%; width:18px; height:18px; font-size:10px; display:none; align-items:center; justify-content:center; font-weight:bold;">0</span></button>
+                style="position:absolute; top:-6px; right:-6px; background:var(--cor-alerta); color:white; border-radius:50%; width:18px; height:18px; font-size:11.5px; display:none; align-items:center; justify-content:center; font-weight:bold;">0</span></button>
         <h2 style="margin:0; border-left:4px solid var(--cor-selecao); padding-left:15px;">CORTE PRO <span
                 style="font-weight:300; font-size:14px; margin-left:8px;">| Controle Integrado</span></h2>
         <div style="display:flex; gap:var(--espaco-sm); align-items:center;">
-            <span id="indicadorNuvem" class="somente-admin" title="Estado da publicação na nuvem" style="display:none; font-size:11px; padding:4px 10px; border-radius:999px; background:rgba(255,255,255,0.18); color:white; white-space:nowrap;"></span>
+            <span id="indicadorNuvem" class="somente-admin" title="Estado da publicação na nuvem" style="display:none; font-size:12px; padding:4px 10px; border-radius:999px; background:rgba(255,255,255,0.18); color:white; white-space:nowrap;"></span>
             <div class="dropdown-container">
                 <button id="btnMenuMaisOpcoes" class="btn" title="Mais opções" style="background:rgba(255,255,255,0.2); color:white;"><i
                         class="fas fa-ellipsis-vertical"></i></button>
                 <div id="menuMaisOpcoes" class="dropdown-menu">
-                    <button id="toggleTema" class="btn" style="background:var(--bg-painel); color:var(--texto-cor);"><i
+                    <button id="toggleTema" class="btn btn-menu"><i
                             class="fas fa-moon"></i> ALTERNAR TEMA CLARO/ESCURO</button>
-                    <button id="toggleDensidade" class="btn" style="background:var(--bg-painel); color:var(--texto-cor);" title="Linhas mais baixas nas tabelas — cabe mais OP na tela"><i
+                    <button id="toggleDensidade" class="btn btn-menu" title="Linhas mais baixas nas tabelas — cabe mais OP na tela"><i
                             class="fas fa-table-list"></i> TABELAS COMPACTAS (LIGAR/DESLIGAR)</button>
-                    <button id="abrirGuiaSistema" class="btn" style="background:var(--bg-painel); color:var(--texto-cor);"><i
+                    <button id="abrirGuiaSistema" class="btn btn-menu"><i
                             class="fas fa-circle-question"></i> GUIA DO SISTEMA</button>
                 </div>
             </div>
@@ -200,21 +200,21 @@
                     class="fas fa-search"></i></button>
             <button id="btnLoginAdmin" class="btn" title="Entrar como admin" style="background:rgba(255,255,255,0.2); color:white;"><i
                     class="fas fa-user-lock"></i> <span id="txtLoginAdmin">VISITANTE</span></button>
-            <span id="indicadorUltimaPublicacao" style="font-size:10px; color:rgba(255,255,255,0.6); white-space:nowrap;"></span>
+            <span id="indicadorUltimaPublicacao" style="font-size:11.5px; color:rgba(255,255,255,0.6); white-space:nowrap;"></span>
             <span class="divisor-header"></span>
 
             <!-- ANÁLISE: ferramentas de diagnóstico/sugestão -->
             <div class="dropdown-container somente-admin">
-                <button id="btnMenuAnalise" class="btn" style="background:var(--cor-alerta); color:white; font-weight:bold;"><i
-                        class="fas fa-chart-line"></i> ANÁLISE <i class="fas fa-caret-down" style="font-size:10px; margin-left:4px;"></i></button>
+                <button id="btnMenuAnalise" class="btn" style="background:rgba(255,255,255,0.2); color:white; font-weight:bold;"><i
+                        class="fas fa-chart-line"></i> ANÁLISE <i class="fas fa-caret-down" style="font-size:11.5px; margin-left:4px;"></i></button>
                 <div id="menuAnalise" class="dropdown-menu">
-                    <button id="analisarGargalo" class="btn" style="background:var(--cor-alerta); color:white;"><i
+                    <button id="analisarGargalo" class="btn btn-menu"><i
                             class="fas fa-search-location"></i> GARGALO</button>
-                    <button id="abrirSequenciamentoFifo" class="btn" title="Sugerir sequência por dias parado (FIFO + matéria-prima)"
-                        style="background:var(--cor-sugestao); color:white;"><i
+                    <button id="abrirSequenciamentoFifo" class="btn btn-menu" title="Sugerir sequência por dias parado (FIFO + matéria-prima)"
+                       ><i
                             class="fas fa-sort-numeric-down"></i> SEQUENCIAMENTO FIFO</button>
-                    <button id="abrirAgrupamentoReferencia" class="btn" title="Agrupa OPs da mesma referência em Programação + Análise de Medidas"
-                        style="background:var(--cor-fila); color:white;"><i
+                    <button id="abrirAgrupamentoReferencia" class="btn btn-menu" title="Agrupa OPs da mesma referência em Programação + Análise de Medidas"
+                       ><i
                             class="fas fa-layer-group"></i> AGRUPAR POR REFERÊNCIA</button>
                     <div class="dropdown-separador"></div>
                 </div>
@@ -222,57 +222,57 @@
 
             <!-- IMPORTAR: planilhas complementares (a principal, Sincronizar, fica fora do menu) -->
             <input type="file" id="inputExcel" accept=".xlsx, .xls" class="somente-admin"
-                style="font-size:11px; color:white; width:150px; background:transparent; border:none;">
+                style="font-size:12px; color:white; width:150px; background:transparent; border:none;">
             <button id="processarExcel" class="btn btn-primario somente-admin"><i class="fas fa-sync-alt"></i>
                 SINCRONIZAR</button>
-            <span id="atualizacao-sincronizar" class="somente-admin" title="Última vez que a planilha de OPs foi sincronizada" style="font-size:10px; color:rgba(255,255,255,0.75); white-space:nowrap;"></span>
+            <span id="atualizacao-sincronizar" class="somente-admin" title="Última vez que a planilha de OPs foi sincronizada" style="font-size:11.5px; color:rgba(255,255,255,0.75); white-space:nowrap;"></span>
             <div class="dropdown-container somente-admin">
-                <button id="btnMenuImportar" class="btn" style="background:#2F8577; color:white;"><i
-                        class="fas fa-file-import"></i> IMPORTAR <i class="fas fa-caret-down" style="font-size:10px; margin-left:4px;"></i></button>
+                <button id="btnMenuImportar" class="btn" style="background:rgba(255,255,255,0.2); color:white;"><i
+                        class="fas fa-file-import"></i> IMPORTAR <i class="fas fa-caret-down" style="font-size:11.5px; margin-left:4px;"></i></button>
                 <div id="menuImportar" class="dropdown-menu">
-                    <label class="btn" style="background:#2F8577; color:white; cursor:pointer; margin:0;"
+                    <label class="btn btn-menu" style="cursor:pointer; margin:0;"
                         title="Importar planilha de grades por tamanho (OP + Referência + Tamanho + Qtd)"><i
                             class="fas fa-ruler-combined"></i> GRADE <input id="inputGrades" type="file" accept=".xlsx, .xls"
-                            style="display:none;"><span id="atualizacao-grade" style="margin-left:auto; font-size:10px; opacity:0.85;"></span></label>
-                    <label class="btn" style="background:#A83A42; color:white; cursor:pointer; margin:0;"
+                            style="display:none;"><span id="atualizacao-grade" style="margin-left:auto; font-size:11.5px; opacity:0.85;"></span></label>
+                    <label class="btn btn-menu" style="cursor:pointer; margin:0;"
                         title="Importar planilha de pedidos (Resumo Geral dos Pedidos)"><i
                             class="fas fa-clipboard-list"></i> PEDIDOS <input id="inputPedidos" type="file" accept=".xlsx, .xls"
-                            style="display:none;"><span id="atualizacao-pedidos" style="margin-left:auto; font-size:10px; opacity:0.85;"></span></label>
-                    <label class="btn" style="background:#B8862A; color:white; cursor:pointer; margin:0;"
+                            style="display:none;"><span id="atualizacao-pedidos" style="margin-left:auto; font-size:11.5px; opacity:0.85;"></span></label>
+                    <label class="btn btn-menu" style="cursor:pointer; margin:0;"
                         title="Importar 'Por Ordem de Produção Destino' — é daqui que a prioridade (estrela) passa a vir, em vez da aba Urgências"><i
                             class="fas fa-bullseye"></i> DESTINO (PRIORIDADE) <input id="inputDestino" type="file" accept=".xlsx, .xls"
-                            style="display:none;"><span id="atualizacao-destino" style="margin-left:auto; font-size:10px; opacity:0.85;"></span></label>
+                            style="display:none;"><span id="atualizacao-destino" style="margin-left:auto; font-size:11.5px; opacity:0.85;"></span></label>
                 </div>
             </div>
 
             <!-- SISTEMA: configurações e utilitários usados com menos frequência -->
             <div class="dropdown-container somente-admin">
-                <button id="btnMenuSistema" class="btn" style="background:var(--cor-roxo); color:white;"><i
-                        class="fas fa-cog"></i> SISTEMA <span id="badgeConsoleSistema" class="console-debug-badge" style="display:none;" title="Erros no console de depuração">0</span> <i class="fas fa-caret-down" style="font-size:10px; margin-left:4px;"></i></button>
+                <button id="btnMenuSistema" class="btn" style="background:rgba(255,255,255,0.2); color:white;"><i
+                        class="fas fa-cog"></i> SISTEMA <span id="badgeConsoleSistema" class="console-debug-badge" style="display:none;" title="Erros no console de depuração">0</span> <i class="fas fa-caret-down" style="font-size:11.5px; margin-left:4px;"></i></button>
                 <div id="menuSistema" class="dropdown-menu">
-                    <button id="verificarEspacoNuvemBtn" class="btn" title="Quanto do limite gratuito de 500MB do Supabase já foi usado" style="background:#2F6B4F; color:white;"><i
+                    <button id="verificarEspacoNuvemBtn" class="btn btn-menu" title="Quanto do limite gratuito de 500MB do Supabase já foi usado"><i
                             class="fas fa-database"></i> ESPAÇO DA NUVEM</button>
-                    <button id="ativarModoTV" class="btn" style="background:var(--cor-roxo); color:white;"><i
+                    <button id="ativarModoTV" class="btn btn-menu"><i
                             class="fas fa-tv"></i> MODO TV</button>
-                    <button id="abrirPrioridadeClientes" class="btn" title="Prioridade de clientes" style="background:#B8862A; color:white;"><i
+                    <button id="abrirPrioridadeClientes" class="btn btn-menu" title="Prioridade de clientes"><i
                             class="fas fa-crown"></i> PRIORIDADE DE CLIENTES</button>
-                    <button id="exportarBackup" class="btn" style="background:#35505C; color:white;"><i
+                    <button id="exportarBackup" class="btn btn-menu"><i
                             class="fas fa-download"></i> BAIXAR BACKUP</button>
-                    <label class="btn somente-admin" style="background:var(--cor-historico); color:white; cursor:pointer; margin:0;"><i
+                    <label class="btn somente-admin btn-menu" style="cursor:pointer; margin:0;"><i
                             class="fas fa-upload"></i> RESTAURAR BACKUP <input id="importarBackup" type="file" accept=".json" style="display:none;"
                            ></label>
                     <div class="dropdown-separador somente-admin"></div>
-                    <button id="publicarSupabase" class="btn somente-admin" title="Envia as OPs e os pedidos pendentes de agora pra nuvem, pra quem só visualiza enxergar" style="background:#2E7D5B; color:white;"><i
+                    <button id="publicarSupabase" class="btn somente-admin btn-menu" title="Envia as OPs e os pedidos pendentes de agora pra nuvem, pra quem só visualiza enxergar"><i
                             class="fas fa-cloud-upload-alt"></i> PUBLICAR NA NUVEM</button>
-                    <span id="statusPublicacaoSupabase" class="somente-admin" style="font-size:10px; padding:4px 12px; color:var(--texto-secundario); display:block;"></span>
-                    <button id="baixarBackupNuvem" class="btn somente-admin" title="Baixa uma cópia de tudo que está publicado na nuvem — o plano gratuito do Supabase não faz backup automático" style="background:#35505C; color:white;"><i
+                    <span id="statusPublicacaoSupabase" class="somente-admin" style="font-size:11.5px; padding:4px 12px; color:var(--texto-secundario); display:block;"></span>
+                    <button id="baixarBackupNuvem" class="btn somente-admin btn-menu" title="Baixa uma cópia de tudo que está publicado na nuvem — o plano gratuito do Supabase não faz backup automático"><i
                             class="fas fa-cloud-download-alt"></i> BAIXAR BACKUP DA NUVEM</button>
-                    <button id="abrirBackupsNuvem" class="btn somente-admin" title="Backups automáticos guardados na própria nuvem (semanais) — baixe quando precisar" style="background:#2E7D5B; color:white;"><i
+                    <button id="abrirBackupsNuvem" class="btn somente-admin btn-menu" title="Backups automáticos guardados na própria nuvem (semanais) — baixe quando precisar"><i
                             class="fas fa-shield-halved"></i> BACKUPS NA NUVEM</button>
-                    <label class="btn somente-admin" style="background:var(--cor-historico); color:white; cursor:pointer; margin:0;" title="Restaura um backup da nuvem baixado antes — SOBRESCREVE o que está publicado hoje"><i
+                    <label class="btn somente-admin btn-menu" style="cursor:pointer; margin:0;" title="Restaura um backup da nuvem baixado antes — SOBRESCREVE o que está publicado hoje"><i
                             class="fas fa-cloud-upload-alt"></i> RESTAURAR BACKUP DA NUVEM <input id="restaurarBackupNuvem" type="file" accept=".json" style="display:none;"></label>
                     <div class="dropdown-separador somente-admin"></div>
-                    <button id="abrirConsoleDebug" class="btn" title="Registro do que o sistema está fazendo e dos erros — útil pra investigar problemas" style="background:#0d0d0d; color:#ddd;"><i
+                    <button id="abrirConsoleDebug" class="btn btn-menu" title="Registro do que o sistema está fazendo e dos erros — útil pra investigar problemas"><i
                             class="fas fa-terminal"></i> CONSOLE DE DEPURAÇÃO <span id="badgeConsoleDebug" class="console-debug-badge" style="display:none;">0</span></button>
                     <div class="dropdown-separador somente-admin"></div>
                     <button id="zerarTudo" class="btn btn-perigo somente-admin" title="Apaga todos os dados salvos neste navegador"><i
@@ -291,7 +291,7 @@
         <button id="abrirAba-aba-analise-pedidos" class="tab-btn ativo">ANÁLISE PEDIDOS</button>
         <button id="abrirAba-aba-reposicao" class="tab-btn">REPOSIÇÃO</button>
         <div class="dropdown-container">
-            <button id="btnMenuMaisAbas" class="tab-btn">MAIS <i class="fas fa-caret-down" style="font-size:10px; margin-left:4px;"></i></button>
+            <button id="btnMenuMaisAbas" class="tab-btn">MAIS <i class="fas fa-caret-down" style="font-size:11.5px; margin-left:4px;"></i></button>
             <div id="menuMaisAbas" class="dropdown-menu">
                 <button id="abrirAba-aba-fila" class="btn">FILA GERAL</button>
                 <button id="abrirAba-aba-pedidos" class="btn">PEDIDOS PENDENTES</button>
@@ -333,7 +333,7 @@
             </div>
         </div>
         <div class="secao">
-            <div class="secao-header" style="background:var(--cor-fila);"><span>FILA GERAL DE PRODUÇÃO</span><span
+            <div class="secao-header"><span>FILA GERAL DE PRODUÇÃO</span><span
                     id="contTotal">0 OPs</span></div>
             <div class="secao-corpo">
                 <table class="tabela-dados">
@@ -365,18 +365,18 @@
 
     <div id="aba-pedidos" class="aba-conteudo">
         <div class="secao" style="margin-bottom:var(--espaco-md);">
-            <div class="secao-header" style="background:var(--cor-roxo);"><span><i class="fas fa-search"></i> BUSCAR PEDIDO ESPECÍFICO</span></div>
+            <div class="secao-header"><span><i class="fas fa-search"></i> BUSCAR PEDIDO ESPECÍFICO</span></div>
             <div style="display:flex; align-items:center; gap:var(--espaco-sm); padding:14px 20px; background:var(--bg-painel); flex-wrap:wrap;">
                 <input type="text" id="inputPesquisaPedido" placeholder="Número do pedido..." style="width:180px;">
                 <button id="btnPesquisarPedido" class="btn btn-sugestao"><i class="fas fa-search"></i> BUSCAR</button>
-                <span style="font-size:11px; color:var(--texto-secundario);">Busca só entre os pedidos que ainda têm algo faltando (os da tabela abaixo) — mostra as referências pendentes e quais OPs já existem hoje pra cada uma.</span>
+                <span style="font-size:12px; color:var(--texto-secundario);">Busca só entre os pedidos que ainda têm algo faltando (os da tabela abaixo) — mostra as referências pendentes e quais OPs já existem hoje pra cada uma.</span>
             </div>
             <div id="resultadoPesquisaPedido"></div>
         </div>
         <div class="secao">
-            <div class="secao-header" style="background:#A83A42;"><span>PEDIDOS SEM PRODUÇÃO SUFICIENTE</span><span
+            <div class="secao-header tom-alerta"><span>PEDIDOS SEM PRODUÇÃO SUFICIENTE</span><span
                     id="contPedidosPendentes">0 itens</span></div>
-            <div style="padding:12px 20px; font-size:11px; color:var(--texto-secundario); background:var(--bg-painel); border-bottom:1px solid var(--borda-cor);">
+            <div style="padding:12px 20px; font-size:12px; color:var(--texto-secundario); background:var(--bg-painel); border-bottom:1px solid var(--borda-cor);">
                 Referências/tamanhos que o pedido pede e que nem estoque nem OP em produção cobrem ainda. Ordenado por
                 urgência: sinalização manual do pedido primeiro, depois data de chegada (com desempate por prioridade
                 de cliente dentro de uma semana).
@@ -403,10 +403,10 @@
 
     <div id="aba-filacorte" class="aba-conteudo">
         <div class="secao" id="painel-fila-corte">
-            <div class="secao-header" style="background:var(--cor-fila);"><span><i class="fas fa-scissors"></i> FILA DE CORTE</span><span
+            <div class="secao-header"><span><i class="fas fa-scissors"></i> FILA DE CORTE</span><span
                     id="mediaCorteInfo">Sem dados de produção do Corte lançados ainda</span></div>
             <div id="botoes-acao-filacorte" style="display:flex; align-items:center; gap:var(--espaco-sm); padding:10px 20px; background:var(--bg-painel); border-bottom:1px solid var(--borda-cor); flex-wrap:wrap;">
-                <label class="btn somente-admin" style="background:var(--cor-fila); color:white; cursor:pointer; margin:0;"
+                <label class="btn somente-admin btn-acao" style="cursor:pointer; margin:0;"
                     title="Importar planilha geral (todos os setores, POR_OP) pra atualizar a fila"><i
                         class="fas fa-file-import"></i> IMPORTAR PLANILHA GERAL <input id="inputFilaCorte" type="file"
                         accept=".xlsx, .xls" style="display:none;"></label>
@@ -417,7 +417,7 @@
                     <input type="number" id="inputMediaCorteManual" min="0" step="1"
                         title="Usada pra calcular 'Dias Fila' — digite aqui enquanto a aba de KPI não é refeita (é de lá que essa média vinha antes)">
                 </div>
-                <span style="font-size:11px; color:var(--texto-secundario);">
+                <span style="font-size:12px; color:var(--texto-secundario);">
                     "Dias Fila" = peças paradas no setor ÷ média diária cortada pelo Corte. "Dias Fila Corte" soma só
                     Enfesto + Corte — os dois mais perto da mesa de corte de verdade.
                     <br><i class="fas fa-clock"></i> Planilha geral atualizada: <strong id="atualizacao-filacorte-aba"></strong>
@@ -425,22 +425,22 @@
             </div>
             <div id="barra-filtro-local-producao" style="display:flex; align-items:center; gap:var(--espaco-md); padding:10px 20px; background:var(--bg-painel); border-bottom:1px solid var(--borda-cor); flex-wrap:wrap;">
                 <div style="display:flex; align-items:center; gap:6px;">
-                    <label style="font-size:11px; font-weight:700; color:var(--texto-secundario); text-transform:uppercase;"
+                    <label style="font-size:12px; font-weight:700; color:var(--texto-secundario); text-transform:uppercase;"
                         title="Coluna &quot;Local Obs.&quot; da planilha geral">Local de produção:</label>
                     <div id="toggleMultiSelectLocalProd" class="multi-select-container" style="width:190px;">
                         <div class="multi-select-trigger" id="textoFiltroLocalProd">Todos</div>
                         <div class="multi-select-options" id="listaFiltroLocalProd"></div>
                     </div>
-                    <button id="marcarTodosLocalProd" class="btn" style="padding:3px 8px; font-size:10px; background:transparent; color:var(--texto-secundario); border:1px dashed var(--borda-cor);">MARCAR TODOS</button>
+                    <button id="marcarTodosLocalProd" class="btn" style="padding:3px 8px; font-size:11.5px; background:transparent; color:var(--texto-secundario); border:1px dashed var(--borda-cor);">MARCAR TODOS</button>
                 </div>
                 <div style="display:flex; align-items:center; gap:6px;">
-                    <label style="font-size:11px; font-weight:700; color:var(--texto-secundario); text-transform:uppercase;"
+                    <label style="font-size:12px; font-weight:700; color:var(--texto-secundario); text-transform:uppercase;"
                         title="Coluna &quot;Tipo Produto&quot; da planilha geral (ex: BONE)">Tipo de produto:</label>
                     <div id="toggleMultiSelectTipoProd" class="multi-select-container" style="width:170px;">
                         <div class="multi-select-trigger" id="textoFiltroTipoProd">Todos</div>
                         <div class="multi-select-options" id="listaFiltroTipoProd"></div>
                     </div>
-                    <button id="marcarTodosTipoProd" class="btn" style="padding:3px 8px; font-size:10px; background:transparent; color:var(--texto-secundario); border:1px dashed var(--borda-cor);">MARCAR TODOS</button>
+                    <button id="marcarTodosTipoProd" class="btn" style="padding:3px 8px; font-size:11.5px; background:transparent; color:var(--texto-secundario); border:1px dashed var(--borda-cor);">MARCAR TODOS</button>
                 </div>
             </div>
             <div class="secao-corpo" style="max-height:none;">
@@ -460,13 +460,13 @@
         </div>
 
         <div class="secao" id="secaoOPsFilaCorte">
-            <div class="secao-header" style="background:var(--cor-sugestao);"><span><i class="fas fa-list"></i> OPs DENTRO DESSES SETORES</span><span
+            <div class="secao-header"><span><i class="fas fa-list"></i> OPs DENTRO DESSES SETORES</span><span
                     id="contOPsFilaCorte">0 OPs</span></div>
             <div style="display:flex; align-items:center; gap:var(--espaco-sm); padding:10px 20px; background:var(--bg-painel); border-bottom:1px solid var(--borda-cor); flex-wrap:wrap;">
-                <label style="font-size:11px; font-weight:700; color:var(--texto-secundario); text-transform:uppercase;">Setor:</label>
-                <select id="filtroSetorOPsFilaCorte" style="font-size:11px; padding:4px;"></select>
-                <input type="text" id="buscaOPsFilaCorte" placeholder="Buscar OP, referência ou local..." style="width:230px; font-size:11px; padding:4px;">
-                <span style="font-size:11px; color:var(--texto-secundario);">Segue o mesmo filtro de local de produção lá de cima.</span>
+                <label style="font-size:12px; font-weight:700; color:var(--texto-secundario); text-transform:uppercase;">Setor:</label>
+                <select id="filtroSetorOPsFilaCorte" style="font-size:12px; padding:4px;"></select>
+                <input type="text" id="buscaOPsFilaCorte" placeholder="Buscar OP, referência ou local..." style="width:230px; font-size:12px; padding:4px;">
+                <span style="font-size:12px; color:var(--texto-secundario);">Segue o mesmo filtro de local de produção lá de cima.</span>
             </div>
             <div class="secao-corpo">
                 <table class="tabela-dados">
@@ -487,12 +487,12 @@
 
     <div id="aba-necessidade" class="aba-conteudo">
         <div class="secao">
-            <div class="secao-header" style="background:var(--cor-alerta);"><span><i class="fas fa-layer-group"></i> LEVANTAMENTO DE REFERÊNCIAS — QUANTO FALTA NO TOTAL</span><span id="contNecessidade">0 referências</span></div>
+            <div class="secao-header tom-alerta"><span><i class="fas fa-layer-group"></i> LEVANTAMENTO DE REFERÊNCIAS — QUANTO FALTA NO TOTAL</span><span id="contNecessidade">0 referências</span></div>
             <div style="display:flex; align-items:center; gap:var(--espaco-sm); padding:14px 20px; background:var(--bg-painel); flex-wrap:wrap;">
                 <input type="text" id="buscaNecessidade" placeholder="Filtrar por referência...">
                 <button id="btnAtualizarNecessidade" class="btn btn-sugestao"><i class="fas fa-rotate"></i> ATUALIZAR</button>
-                <button id="btnModoNecessidade" class="btn" style="background:var(--cor-roxo); color:white;"><i class="fas fa-arrows-rotate"></i> VER POR FALTA OP</button>
-                <span id="explicacaoNecessidade" style="font-size:11px; color:var(--texto-secundario);"></span>
+                <button id="btnModoNecessidade" class="btn btn-neutro"><i class="fas fa-arrows-rotate"></i> VER POR FALTA OP</button>
+                <span id="explicacaoNecessidade" style="font-size:12px; color:var(--texto-secundario);"></span>
             </div>
             <div class="secao-corpo">
                 <table class="tabela-dados">
@@ -513,14 +513,14 @@
 
     <div id="aba-prioridades" class="aba-conteudo">
         <div class="secao">
-            <div class="secao-header" style="background:var(--cor-alerta);"><span><i class="fas fa-hourglass-half"></i> SEQUÊNCIA DE CORTE – POR DIAS DE ATRASO</span><span id="contSeqAtraso"></span></div>
+            <div class="secao-header tom-alerta"><span><i class="fas fa-hourglass-half"></i> SEQUÊNCIA DE CORTE – POR DIAS DE ATRASO</span><span id="contSeqAtraso"></span></div>
             <div class="secao-corpo" id="seqAtrasoConteudo"></div>
         </div>
         <!-- Lista antiga de OPs prioritárias: escondida (a aba virou SEQUÊNCIA ATRASO), mantida para não quebrar o Radar e os filtros -->
         <div class="secao" style="display:none;">
-            <div class="secao-header" style="background:#B8862A;"><span><i class="fas fa-star"></i> OPs PRIORITÁRIAS</span><span id="contPrioridadesTab">0 OPs</span></div>
+            <div class="secao-header"><span><i class="fas fa-star"></i> OPs PRIORITÁRIAS</span><span id="contPrioridadesTab">0 OPs</span></div>
             <div style="display:flex; align-items:center; gap:var(--espaco-sm); padding:14px 20px; background:var(--bg-painel); border-bottom:1px solid var(--borda-cor); flex-wrap:wrap;">
-                <span style="font-size:11px; color:var(--texto-secundario); flex-basis:100%;">Só as OPs marcadas como prioritárias (mesma lista do Radar), num formato de tabela.</span>
+                <span style="font-size:12px; color:var(--texto-secundario); flex-basis:100%;">Só as OPs marcadas como prioritárias (mesma lista do Radar), num formato de tabela.</span>
                 <div class="campo-meta" style="width:170px;"><label>SETOR</label>
                     <div id="toggleMultiSelectSetorPrioridades" class="multi-select-container">
                         <div class="multi-select-trigger" id="textoFiltroSetorPrioridades">Todos</div>
@@ -533,7 +533,7 @@
                         <div class="multi-select-options" id="listaFiltroMesPrioridades"></div>
                     </div>
                 </div>
-                <button id="abrirModalPrioridadeManual" class="btn somente-admin" style="background:#B8862A; color:white; align-self:flex-end;"><i class="fas fa-plus"></i> ADICIONAR OP</button>
+                <button id="abrirModalPrioridadeManual" class="btn somente-admin btn-acao" style="align-self:flex-end;"><i class="fas fa-plus"></i> ADICIONAR OP</button>
             </div>
             <div class="secao-corpo">
                 <table class="tabela-dados">
@@ -546,7 +546,7 @@
                             <th id="thOrdenarPrioridades-qtd" class="th-ordenavel" style="text-align:right;">PEÇAS</th>
                             <th id="thOrdenarPrioridades-diasLocal" class="th-ordenavel" style="text-align:right;">DIAS PARADO</th>
                             <th id="thOrdenarPrioridades-mesDestino" class="th-ordenavel">MÊS DESTINO</th>
-                            <th style="font-size:10px;" title="Vem de uma planilha diferente (Fila de Corte) — só aparece pras OPs que também foram importadas de lá">LOCAL DE PRODUÇÃO</th>
+                            <th style="font-size:11.5px;" title="Vem de uma planilha diferente (Fila de Corte) — só aparece pras OPs que também foram importadas de lá">LOCAL DE PRODUÇÃO</th>
                             <th class="somente-admin"></th>
                         </tr>
                     </thead>
@@ -568,7 +568,7 @@
 
     <div id="aba-kpi" class="aba-conteudo">
         <div class="secao">
-            <div class="secao-header" style="background:#35505C;"><span><i class="fas fa-chart-line"></i> KPI POR SETOR</span></div>
+            <div class="secao-header"><span><i class="fas fa-chart-line"></i> KPI POR SETOR</span></div>
             <div style="display:flex; align-items:flex-end; gap:var(--espaco-sm); padding:14px 20px; background:var(--bg-painel); border-bottom:1px solid var(--borda-cor); flex-wrap:wrap;">
                 <div class="campo-meta" style="width:220px;"><label>SETOR</label>
                     <select id="seletorSetorKPI">
@@ -586,13 +586,13 @@
                 <div class="campo-meta" style="width:160px;"><label>MÊS</label>
                     <select id="seletorMesKPI"></select>
                 </div>
-                <label class="btn somente-admin" id="labelImportarMovimentacaoKPI" style="background:#35505C; color:white; cursor:pointer; margin:0;"><i class="fas fa-file-import"></i> IMPORTAR RELATÓRIO
+                <label class="btn somente-admin btn-acao" id="labelImportarMovimentacaoKPI" style="cursor:pointer; margin:0;"><i class="fas fa-file-import"></i> IMPORTAR RELATÓRIO
                     <input id="inputMovimentacaoKPI" type="file" accept=".csv" style="display:none;">
                 </label>
-                <label class="btn somente-admin" style="background:#7a4e2d; color:white; cursor:pointer; margin:0;" title="Relatório só das OPs que foram para destino EXTERNO (ex: AGRUP CORTE EXTERNO). Conta no setor de origem e em todos os setores da esteira até o Almox Tecidos (ex.: saiu da Análise de Medidas = Análise + CAD + PCP Programação-Corte + Almox)."><i class="fas fa-industry"></i> IMPORTAR EXTERNO (ALMOX)
+                <label class="btn somente-admin btn-acao" style="cursor:pointer; margin:0;" title="Relatório só das OPs que foram para destino EXTERNO (ex: AGRUP CORTE EXTERNO). Conta no setor de origem e em todos os setores da esteira até o Almox Tecidos (ex.: saiu da Análise de Medidas = Análise + CAD + PCP Programação-Corte + Almox)."><i class="fas fa-industry"></i> IMPORTAR EXTERNO (ALMOX)
                     <input id="inputExternoAlmoxKPI" type="file" accept=".csv" style="display:none;">
                 </label>
-                <button id="btnLimparMovimentacoesKPI" class="btn somente-admin" style="background:var(--cor-alerta); color:white;" title="Apaga as movimentações do MÊS escolhido no seletor MÊS (do setor selecionado, ou de todos os setores se estiver em 'Todos'). Os outros meses não são mexidos."><i class="fas fa-trash"></i> LIMPAR MÊS</button>
+                <button id="btnLimparMovimentacoesKPI" class="btn somente-admin btn-perigo" title="Apaga as movimentações do MÊS escolhido no seletor MÊS (do setor selecionado, ou de todos os setores se estiver em 'Todos'). Os outros meses não são mexidos."><i class="fas fa-trash"></i> LIMPAR MÊS</button>
                 <button id="btnBaixarMesKPI" class="btn somente-admin tambem-usuario" style="background:var(--cor-despacho); color:white;" title="Baixa um arquivo Excel com os números e os dados do mês escolhido no seletor MÊS, pra você guardar"><i class="fas fa-file-excel"></i> BAIXAR MÊS</button>
             </div>
             <div class="secao-corpo" style="padding:20px;">
@@ -629,7 +629,7 @@
                     </div>
                 </div>
                 <div style="margin-top:24px; border-top:1px solid var(--borda-cor); padding-top:16px;">
-                    <div style="font-size:11px; font-weight:700; color:var(--texto-secundario); text-transform:uppercase; margin-bottom:10px;">Peças por dia (tabela)</div>
+                    <div style="font-size:12px; font-weight:700; color:var(--texto-secundario); text-transform:uppercase; margin-bottom:10px;">Peças por dia (tabela)</div>
                     <div style="overflow-x:auto; max-height:400px;">
                         <table class="tabela-dados" style="width:100%;">
                             <thead>
@@ -643,7 +643,7 @@
         </div>
 
         <div class="secao somente-admin tambem-usuario tambem-sequencia" id="secaoEficienciaCostura" style="margin-top:var(--espaco-md);">
-            <div class="secao-header" style="background:#35505C;"><span><i class="fas fa-gauge-high"></i> EFICIÊNCIA DA COSTURA</span></div>
+            <div class="secao-header"><span><i class="fas fa-gauge-high"></i> EFICIÊNCIA DA COSTURA</span></div>
             <div style="display:flex; align-items:flex-end; gap:var(--espaco-sm); padding:14px 20px; background:var(--bg-painel); border-bottom:1px solid var(--borda-cor); flex-wrap:wrap;">
                 <div class="campo-meta" style="width:160px;"><label>MÊS</label>
                     <select id="seletorMesEfCostura"></select>
@@ -651,12 +651,12 @@
                 <div class="campo-meta" style="width:150px;"><label>MIN. POR PESSOA/DIA</label>
                     <input type="number" id="efCosturaMinPessoa" min="1" step="1" value="528" title="Jornada de cada pessoa, em minutos (528 = 8h48)">
                 </div>
-                <label class="btn" style="background:#35505C; color:white; cursor:pointer; margin:0;"><i class="fas fa-file-import"></i> IMPORTAR MOVIMENTAÇÃO
+                <label class="btn btn-acao" style="cursor:pointer; margin:0;"><i class="fas fa-file-import"></i> IMPORTAR MOVIMENTAÇÃO
                     <input id="inputEfCostura" type="file" accept=".csv" style="display:none;">
                 </label>
-                <button id="btnLimparMesEfCostura" class="btn somente-admin" style="background:var(--cor-alerta); color:white;" title="Apaga os dias do MÊS escolhido no seletor MÊS (movimentação e pessoas). Os outros meses não são mexidos."><i class="fas fa-trash"></i> LIMPAR MÊS</button>
+                <button id="btnLimparMesEfCostura" class="btn somente-admin btn-perigo" title="Apaga os dias do MÊS escolhido no seletor MÊS (movimentação e pessoas). Os outros meses não são mexidos."><i class="fas fa-trash"></i> LIMPAR MÊS</button>
                 <button id="btnBaixarMesEfCostura" class="btn somente-admin tambem-usuario tambem-sequencia" style="background:var(--cor-despacho); color:white;" title="Baixa um arquivo Excel com os números e os gráficos do mês escolhido no seletor MÊS, pra você guardar"><i class="fas fa-file-excel"></i> BAIXAR MÊS</button>
-                <span style="font-size:11px; color:var(--texto-secundario); flex:1; min-width:260px;">Importe o relatório de movimentação do dia (o CSV com "Cod. Tempolocal"). Só entram os locais de COSTURA (cost. sup/inf/cel); minutos = peças × tempo do local. Digite quantas pessoas trabalharam em cada LOCAL, em cada dia.</span>
+                <span style="font-size:12px; color:var(--texto-secundario); flex:1; min-width:260px;">Importe o relatório de movimentação do dia (o CSV com "Cod. Tempolocal"). Só entram os locais de COSTURA (cost. sup/inf/cel); minutos = peças × tempo do local. Digite quantas pessoas trabalharam em cada LOCAL, em cada dia.</span>
             </div>
             <div class="secao-corpo" style="padding:20px;">
                 <div id="efCosturaResumo" style="display:flex; gap:16px; flex-wrap:wrap; margin-bottom:16px;"></div>
@@ -673,7 +673,7 @@
                 <div id="graficosEfCosturaSeparados" style="display:none; grid-template-columns:repeat(auto-fill,minmax(380px,1fr)); gap:14px; margin-bottom:20px;"></div>
                 <div id="graficoEfCosturaAviso" style="display:none; margin-bottom:16px; font-size:12px; color:var(--texto-secundario);">O gráfico aparece quando você informar as pessoas de pelo menos um local em algum dia.</div>
                 <div style="margin-bottom:20px;">
-                    <div style="font-size:11px; font-weight:700; color:var(--texto-secundario); text-transform:uppercase; margin-bottom:10px;">Peças por dia (tabela)</div>
+                    <div style="font-size:12px; font-weight:700; color:var(--texto-secundario); text-transform:uppercase; margin-bottom:10px;">Peças por dia (tabela)</div>
                     <div id="efCosturaPecasTabela" style="overflow-x:auto; max-height:400px;"></div>
                 </div>
                 <div style="overflow-x:auto; max-height:420px;">
@@ -687,7 +687,7 @@
         </div>
 
         <div class="secao somente-admin tambem-usuario tambem-sequencia" id="secaoEficienciaAcabamento" style="margin-top:var(--espaco-md);">
-            <div class="secao-header" style="background:#5C4A35;"><span><i class="fas fa-gauge-high"></i> EFICIÊNCIA DO ACABAMENTO</span></div>
+            <div class="secao-header"><span><i class="fas fa-gauge-high"></i> EFICIÊNCIA DO ACABAMENTO</span></div>
             <div style="display:flex; align-items:flex-end; gap:var(--espaco-sm); padding:14px 20px; background:var(--bg-painel); border-bottom:1px solid var(--borda-cor); flex-wrap:wrap;">
                 <div class="campo-meta" style="width:160px;"><label>MÊS</label>
                     <select id="seletorMesEfAcab"></select>
@@ -695,12 +695,12 @@
                 <div class="campo-meta" style="width:150px;"><label>MIN. POR PESSOA/DIA</label>
                     <input type="number" id="efAcabMinPessoa" min="1" step="1" value="528" title="Jornada de cada pessoa, em minutos (528 = 8h48)">
                 </div>
-                <label class="btn" style="background:#5C4A35; color:white; cursor:pointer; margin:0;"><i class="fas fa-file-import"></i> IMPORTAR MOVIMENTAÇÃO
+                <label class="btn btn-acao" style="cursor:pointer; margin:0;"><i class="fas fa-file-import"></i> IMPORTAR MOVIMENTAÇÃO
                     <input id="inputEfAcab" type="file" accept=".csv" style="display:none;">
                 </label>
-                <button id="btnLimparMesEfAcab" class="btn somente-admin" style="background:var(--cor-alerta); color:white;" title="Apaga os dias do MÊS escolhido no seletor MÊS (movimentação e pessoas). Os outros meses não são mexidos."><i class="fas fa-trash"></i> LIMPAR MÊS</button>
+                <button id="btnLimparMesEfAcab" class="btn somente-admin btn-perigo" title="Apaga os dias do MÊS escolhido no seletor MÊS (movimentação e pessoas). Os outros meses não são mexidos."><i class="fas fa-trash"></i> LIMPAR MÊS</button>
                 <button id="btnBaixarMesEfAcab" class="btn somente-admin tambem-usuario tambem-sequencia" style="background:var(--cor-despacho); color:white;" title="Baixa um arquivo Excel com os números do mês escolhido no seletor MÊS, pra você guardar"><i class="fas fa-file-excel"></i> BAIXAR MÊS</button>
-                <span style="font-size:11px; color:var(--texto-secundario); flex:1; min-width:260px;">Importe o relatório de movimentação do dia (o mesmo CSV da costura — importando lá, o acabamento entra junto). Só conta o local PNP ACABAMENTO (sem terceiros); minutos = peças × tempo do local. Digite quantas pessoas trabalharam em cada dia.</span>
+                <span style="font-size:12px; color:var(--texto-secundario); flex:1; min-width:260px;">Importe o relatório de movimentação do dia (o mesmo CSV da costura — importando lá, o acabamento entra junto). Só conta o local PNP ACABAMENTO (sem terceiros); minutos = peças × tempo do local. Digite quantas pessoas trabalharam em cada dia.</span>
             </div>
             <div class="secao-corpo" style="padding:20px;">
                 <div id="efAcabResumo" style="display:flex; gap:16px; flex-wrap:wrap; margin-bottom:16px;"></div>
@@ -725,21 +725,21 @@
     <div id="aba-sequenciamento" class="aba-conteudo">
 
         <div class="secao" style="margin-bottom:var(--espaco-md);">
-            <div class="secao-header" style="background:var(--cor-roxo);"><span><i class="fas fa-route"></i> QUAL OP USAR PRA ATENDER O PEDIDO</span></div>
+            <div class="secao-header"><span><i class="fas fa-route"></i> QUAL OP USAR PRA ATENDER O PEDIDO</span></div>
             <div style="display:flex; align-items:center; gap:var(--espaco-sm); padding:14px 20px; background:var(--bg-painel); flex-wrap:wrap;">
                 <input type="text" id="inputSequenciamentoPedido" placeholder="Número do pedido..." style="width:180px;">
                 <button id="btnSequenciamentoPedido" class="btn btn-sugestao"><i class="fas fa-search"></i> BUSCAR</button>
-                <span style="font-size:11px; color:var(--texto-secundario);">Pra cada tamanho que falta, mostra todas as OPs da referência — da fila de corte até o estoque — e destaca a mais perto de ficar pronta.</span>
+                <span style="font-size:12px; color:var(--texto-secundario);">Pra cada tamanho que falta, mostra todas as OPs da referência — da fila de corte até o estoque — e destaca a mais perto de ficar pronta.</span>
             </div>
             <div id="resultadoSequenciamentoPedido"></div>
         </div>
 
         <div class="secao">
-            <div class="secao-header" style="background:var(--cor-sugestao);"><span><i class="fas fa-arrow-right-arrow-left"></i> QUAIS PEDIDOS ESSA OP FECHA</span></div>
+            <div class="secao-header"><span><i class="fas fa-arrow-right-arrow-left"></i> QUAIS PEDIDOS ESSA OP FECHA</span></div>
             <div style="display:flex; align-items:center; gap:var(--espaco-sm); padding:14px 20px; background:var(--bg-painel); flex-wrap:wrap;">
                 <input type="text" id="inputSequenciamentoOP" placeholder="Número da OP...">
                 <button id="btnSequenciamentoOP" class="btn btn-sugestao"><i class="fas fa-search"></i> BUSCAR</button>
-                <span style="font-size:11px; color:var(--texto-secundario);">O caminho contrário: parte de uma OP e mostra quais pedidos ainda em aberto ela ajuda a fechar.</span>
+                <span style="font-size:12px; color:var(--texto-secundario);">O caminho contrário: parte de uma OP e mostra quais pedidos ainda em aberto ela ajuda a fechar.</span>
             </div>
             <div id="resultadoSequenciamentoOP"></div>
         </div>
@@ -747,9 +747,9 @@
 
     <div id="aba-seq-costura" class="aba-conteudo">
         <div class="secao" style="margin-bottom:var(--espaco-md);">
-            <div class="secao-header" style="background:var(--cor-primaria);"><span><i class="fas fa-shirt"></i> SEQUENCIAMENTO DA PRODUÇÃO</span></div>
+            <div class="secao-header"><span><i class="fas fa-shirt"></i> SEQUENCIAMENTO DA PRODUÇÃO</span></div>
             <div class="barra-tela">
-                <div class="campo-meta" style="width:220px;"><label>GRUPO</label>
+                <div class="campo-meta" style="width:170px;"><label>GRUPO</label>
                     <select id="seqCostGrupo">
                         <option value="CALCA">Calça</option>
                         <option value="CAMISA">Camisa</option>
@@ -761,15 +761,15 @@
                         <option value="ETIQUETACAO">Etiquetação</option>
                     </select>
                 </div>
-                <div class="campo-meta" style="width:230px;"><label><i class="fas fa-magnifying-glass"></i> BUSCAR OP NA COSTURA</label><input type="search" id="seqCostBusca" placeholder="OP, referência ou descrição…" autocomplete="off"></div>
+                <div class="campo-meta" style="width:200px;"><label><i class="fas fa-magnifying-glass"></i> BUSCAR OP NA COSTURA</label><input type="search" id="seqCostBusca" placeholder="OP, ref. ou descrição" autocomplete="off"></div>
                 <button type="button" class="btn btn-ajustar" id="btnAjustarSeqCost" onclick="alternarAjustes('seqCostAjustes', this)" aria-expanded="false" title="Pessoas, horas, eficiência, feriados e dias extras"><i class="fas fa-sliders"></i> <span id="seqCostResumoCfg">—</span> <i class="fas fa-chevron-down"></i></button>
                 <span class="barra-tela-fim">
                     <label class="btn somente-admin tambem-usuario tambem-sequencia" style="background:var(--cor-primaria); color:white; cursor:pointer; margin:0;" title="Planilha POR_OP — importação própria dessa aba, separada da Fila de Corte"><i class="fas fa-file-import"></i> IMPORTAR PLANILHA
                         <input id="inputPorOPCostura" type="file" accept=".xlsx, .xls" style="display:none;">
                     </label>
-                    <button id="btnImprimirSeqCostura" class="btn" style="background:var(--cor-historico); color:white;" title="Imprime só a fila da tela, sem o resto do sistema"><i class="fas fa-print"></i> IMPRIMIR</button>
-                    <button id="btnOrdemAutomaticaEnfesto" class="btn somente-admin tambem-usuario" style="background:var(--cor-alerta); color:white; display:none;" title="Descarta a ordem que você arrumou na mão e volta a ordenar pelos dias de atraso (maior primeiro)"><i class="fas fa-rotate-left"></i> ORDEM AUTOMÁTICA</button>
-                    <label class="somente-admin tambem-sequencia" style="display:inline-flex; flex-direction:column; font-size:10px; font-weight:700; color:var(--texto-secundario); gap:2px;" title="Dia do plano em que as OPs marcadas vão ser salvas (dá para programar a semana)">DIA DO PLANO<input type="date" id="seqCostDiaPlano" style="padding:4px 6px;"></label>
+                    <button id="btnImprimirSeqCostura" class="btn btn-neutro" title="Imprime só a fila da tela, sem o resto do sistema"><i class="fas fa-print"></i> IMPRIMIR</button>
+                    <button id="btnOrdemAutomaticaEnfesto" class="btn somente-admin tambem-usuario btn-neutro" style="display:none;" title="Descarta a ordem que você arrumou na mão e volta a ordenar pelos dias de atraso (maior primeiro)"><i class="fas fa-rotate-left"></i> ORDEM AUTOMÁTICA</button>
+                    <label class="somente-admin tambem-sequencia" style="display:inline-flex; flex-direction:column; font-size:11.5px; font-weight:700; color:var(--texto-secundario); gap:2px;" title="Dia do plano em que as OPs marcadas vão ser salvas (dá para programar a semana)">DIA DO PLANO<input type="date" id="seqCostDiaPlano" style="padding:4px 6px;"></label>
                     <button id="btnPlanoSeqCostura" class="btn somente-admin tambem-sequencia" style="background:var(--cor-despacho); color:white;" title="Salva as OPs marcadas na lista (inclusive as do VEM AÍ) no plano do dia escolhido ao lado (aba PLANO)"><i class="fas fa-clipboard-check"></i> SALVAR NO PLANO</button>
                 </span>
                 <div class="barra-tela ajustes-tela" id="seqCostAjustes" style="display:none;">
@@ -777,8 +777,8 @@
                     <div class="campo-meta" style="width:110px;"><label>HORAS POR DIA</label><input type="number" id="seqCostHoras" min="0.5" step="0.5" value="8"></div>
                     <div class="campo-meta" style="width:110px;"><label>EFICIÊNCIA (%)</label><input type="number" id="seqCostEficiencia" min="1" max="100" step="1" value="85"></div>
                     <div class="ajustes-numero"><span>Minutos disponíveis no dia</span><strong id="seqCostDisponivel">—</strong></div>
-                    <button id="btnGerenciarFeriados" class="btn somente-admin tambem-usuario" style="background:var(--cor-historico); color:white;" title="Feriados afetam o cronograma: o dia inteiro passa a valer 0 minutos disponíveis, pulado igual sábado/domingo"><i class="fas fa-calendar-xmark"></i> FERIADOS</button>
-                    <button id="btnGerenciarDiasExtras" class="btn somente-admin tambem-usuario tambem-sequencia" style="background:var(--cor-despacho); color:white;" title="Dias de trabalho extra (ex.: sábado): passam a contar como dia útil no cronograma e nos prazos"><i class="fas fa-calendar-plus"></i> DIAS EXTRAS</button>
+                    <button id="btnGerenciarFeriados" class="btn somente-admin tambem-usuario btn-neutro" title="Feriados afetam o cronograma: o dia inteiro passa a valer 0 minutos disponíveis, pulado igual sábado/domingo"><i class="fas fa-calendar-xmark"></i> FERIADOS</button>
+                    <button id="btnGerenciarDiasExtras" class="btn somente-admin tambem-usuario tambem-sequencia btn-neutro" title="Dias de trabalho extra (ex.: sábado): passam a contar como dia útil no cronograma e nos prazos"><i class="fas fa-calendar-plus"></i> DIAS EXTRAS</button>
                     <button class="btn" onclick="exibirHistoricoBalancoCostura()" style="background:var(--bg-card); color:var(--texto-cor); border:1px solid var(--borda-cor); margin:0;" title="Últimos balanços da costura (saídas por dia)"><i class="fas fa-clock-rotate-left"></i> HISTÓRICO DO BALANÇO</button>
                 </div>
                 <div id="seqCapacidadeSelecao" class="seq-capacidade" title="Soma o TEMPO (MIN) das OPs marcadas (e das que já estão no plano do DIA DO PLANO, deste grupo) e compara com os MINUTOS DISPONÍVEIS NO DIA"></div>
@@ -787,7 +787,7 @@
         </div>
 
         <div class="secao" id="secaoImprimirSeqCostura">
-            <div class="secao-header" style="background:var(--cor-fila);"><span><i class="fas fa-list-ol"></i> SEQUÊNCIA <span id="dicaArrastarEnfesto" style="font-weight:400; font-size:11px; opacity:0.8; display:none;">(use as setas ao lado de cada OP pra reordenar)</span></span><span><span id="seqCostEfKpi" style="margin-right:14px;"></span><span id="seqCostResumoAtraso" style="font-size:14px; margin-right:14px;"></span><span id="seqCostDataPorOP" style="margin-right:14px;"></span><span id="seqCostContOPs">0 OP(s)</span></span></div>
+            <div class="secao-header"><span><i class="fas fa-list-ol"></i> SEQUÊNCIA <span id="dicaArrastarEnfesto" style="font-weight:400; font-size:12px; opacity:0.8; display:none;">(use as setas ao lado de cada OP pra reordenar)</span></span><span><span id="seqCostEfKpi" style="margin-right:14px;"></span><span id="seqCostResumoAtraso" style="font-size:14px; margin-right:14px;"></span><span id="seqCostDataPorOP" style="margin-right:14px;"></span><span id="seqCostContOPs">0 OP(s)</span></span></div>
             <div class="secao-corpo" style="padding:0; overflow-x:auto;">
                 <table class="tabela-dados" style="width:100%;">
                     <thead>
@@ -802,13 +802,13 @@
         </div>
 
         <div class="secao" id="secaoEntradaCostura">
-            <div class="secao-header" style="background:var(--cor-historico);"><span><i class="fas fa-truck-ramp-box"></i> O QUE VEM PARA A COSTURA INTERNA (PNP) <span style="font-size:11px; font-weight:400; text-transform:none;">— da distribuição para trás, antes de "aguardando definição costura"</span></span></div>
+            <div class="secao-header"><span><i class="fas fa-truck-ramp-box"></i> O QUE VEM PARA A COSTURA INTERNA (PNP) <span style="font-size:12px; font-weight:400; text-transform:none;">— da distribuição para trás, antes de "aguardando definição costura"</span></span></div>
             <div class="secao-corpo" style="padding:0;" id="entradaCosturaConteudo"></div>
         </div>
 
         <div style="display:flex; gap:var(--espaco-md); align-items:flex-start; flex-wrap:wrap;">
             <div class="secao somente-admin tambem-usuario" style="flex:1.3; min-width:320px;">
-                <div class="secao-header" style="background:var(--cor-historico);"><span><i class="fas fa-clock-rotate-left"></i> OPs REMOVIDAS</span><span id="seqCostContRemovidas">0</span></div>
+                <div class="secao-header"><span><i class="fas fa-clock-rotate-left"></i> OPs REMOVIDAS</span><span id="seqCostContRemovidas">0</span></div>
                 <div class="secao-corpo" style="padding:0; max-height:220px;">
                     <table class="tabela-dados" style="width:100%;">
                         <thead>
@@ -822,7 +822,7 @@
             </div>
 
             <div class="secao" style="flex:1; min-width:280px;" title="Mesma capacidade (Nº de pessoas/Horas/Eficiência) preenchida acima, aplicada nos 6 grupos">
-                <div class="secao-header" style="background:var(--cor-primaria);"><span><i class="fas fa-triangle-exclamation"></i> ATRASOS POR GRUPO</span></div>
+                <div class="secao-header tom-alerta"><span><i class="fas fa-triangle-exclamation"></i> ATRASOS POR GRUPO</span></div>
                 <div class="secao-corpo" style="padding:0; max-height:220px;">
                     <table class="tabela-dados" style="width:100%;">
                         <thead>
@@ -836,7 +836,7 @@
             </div>
 
             <div class="secao somente-admin tambem-usuario" style="flex:1; min-width:280px;">
-                <div class="secao-header" style="background:var(--cor-historico);"><span><i class="fas fa-eye-slash"></i> OPs OCULTAS</span><span id="seqCostContOcultas">0</span></div>
+                <div class="secao-header"><span><i class="fas fa-eye-slash"></i> OPs OCULTAS</span><span id="seqCostContOcultas">0</span></div>
                 <div class="secao-corpo" style="padding:0; max-height:220px;">
                     <table class="tabela-dados" style="width:100%;">
                         <thead>
@@ -853,11 +853,11 @@
 
     <div id="aba-preparacao" class="aba-conteudo">
         <div class="secao" style="margin-bottom:12px;">
-            <div class="secao-header" style="background:var(--cor-primaria);"><span><i class="fas fa-boxes-packing"></i> PREPARAÇÃO</span><span id="preparacaoInfo"></span></div>
+            <div class="secao-header"><span><i class="fas fa-boxes-packing"></i> PREPARAÇÃO</span><span id="preparacaoInfo"></span></div>
             <div class="secao-corpo prep-ferramentas">
-                <label class="btn somente-admin tambem-usuario" style="background:#35505C; color:white; cursor:pointer; margin:0;"><i class="fas fa-file-excel"></i> IMPORTAR POR_OP
+                <label class="btn somente-admin tambem-usuario btn-acao" style="cursor:pointer; margin:0;"><i class="fas fa-file-excel"></i> IMPORTAR POR_OP
                     <input id="inputPorOPPreparacao" type="file" accept=".xlsx, .xls" style="display:none;"></label>
-                <label class="btn somente-admin tambem-usuario" style="background:#6B4E8C; color:white; cursor:pointer; margin:0;" title="Planilha TEMPO PEÇA POR TIPO DE OPERAÇÃO"><i class="fas fa-stopwatch"></i> IMPORTAR TEMPOS
+                <label class="btn somente-admin tambem-usuario btn-acao" style="cursor:pointer; margin:0;" title="Planilha TEMPO PEÇA POR TIPO DE OPERAÇÃO"><i class="fas fa-stopwatch"></i> IMPORTAR TEMPOS
                     <input id="inputTemposPreparacao" type="file" accept=".xlsx, .xls" style="display:none;"></label>
                 <span id="preparacaoDataPorOP" class="prep-selo-data"></span><span id="preparacaoTemposInfo" class="prep-selo"></span>
                 <label class="prep-busca"><i class="fas fa-magnifying-glass"></i><input type="search" id="prepBusca" placeholder="Buscar OP, referência ou descrição…" autocomplete="off"></label>
@@ -870,20 +870,20 @@
 
     <div id="aba-producao-grupo" class="aba-conteudo">
         <div class="secao">
-            <div class="secao-header" style="background:var(--cor-primaria);"><span><i class="fas fa-layer-group"></i> PRODUÇÃO POR GRUPO — COSTURA</span></div>
+            <div class="secao-header"><span><i class="fas fa-layer-group"></i> PRODUÇÃO POR GRUPO — COSTURA</span></div>
             <div class="secao-corpo" style="padding:0;" id="producaoGrupoConteudo"></div>
         </div>
     </div>
 
     <div id="aba-plano-costura" class="aba-conteudo">
         <div style="display:flex; gap:8px; margin-bottom:var(--espaco-md);">
-            <button id="btnSubPlanoCostura" class="btn" onclick="abrirSubabaPlano('costura')" style="background:var(--cor-sugestao); color:white;"><i class="fas fa-clipboard-check"></i> COSTURA</button>
+            <button id="btnSubPlanoCostura" class="btn" onclick="abrirSubabaPlano('costura')" style="background:var(--cor-primaria); color:white;"><i class="fas fa-clipboard-check"></i> COSTURA</button>
             <button id="btnSubPlanoAcabamento" class="btn" onclick="abrirSubabaPlano('acabamento')" style="background:var(--bg-card); color:var(--texto-cor); border:1px solid var(--borda-cor);"><i class="fas fa-box-open"></i> ACABAMENTO</button>
             <button id="btnSubPlanoEnfesto" class="btn" onclick="abrirSubabaPlano('enfesto')" style="background:var(--bg-card); color:var(--texto-cor); border:1px solid var(--borda-cor);"><i class="fas fa-layer-group"></i> ENFESTO</button>
         </div>
         <div id="subaba-plano-costura">
         <div class="secao" style="margin-bottom:var(--espaco-md);">
-            <div class="secao-header" style="background:var(--cor-sugestao);"><span><i class="fas fa-clipboard-check"></i> PLANO DA COSTURA</span></div>
+            <div class="secao-header"><span><i class="fas fa-clipboard-check"></i> PLANO DA COSTURA</span></div>
             <div id="planoCosturaConteudo" style="padding:14px 20px;">
                 <div style="display:flex; align-items:flex-end; gap:var(--espaco-md); flex-wrap:wrap; margin-bottom:10px;">
                     <div class="campo-meta" style="width:170px;"><label>DIA DO PLANO</label><input type="date" id="planoCosturaData"></div>
@@ -895,14 +895,14 @@
             </div>
         </div>
         <div class="secao" style="margin-bottom:var(--espaco-md);">
-            <div class="secao-header" style="background:#35505C; display:flex; justify-content:space-between; align-items:center; gap:10px;"><span><i class="fas fa-list-check"></i> CONFERÊNCIA — O QUE SAIU DO QUE FOI PROGRAMADO</span><span class="plano-exp-periodo" data-tipo="costura"><label>De <input type="date" class="plano-exp-de" onchange="const a = this.closest('.plano-exp-periodo').querySelector('.plano-exp-ate'); if (this.value && !a.value) a.value = this.value;"></label><label>Até <input type="date" class="plano-exp-ate"></label><button id="btnExportarPlanoCostura" class="btn" onclick="exportarPlanoXRealizadoExcel('costura')" style="background:var(--cor-despacho); color:white; margin:0;" title="Baixa o planejado x realizado do período De/Até (vazio = todos os planos). Para um dia só, use o botão EXCEL na linha do dia."><i class="fas fa-file-excel"></i> EXPORTAR EXCEL</button></span></div>
+            <div class="secao-header" style="display:flex; justify-content:space-between; align-items:center; gap:10px;"><span><i class="fas fa-list-check"></i> CONFERÊNCIA — O QUE SAIU DO QUE FOI PROGRAMADO</span><span class="plano-exp-periodo" data-tipo="costura"><label>De <input type="date" class="plano-exp-de" onchange="const a = this.closest('.plano-exp-periodo').querySelector('.plano-exp-ate'); if (this.value && !a.value) a.value = this.value;"></label><label>Até <input type="date" class="plano-exp-ate"></label><button id="btnExportarPlanoCostura" class="btn" onclick="exportarPlanoXRealizadoExcel('costura')" style="background:var(--cor-despacho); color:white; margin:0;" title="Baixa o planejado x realizado do período De/Até (vazio = todos os planos). Para um dia só, use o botão EXCEL na linha do dia."><i class="fas fa-file-excel"></i> EXPORTAR EXCEL</button></span></div>
             <div id="planoCosturaConferencia" style="padding:14px 20px;"></div>
         </div>
         </div>
 
         <div id="subaba-plano-acabamento" style="display:none;">
         <div class="secao" style="margin-bottom:var(--espaco-md);">
-            <div class="secao-header" style="background:#5C4A35;"><span><i class="fas fa-clipboard-check"></i> PLANO DO ACABAMENTO</span></div>
+            <div class="secao-header"><span><i class="fas fa-clipboard-check"></i> PLANO DO ACABAMENTO</span></div>
             <div id="planoAcabConteudo" style="padding:14px 20px;">
                 <div style="display:flex; align-items:flex-end; gap:var(--espaco-md); flex-wrap:wrap; margin-bottom:10px;">
                     <div class="campo-meta" style="width:170px;"><label>DIA DO PLANO</label><input type="date" id="planoAcabData"></div>
@@ -914,14 +914,14 @@
             </div>
         </div>
         <div class="secao" style="margin-bottom:var(--espaco-md);">
-            <div class="secao-header" style="background:#35505C; display:flex; justify-content:space-between; align-items:center; gap:10px;"><span><i class="fas fa-list-check"></i> CONFERÊNCIA — O QUE SAIU DO QUE FOI PROGRAMADO (ACABAMENTO)</span><span class="plano-exp-periodo" data-tipo="acabamento"><label>De <input type="date" class="plano-exp-de" onchange="const a = this.closest('.plano-exp-periodo').querySelector('.plano-exp-ate'); if (this.value && !a.value) a.value = this.value;"></label><label>Até <input type="date" class="plano-exp-ate"></label><button id="btnExportarPlanoAcab" class="btn" onclick="exportarPlanoXRealizadoExcel('acabamento')" style="background:var(--cor-despacho); color:white; margin:0;" title="Baixa o planejado x realizado do período De/Até (vazio = todos os planos). Para um dia só, use o botão EXCEL na linha do dia."><i class="fas fa-file-excel"></i> EXPORTAR EXCEL</button></span></div>
+            <div class="secao-header" style="display:flex; justify-content:space-between; align-items:center; gap:10px;"><span><i class="fas fa-list-check"></i> CONFERÊNCIA — O QUE SAIU DO QUE FOI PROGRAMADO (ACABAMENTO)</span><span class="plano-exp-periodo" data-tipo="acabamento"><label>De <input type="date" class="plano-exp-de" onchange="const a = this.closest('.plano-exp-periodo').querySelector('.plano-exp-ate'); if (this.value && !a.value) a.value = this.value;"></label><label>Até <input type="date" class="plano-exp-ate"></label><button id="btnExportarPlanoAcab" class="btn" onclick="exportarPlanoXRealizadoExcel('acabamento')" style="background:var(--cor-despacho); color:white; margin:0;" title="Baixa o planejado x realizado do período De/Até (vazio = todos os planos). Para um dia só, use o botão EXCEL na linha do dia."><i class="fas fa-file-excel"></i> EXPORTAR EXCEL</button></span></div>
             <div id="planoAcabConferencia" style="padding:14px 20px;"></div>
         </div>
         </div>
 
         <div id="subaba-plano-enfesto" style="display:none;">
         <div class="secao" style="margin-bottom:var(--espaco-md);">
-            <div class="secao-header" style="background:#3D5C35;"><span><i class="fas fa-layer-group"></i> PLANO DO ENFESTO</span></div>
+            <div class="secao-header"><span><i class="fas fa-layer-group"></i> PLANO DO ENFESTO</span></div>
             <div id="planoEnfConteudo" style="padding:14px 20px;">
                 <div style="display:flex; align-items:flex-end; gap:var(--espaco-md); flex-wrap:wrap; margin-bottom:10px;">
                     <div class="campo-meta" style="width:170px;"><label>DIA DO PLANO</label><input type="date" id="planoEnfData"></div>
@@ -933,7 +933,7 @@
             </div>
         </div>
         <div class="secao" style="margin-bottom:var(--espaco-md);">
-            <div class="secao-header" style="background:#35505C; display:flex; justify-content:space-between; align-items:center; gap:10px;"><span><i class="fas fa-list-check"></i> CONFERÊNCIA — PLANEJADO x REALIZADO DO ENFESTO</span><span class="plano-exp-periodo" data-tipo="enfesto"><label>De <input type="date" class="plano-exp-de" onchange="const a = this.closest('.plano-exp-periodo').querySelector('.plano-exp-ate'); if (this.value && !a.value) a.value = this.value;"></label><label>Até <input type="date" class="plano-exp-ate"></label><button id="btnExportarPlanoEnf" class="btn" onclick="exportarPlanoXRealizadoExcel('enfesto')" style="background:var(--cor-despacho); color:white; margin:0;" title="Baixa o planejado x realizado do período De/Até (vazio = todos os planos). Para um dia só, use o botão EXCEL na linha do dia."><i class="fas fa-file-excel"></i> EXPORTAR EXCEL</button></span></div>
+            <div class="secao-header" style="display:flex; justify-content:space-between; align-items:center; gap:10px;"><span><i class="fas fa-list-check"></i> CONFERÊNCIA — PLANEJADO x REALIZADO DO ENFESTO</span><span class="plano-exp-periodo" data-tipo="enfesto"><label>De <input type="date" class="plano-exp-de" onchange="const a = this.closest('.plano-exp-periodo').querySelector('.plano-exp-ate'); if (this.value && !a.value) a.value = this.value;"></label><label>Até <input type="date" class="plano-exp-ate"></label><button id="btnExportarPlanoEnf" class="btn" onclick="exportarPlanoXRealizadoExcel('enfesto')" style="background:var(--cor-despacho); color:white; margin:0;" title="Baixa o planejado x realizado do período De/Até (vazio = todos os planos). Para um dia só, use o botão EXCEL na linha do dia."><i class="fas fa-file-excel"></i> EXPORTAR EXCEL</button></span></div>
             <div id="planoEnfConferencia" style="padding:14px 20px;"></div>
         </div>
         </div>
@@ -942,7 +942,7 @@
     <!-- 📦 ANÁLISE DE PEDIDOS: falta de estoque × OPs (transposição da PLANILHA_ANALISE_PEDIDOS) -->
     <div id="aba-analise-pedidos" class="aba-conteudo ativa">
         <div class="secao ap-topo">
-            <div class="secao-header" style="background:var(--cor-roxo);"><span><i class="fas fa-boxes-stacked"></i> ANÁLISE DE PEDIDOS — FALTA DE ESTOQUE × OPs</span></div>
+            <div class="secao-header"><span><i class="fas fa-boxes-stacked"></i> ANÁLISE DE PEDIDOS — FALTA DE ESTOQUE × OPs</span></div>
             <div class="ap-barra">
                 <label class="btn btn-acao somente-admin" style="margin:0; cursor:pointer;" title="A PLANILHA_ANALISE_PEDIDOS.xlsx inteira, ou os relatórios separados (pedidos, ocupação e saldo físico) — pode selecionar todos juntos">
                     <i class="fas fa-file-import"></i> IMPORTAR BASES
@@ -951,21 +951,35 @@
                 <div id="apStatusImport"></div>
             </div>
             <div class="ap-nav">
-                <button data-visao="painel" class="ativo"><i class="fas fa-gauge-high"></i> PAINEL ATRASOS</button>
-                <button data-visao="fechados"><i class="fas fa-circle-check"></i> PEDIDOS 100%</button>
-                <button data-visao="quase"><i class="fas fa-hourglass-half"></i> QUASE FECHANDO</button>
-                <button data-visao="ordem"><i class="fas fa-ranking-star"></i> ORDEM DE FECHAMENTO</button>
-                <button data-visao="gargalo"><i class="fas fa-bullseye"></i> GARGALO POR LOCAL</button>
-                <button data-visao="alocacao"><i class="fas fa-diagram-project"></i> ALOCAÇÃO OPs</button>
-                <button data-visao="faltas"><i class="fas fa-circle-exclamation"></i> FALTAS SEM OP</button>
-                <button data-visao="abastecer"><i class="fas fa-boxes-packing"></i> ABASTECIMENTO</button>
-                <button data-visao="atrasados"><i class="fas fa-clock"></i> ATRASADOS × OPs</button>
-                <button data-visao="ops"><i class="fas fa-list-ol"></i> OPs A PROGRAMAR</button>
-                <button data-visao="consulta"><i class="fas fa-magnifying-glass"></i> CONSULTA PEDIDO</button>
-                <button data-visao="remessas"><i class="fas fa-right-left"></i> REMESSAS</button>
-                <button data-visao="estados"><i class="fas fa-map-location-dot"></i> ESTADOS</button>
-                <button data-visao="comparacao" id="apNavComparacao" style="display:none;"><i class="fas fa-code-compare"></i> SIMULAÇÃO × ERP</button>
-                <button data-visao="config" class="somente-admin"><i class="fas fa-sliders"></i> CONFIGURAÇÃO</button>
+                <div class="ap-nav-grupos">
+                    <button type="button" data-grupo="atrasos"><i class="fas fa-clock"></i> ATRASOS</button>
+                    <button type="button" data-grupo="fechamento"><i class="fas fa-circle-check"></i> FECHAMENTO</button>
+                    <button type="button" data-grupo="ops"><i class="fas fa-diagram-project"></i> OPs</button>
+                    <button type="button" data-grupo="estoque"><i class="fas fa-boxes-packing"></i> FALTAS E ESTOQUE</button>
+                    <button data-visao="consulta"><i class="fas fa-magnifying-glass"></i> CONSULTA PEDIDO</button>
+                    <button data-visao="config" class="somente-admin"><i class="fas fa-sliders"></i> CONFIGURAÇÃO</button>
+                </div>
+                <div class="ap-nav-sub" data-sub="atrasos">
+                    <button data-visao="painel" class="ativo"><i class="fas fa-gauge-high"></i> PAINEL ATRASOS</button>
+                    <button data-visao="atrasados"><i class="fas fa-clock"></i> ATRASADOS × OPs</button>
+                </div>
+                <div class="ap-nav-sub" data-sub="fechamento">
+                    <button data-visao="fechados"><i class="fas fa-circle-check"></i> PEDIDOS 100%</button>
+                    <button data-visao="quase"><i class="fas fa-hourglass-half"></i> QUASE FECHANDO</button>
+                    <button data-visao="ordem"><i class="fas fa-ranking-star"></i> ORDEM DE FECHAMENTO</button>
+                    <button data-visao="estados"><i class="fas fa-map-location-dot"></i> ESTADOS</button>
+                </div>
+                <div class="ap-nav-sub" data-sub="ops">
+                    <button data-visao="alocacao"><i class="fas fa-diagram-project"></i> ALOCAÇÃO OPs</button>
+                    <button data-visao="ops"><i class="fas fa-list-ol"></i> OPs A PROGRAMAR</button>
+                    <button data-visao="gargalo"><i class="fas fa-bullseye"></i> GARGALO POR LOCAL</button>
+                    <button data-visao="remessas"><i class="fas fa-right-left"></i> REMESSAS</button>
+                </div>
+                <div class="ap-nav-sub" data-sub="estoque">
+                    <button data-visao="faltas"><i class="fas fa-circle-exclamation"></i> FALTAS SEM OP</button>
+                    <button data-visao="abastecer"><i class="fas fa-boxes-packing"></i> ABASTECIMENTO</button>
+                    <button data-visao="comparacao" id="apNavComparacao" style="display:none;"><i class="fas fa-code-compare"></i> SIMULAÇÃO × ERP</button>
+                </div>
             </div>
             <div class="ap-modo" id="apModo"></div>
         </div>
@@ -975,7 +989,7 @@
     <!-- 📦 REPOSIÇÃO DE ESTOQUE → FILA DE CORTE (relatório SALDO_ESTOQUE_POR_REFERENCIA) -->
     <div id="aba-reposicao" class="aba-conteudo">
         <div class="secao ap-topo">
-            <div class="secao-header" style="background:var(--cor-fila);"><span><i class="fas fa-boxes-stacked"></i> REPOSIÇÃO DE ESTOQUE — O QUE CORTAR PRIMEIRO</span><span id="reposicaoInfo" style="font-size:11px; font-weight:400; text-transform:none;"></span></div>
+            <div class="secao-header"><span><i class="fas fa-boxes-stacked"></i> REPOSIÇÃO DE ESTOQUE — O QUE CORTAR PRIMEIRO</span><span id="reposicaoInfo" style="font-size:12px; font-weight:400; text-transform:none;"></span></div>
             <div class="ap-barra">
                 <label class="btn btn-acao somente-admin" style="margin:0; cursor:pointer;" title="Relatório SALDO_ESTOQUE_POR_REFERENCIA (.xlsx) — Referência, Descrição, Qt Vendas, Estoque Físico, Pendente Pedido, Qt OP Local, Média Vendas">
                     <i class="fas fa-file-import"></i> IMPORTAR SALDO
@@ -989,15 +1003,15 @@
 
     <div id="aba-urgencias" class="aba-conteudo">
         <div class="secao">
-            <div class="secao-header" style="background:var(--cor-primaria);"><span><i class="fas fa-scissors"></i> META DE CORTE — PALETÓ / BLAZER</span></div>
+            <div class="secao-header"><span><i class="fas fa-scissors"></i> META DE CORTE — PALETÓ / BLAZER</span></div>
             <div id="alertaReposicaoPaleto" style="display:none; margin:14px 14px 0; padding:12px 16px; background:var(--bg-painel); border-radius:8px; font-size:13px;"></div>
             <div class="secao-corpo" style="padding:14px;" id="metaCorteConteudo"></div>
         </div>
 
         <div class="secao" style="margin-top:12px;">
-            <div class="secao-header" style="background:var(--cor-historico);"><span><i class="fas fa-shirt"></i> ELABORAÇÃO DE COSTURA — EMPRESA 02</span><span id="elaboracaoCosturaInfo" style="font-size:11px; font-weight:400; text-transform:none;"></span></div>
+            <div class="secao-header"><span><i class="fas fa-shirt"></i> ELABORAÇÃO DE COSTURA — EMPRESA 02</span><span id="elaboracaoCosturaInfo" style="font-size:12px; font-weight:400; text-transform:none;"></span></div>
             <div style="display:flex; align-items:flex-end; gap:16px; padding:12px 16px; background:var(--bg-painel); flex-wrap:wrap;">
-                <label class="btn somente-admin tambem-usuario" style="background:var(--cor-historico); color:white; cursor:pointer; margin:0;" title="Planilha POR_OP com as colunas Emp, Local e Descrição Local — fica só a empresa 02">
+                <label class="btn somente-admin tambem-usuario btn-acao" style="cursor:pointer; margin:0;" title="Planilha POR_OP com as colunas Emp, Local e Descrição Local — fica só a empresa 02">
                     <i class="fas fa-file-import"></i> IMPORTAR POR_OP
                     <input id="inputPorOPElaboracao" type="file" accept=".xlsx, .xls" style="display:none;">
                 </label>
@@ -1006,7 +1020,7 @@
         </div>
 
         <div class="secao" style="margin-top:12px;">
-            <div class="secao-header" style="background:var(--cor-fila);"><span><i class="fas fa-truck-fast"></i> PALETÓ / BLAZER — REPOSIÇÃO DA EMPRESA 02</span></div>
+            <div class="secao-header"><span><i class="fas fa-truck-fast"></i> PALETÓ / BLAZER — REPOSIÇÃO DA EMPRESA 02</span></div>
             <div class="secao-corpo" style="padding:0;" id="reposicaoPaletoConteudo"></div>
         </div>
     </div>

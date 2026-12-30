@@ -365,7 +365,7 @@ function renderizarReposicao() {
     const contNivel = [0, 0, 0]; let pecas = 0;
     ranking.forEach(i => { contNivel[i.nivel]++; pecas += i.aCortar; });
     const pecasFila = fila.reduce((t, f) => t + (f.qtd || 0), 0);
-    const cartao = (titulo, valor, sub, cor) => `<div class="card-resumo" style="border-left:5px solid ${cor}; padding:12px 14px; background:var(--bg-card); border-radius:8px;"><div style="font-size:11px; font-weight:800; color:var(--texto-secundario);">${titulo}</div><div style="font-size:26px; font-weight:900; color:${cor};">${valor}</div><div style="font-size:11px; color:var(--texto-secundario);">${sub}</div></div>`;
+    const cartao = (titulo, valor, sub, cor) => `<div class="card-resumo" style="border-left:5px solid ${cor}; padding:12px 14px; background:var(--bg-card); border-radius:8px;"><div style="font-size:12px; font-weight:800; color:var(--texto-secundario);">${titulo}</div><div style="font-size:26px; font-weight:900; color:${cor};">${valor}</div><div style="font-size:12px; color:var(--texto-secundario);">${sub}</div></div>`;
 
     // filtros
     const linhas = [...new Set(ranking.map(i => i.linha))].sort();
@@ -395,7 +395,7 @@ function renderizarReposicao() {
             <td class="num">${i ? fmtRep(i.disponivel) : '—'}</td>
             <td class="num">${i ? txtCob(i) : '—'}</td>
             <td class="num">${ehAdmin ? `<input type="number" min="0" step="10" value="${f.qtd || 0}" data-rep-qtd="${k}" style="width:80px; text-align:right;">` : `<strong>${fmtRep(f.qtd)}</strong>`}</td>
-            <td style="font-size:11px;">${opsTxt(f.ref)}</td>
+            <td style="font-size:12px;">${opsTxt(f.ref)}</td>
             <td class="imprimir-esconder" style="white-space:nowrap;">${ehAdmin ? `
                 <button class="btn" data-rep-mover="${k}" data-delta="-1" title="Subir" style="margin:0; padding:3px 7px;" ${k === 0 ? 'disabled' : ''}><i class="fas fa-arrow-up"></i></button>
                 <button class="btn" data-rep-mover="${k}" data-delta="1" title="Descer" style="margin:0; padding:3px 7px;" ${k === fila.length - 1 ? 'disabled' : ''}><i class="fas fa-arrow-down"></i></button>
@@ -441,7 +441,7 @@ function renderizarReposicao() {
         </div>
 
         <div class="secao ap-secao" id="secaoFilaReposicao">
-            <div class="secao-header" style="background:var(--cor-fila);"><span><i class="fas fa-scissors"></i> FILA DE CORTE — REPOSIÇÃO DE ESTOQUE</span>
+            <div class="secao-header"><span><i class="fas fa-scissors"></i> FILA DE CORTE — REPOSIÇÃO DE ESTOQUE</span>
                 <span class="imprimir-esconder" style="display:flex; gap:6px; flex-wrap:wrap;">
                     ${ehAdmin ? `<button class="btn" id="btnRepAuto" style="margin:0; background:var(--cor-selecao); color:#1c1710;" title="Coloca as primeiras do ranking na fila"><i class="fas fa-wand-magic-sparkles"></i> MONTAR AUTOMÁTICO</button>` : ''}
                     <button class="btn" id="btnRepImprimir" style="margin:0; background:var(--bg-card); color:var(--texto-cor);"><i class="fas fa-print"></i> IMPRIMIR</button>
@@ -452,11 +452,11 @@ function renderizarReposicao() {
                 ${fila.length ? `<table class="tabela-dados ap-tabela" style="width:100%;"><thead><tr><th class="num">ORDEM</th><th>REFERÊNCIA</th><th>DESCRIÇÃO</th><th>NÍVEL</th><th class="num">MÉDIA/MÊS</th><th class="num">DISPONÍVEL</th><th class="num">COBERTURA</th><th class="num">CORTAR</th><th>OPs JÁ NO CAMINHO DO CORTE</th><th class="imprimir-esconder"></th></tr></thead><tbody>${linhasFila}</tbody></table>`
                     : `<div style="padding:16px; color:var(--texto-secundario); font-size:13px;">A fila está vazia. Use <strong>+ FILA</strong> no ranking abaixo (ou marque várias e clique em ADICIONAR MARCADAS), ou <strong>MONTAR AUTOMÁTICO</strong> para puxar as primeiras do ranking.</div>`}
             </div>
-            <div style="padding:8px 14px; font-size:11px; color:var(--texto-secundario);">A ordem da fila é a ordem de corte. ✔ = cortado (sai da fila). "OPs já no caminho do corte" vem da Sincronização: se a referência já tem OP lá, talvez baste priorizá-la.</div>
+            <div style="padding:8px 14px; font-size:12px; color:var(--texto-secundario);">A ordem da fila é a ordem de corte. ✔ = cortado (sai da fila). "OPs já no caminho do corte" vem da Sincronização: se a referência já tem OP lá, talvez baste priorizá-la.</div>
         </div>
 
         <div class="secao ap-secao">
-            <div class="secao-header" style="background:var(--cor-primaria);"><span><i class="fas fa-ranking-star"></i> O QUE MAIS PRECISA REPOR</span><span class="ap-cont-linhas">${fmtRep(filtrada.length)} referência(s)${filtrada.length > mostrar.length ? ` · mostrando ${fmtRep(mostrar.length)}` : ''}</span></div>
+            <div class="secao-header"><span><i class="fas fa-ranking-star"></i> O QUE MAIS PRECISA REPOR</span><span class="ap-cont-linhas">${fmtRep(filtrada.length)} referência(s)${filtrada.length > mostrar.length ? ` · mostrando ${fmtRep(mostrar.length)}` : ''}</span></div>
             <div class="ap-ferramentas">
                 <input type="search" id="repBusca" class="ap-busca" placeholder="Buscar referência ou descrição…" value="${escHtml(filtrosReposicao.busca)}" autocomplete="off">
                 <select id="repLinha"><option value="">Todas as linhas</option>${linhas.map(l => `<option${filtrosReposicao.linha === l ? ' selected' : ''}>${escHtml(l)}</option>`).join('')}</select>
@@ -469,7 +469,7 @@ function renderizarReposicao() {
                 <tbody>${linhasRanking || '<tr><td colspan="14" style="padding:14px; color:var(--texto-secundario);">Nada para repor com esses filtros.</td></tr>'}</tbody></table>
                 ${filtrada.length > mostrar.length ? `<div class="ap-aviso-limite">Mostrando as ${fmtRep(mostrar.length)} primeiras. <button class="btn" id="btnRepMais" style="margin:0 0 0 6px; padding:3px 10px;">MOSTRAR TODAS</button></div>` : ''}
             </div>
-            <div style="padding:8px 14px; font-size:11px; color:var(--texto-secundario); line-height:1.5;">Disponível = Estoque Físico − Pendente Pedido + Qt OP Local · Cobertura = Disponível ÷ Média de vendas/mês · Cortar = (cobertura alvo × média) − disponível.
+            <div style="padding:8px 14px; font-size:12px; color:var(--texto-secundario); line-height:1.5;">Disponível = Estoque Físico − Pendente Pedido + Qt OP Local · Cobertura = Disponível ÷ Média de vendas/mês · Cortar = (cobertura alvo × média) − disponível.
                 Curva ABC pelas vendas do período (A = 80% das vendas). ${base.ignoradosCorte && base.ignoradosCorte.length ? `Ficaram de fora ${base.ignoradosCorte.length} linha(s) com "CORTE" no começo da descrição (${escHtml(base.ignoradosCorte.slice(0, 5).join(', '))}${base.ignoradosCorte.length > 5 ? '…' : ''}).` : ''}</div>
         </div>`;
 

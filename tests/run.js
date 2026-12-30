@@ -466,6 +466,15 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
       r.push(motivo('9500'), motivo('9501'), motivo('211-9502'), motivo('9503'), motivo('1'.repeat(6)));
       bancoDadosOPs = vel; ks.forEach((k, i) => bak[i] === null ? localStorage.removeItem(k) : localStorage.setItem(k, bak[i])); limparBuscaSeqAtraso(); renderizarAbaPrioridades(); if (abaAntes) abrirAba(null, abaAntes.id); window.scrollTo(0, 0); return r;
     }), ['211-8001', true, true, true, '211-8001', '211-8010>811-8010>211-8010', '811-8010', '|true|o local de produção MS e', '|true|já está no CORTE.', '|true|não atende nenhum pedido', '|true|está aguardando matéria-', '|true|não está na Sincronizaçã']);
+    igual('Análise: menu em grupos — abre a visão do grupo, lembra a última usada, todas as visões continuam no menu e a Simulação × ERP só abre na simulação', await p.evaluate(() => {
+      const vel = [estadoAP.visao, estadoAP.modo, estadoAP.ultimaDoGrupo], g = n => document.querySelector(`.ap-nav [data-grupo="${n}"]`), aberta = () => [...document.querySelectorAll('.ap-nav-sub.aberta')].map(d => d.dataset.sub).join();
+      estadoAP.ultimaDoGrupo = {}; estadoAP.visao = 'painel'; renderizarAnalisePedidos(); const r = [aberta(), g('atrasos').classList.contains('ativo')];
+      g('fechamento').click(); r.push(estadoAP.visao, aberta()); document.querySelector('.ap-nav [data-visao=ordem]').click(); g('ops').click(); r.push(estadoAP.visao); g('fechamento').click(); r.push(estadoAP.visao);
+      document.querySelector('.ap-nav [data-visao=consulta]').click(); r.push(estadoAP.visao, aberta());
+      estadoAP.modo = 'erp'; estadoAP.ultimaDoGrupo.estoque = 'comparacao'; g('estoque').click(); r.push(estadoAP.visao);
+      r.push(new Set([...document.querySelectorAll('.ap-nav [data-visao]')].map(b => b.dataset.visao)).size);
+      [estadoAP.visao, estadoAP.modo, estadoAP.ultimaDoGrupo] = vel; renderizarAnalisePedidos(); return r;
+    }), ['atrasos', true, 'fechados', 'fechamento', 'alocacao', 'ordem', 'consulta', '', 'faltas', 15]);
     igual('marcar urgente não tira a janela do lugar na tela (nem a página, nem o quadro do grupo, nem a janela voltam pro topo)', await p.evaluate(async () => {
       const bak = localStorage.getItem('porOPPreparacao'), L = [], abaAntes = document.querySelector('.aba-conteudo.ativa');
       ['PNP PREP PARTES SUP', 'PNP PREP GOLA E PUNHO', 'PNP COSTURA PROGAMADA'].forEach((local, j) => { for (let i = 0; i < 40; i++) L.push({ op: 'S' + j + i, ciclo: '400', local, parte: false, ref: '', descRef: 'X', cor: '', qtd: 1, tipo: '', localProd: '', fin: null, dias: i }); });

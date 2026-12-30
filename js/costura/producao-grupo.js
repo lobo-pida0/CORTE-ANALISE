@@ -52,14 +52,14 @@ function renderizarProducaoGrupo() {
     else if (!lista.length) corpo = '<div style="padding:16px; color:var(--cor-alerta); font-size:12px;">Os dias desse período foram importados antes do detalhe por grupo existir — reimporte o relatório de movimentação deles para ver os grupos.</div>';
     else corpo = `<div style="overflow:auto;"><table class="tabela-dados" style="width:100%;"><thead><tr><th>GRUPO</th><th></th><th class="num">PEÇAS</th><th class="num">%</th><th class="num">OPs</th>${diasColuna.map((d, i) => `<th class="num">${nomeDia[i]} ${formatarChaveDataBR(d).slice(0, 5)}</th>`).join('')}</tr></thead><tbody>${linhas}
         <tr style="background:var(--bg-card); font-weight:900;"><td>TOTAL</td><td></td><td class="num">${fmt(total)}</td><td class="num">100%</td><td></td>${diasColuna.map(d => `<td class="num">${fmt(lista.reduce((t, x) => t + (x.porDia[d] || 0), 0))}</td>`).join('')}</tr></tbody></table></div>`;
-    const aviso = r.semDetalhe && lista.length ? `<div style="padding:8px 16px; font-size:11px; color:var(--cor-alerta);">${r.semDetalhe} dia(s) do período foram importados antes do detalhe por grupo e não entram na soma — reimporte o relatório deles.</div>` : '';
+    const aviso = r.semDetalhe && lista.length ? `<div style="padding:8px 16px; font-size:12px; color:var(--cor-alerta);">${r.semDetalhe} dia(s) do período foram importados antes do detalhe por grupo e não entram na soma — reimporte o relatório deles.</div>` : '';
     raiz.innerHTML = `<div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding:12px 16px; background:var(--bg-painel);">
         ${btn('dia', 'DIA')}${btn('semana', 'SEMANA')}${btn('mes', 'MÊS')}
         <button type="button" class="btn" id="btnPeriodoAnteriorProdGrupo" style="margin:0 0 0 12px; background:var(--bg-card); color:var(--texto-cor); border:1px solid var(--borda-cor);"><i class="fas fa-chevron-left"></i></button>
         <strong style="min-width:150px; text-align:center;">${esc(rotulo)}</strong>
         <button type="button" class="btn" id="btnPeriodoProximoProdGrupo" style="margin:0; background:var(--bg-card); color:var(--texto-cor); border:1px solid var(--borda-cor);"><i class="fas fa-chevron-right"></i></button>
         <span style="margin-left:auto; font-size:13px;">Total: <strong style="font-size:18px;">${fmt(total)}</strong> peças</span></div>${aviso}${corpo}
-        <div style="padding:8px 16px; font-size:11px; color:var(--texto-secundario);">Peças que a costura movimentou (relatório de movimentação), agrupadas pelo produto da OP. Fonte: KPI → Eficiência da costura.</div>`;
+        <div style="padding:8px 16px; font-size:12px; color:var(--texto-secundario);">Peças que a costura movimentou (relatório de movimentação), agrupadas pelo produto da OP. Fonte: KPI → Eficiência da costura.</div>`;
     raiz.querySelectorAll('[data-visao]').forEach(b => b.onclick = () => { visaoProducaoGrupo = b.dataset.visao; ancoraProducaoGrupo = null; renderizarProducaoGrupo(); });
     const a = document.getElementById('btnPeriodoAnteriorProdGrupo'), p = document.getElementById('btnPeriodoProximoProdGrupo');
     if (a) a.onclick = () => mudarPeriodoProducaoGrupo(-1); if (p) p.onclick = () => mudarPeriodoProducaoGrupo(1);

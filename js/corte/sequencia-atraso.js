@@ -133,11 +133,11 @@ function renderizarSequenciaAtraso() {
             const pedTxt = peds === null ? '' : peds.map(p => p.pedido).join(', ');
             return `<tr data-chave="${escHtml(x.chave)}" class="${x.atraso > 0 ? 'seq-atraso-atrasada' : ''}${x.chave === buscaSeqAtraso.chave ? ' seq-atraso-achada' : ''}">
                 <td class="num">${seq}</td><td class="num">${i + 1}</td><td style="white-space:nowrap;"><strong>${escHtml(x.chave)}</strong>${x.fixo ? ' <span class="pill" style="background:var(--cor-roxo); color:white;" title="Dia fixo">fixo</span>' : ''}</td>
-                <td style="font-size:11px;">${escHtml(o.desc || '')}</td><td style="font-size:11px;">${escHtml(o.localExcel || nomesEtapas[o.etapa] || '')}</td>
-                <td style="font-size:11px;">${escHtml(lp)}${o.laser ? ' <span class="pill" style="background:var(--cor-historico); color:white;">laser</span>' : ''}</td>
+                <td style="font-size:12px;">${escHtml(o.desc || '')}</td><td style="font-size:12px;">${escHtml(o.localExcel || nomesEtapas[o.etapa] || '')}</td>
+                <td style="font-size:12px;">${escHtml(lp)}${o.laser ? ' <span class="pill" style="background:var(--cor-historico); color:white;">laser</span>' : ''}</td>
                 <td class="num">${fmtN(q)}</td><td class="num">${o.laser && !cfg.laserNaCapacidade ? '' : fmtN(acum)}</td>
                 <td>${o.dataFinalizacao ? formatarDataBR(o.dataFinalizacao) : ''}</td><td class="num">${atrasoHtml(x.atraso)}</td>
-                <td style="font-size:11px; max-width:260px;" title="${escHtml(pedTxt)}">${escHtml(pedTxt.length > 70 ? pedTxt.slice(0, 69) + '…' : pedTxt)}</td>
+                <td style="font-size:12px; max-width:260px;" title="${escHtml(pedTxt)}">${escHtml(pedTxt.length > 70 ? pedTxt.slice(0, 69) + '…' : pedTxt)}</td>
                 <td class="num">${o.minEnfesto ? fmtN(Math.round(o.minEnfesto)) : ''}</td></tr>`;
         }).join('');
     }).join('');
@@ -163,7 +163,7 @@ function renderizarSequenciaAtraso() {
                 return `<details class="seq-atraso-mais seq-atraso-locais"${renderizarSequenciaAtraso._locaisAberto ? ' open' : ''}><summary>Local de produção — ${fora.size ? `<span style="color:var(--cor-alerta);">${fora.size} fora do corte (${fmtN(R.excluidas.n)} OPs · ${fmtN(R.excluidas.pecas)} peças)</span>` : 'todos entram'}</summary>
                     <div class="seq-atraso-locais-lista"><span>Desmarque os locais que <strong>não</strong> devem ser alocados no corte (não entram na fila nem ocupam a capacidade). OP com dia fixo entra sempre.</span>
                     ${ls.map(([k, a]) => `<label class="${fora.has(k) ? 'fora' : ''}"><input type="checkbox" class="seqAtrasoLocal" value="${escHtml(k)}"${fora.has(k) ? '' : ' checked'}> ${escHtml(k)} <small>${fmtN(a.n)} OPs · ${fmtN(a.pecas)} pç</small></label>`).join('')}
-                    ${ls.length ? '<button class="btn" id="seqAtrasoLocaisTodos" style="padding:3px 10px; font-size:11px;">marcar todos</button>' : ''}</div></details>`;
+                    ${ls.length ? '<button class="btn" id="seqAtrasoLocaisTodos" style="padding:3px 10px; font-size:12px;">marcar todos</button>' : ''}</div></details>`;
             })()}
             <details class="seq-atraso-mais"><summary>Prazo das etapas e dias fixos</summary>
                 <div class="seq-atraso-etapas"><span>Dias de corte que a OP precisa esperar, pela etapa em que está (0 = pode cortar já):</span>

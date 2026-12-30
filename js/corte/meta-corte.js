@@ -54,7 +54,7 @@ function renderizarMetaCorte() {
         return `<tr${d === hoje ? ' style="background:var(--bg-card);"' : ''}><td><strong>${nomeDia[i]}</strong> ${formatarChaveDataBR(d).slice(0, 5)}</td><td class="num">${d > hoje ? '—' : fmt(q)}</td><td class="num">${d > hoje ? '—' : fmt(acum)}</td><td>${sit}</td></tr>`;
     }).join('');
     const ops = Object.values(c.porOP).sort((a, b) => b.total - a.total);
-    const linhasOPs = ops.length ? ops.map(o => `<tr><td><strong>${esc(o.chave)}</strong></td><td style="font-size:11px; color:var(--texto-secundario);">${esc(String(o.desc).slice(0, 55))}</td>${dias.map(d => `<td class="num">${o.dias[d] ? fmt(o.dias[d]) : ''}</td>`).join('')}<td class="num"><strong>${fmt(o.total)}</strong></td></tr>`).join('')
+    const linhasOPs = ops.length ? ops.map(o => `<tr><td><strong>${esc(o.chave)}</strong></td><td style="font-size:12px; color:var(--texto-secundario);">${esc(String(o.desc).slice(0, 55))}</td>${dias.map(d => `<td class="num">${o.dias[d] ? fmt(o.dias[d]) : ''}</td>`).join('')}<td class="num"><strong>${fmt(o.total)}</strong></td></tr>`).join('')
         : `<tr><td colspan="8" style="color:var(--texto-secundario); padding:10px;">Nenhum paletó/blazer saiu do CORTE nessa semana (nos relatórios importados no KPI).</td></tr>`;
     // sugestão
     let sugestao = '';
@@ -63,11 +63,11 @@ function renderizarMetaCorte() {
         const jaCortadas = new Set(Object.keys(c.porOP));
         const linhas = lista.map((o, i) => {
             const q = parseInt(o.qtd) || 0; const pegar = !fechou; soma += pegar ? q : 0; if (pegar && soma >= falta) fechou = true;
-            return `<tr style="${pegar ? '' : 'opacity:0.55;'}"><td class="num">${i + 1}</td><td><strong>${esc(o.id)}</strong>${o.ciclo ? ' · ' + esc(o.ciclo) : ''}${jaCortadas.has(`${o.ciclo}-${o.id}`) ? ' <span class="pill" style="background:var(--cor-sugestao); color:white;">já cortou parte</span>' : ''}</td><td style="font-size:11px; color:var(--texto-secundario);">${esc(String(o.desc).slice(0, 55))}</td><td>${esc(nomesEtapas[o.etapa] || '')}</td><td class="num">${fmt(q)}</td><td>${o.dataInclusao ? formatarDataBR(o.dataInclusao) : '—'}</td><td class="num">${o.diasLocal || 0}d</td><td>${pegar ? '<span class="pill" style="background:var(--cor-despacho); color:white;">PEGAR</span>' : ''}</td></tr>`;
+            return `<tr style="${pegar ? '' : 'opacity:0.55;'}"><td class="num">${i + 1}</td><td><strong>${esc(o.id)}</strong>${o.ciclo ? ' · ' + esc(o.ciclo) : ''}${jaCortadas.has(`${o.ciclo}-${o.id}`) ? ' <span class="pill" style="background:var(--cor-sugestao); color:white;">já cortou parte</span>' : ''}</td><td style="font-size:12px; color:var(--texto-secundario);">${esc(String(o.desc).slice(0, 55))}</td><td>${esc(nomesEtapas[o.etapa] || '')}</td><td class="num">${fmt(q)}</td><td>${o.dataInclusao ? formatarDataBR(o.dataInclusao) : '—'}</td><td class="num">${o.diasLocal || 0}d</td><td>${pegar ? '<span class="pill" style="background:var(--cor-despacho); color:white;">PEGAR</span>' : ''}</td></tr>`;
         }).join('');
-        sugestao = `<div class="secao" style="margin-top:12px;"><div class="secao-header" style="background:var(--cor-fila);"><span><i class="fas fa-scissors"></i> O QUE CORTAR PARA FECHAR A META — faltam ${fmt(falta)} peças</span><span>${lista.length} OP(s) de paletó/blazer na fábrica</span></div>
+        sugestao = `<div class="secao" style="margin-top:12px;"><div class="secao-header"><span><i class="fas fa-scissors"></i> O QUE CORTAR PARA FECHAR A META — faltam ${fmt(falta)} peças</span><span>${lista.length} OP(s) de paletó/blazer na fábrica</span></div>
             <div class="secao-corpo" style="padding:0; overflow:auto; max-height:420px;">${lista.length ? `<table class="tabela-dados" style="width:100%;"><thead><tr><th class="num">#</th><th>OP</th><th>DESCRIÇÃO</th><th>ETAPA</th><th class="num">PEÇAS</th><th>INCLUSÃO</th><th class="num">NO LOCAL</th><th></th></tr></thead><tbody>${linhas}</tbody></table>` : '<div style="padding:14px; color:var(--texto-secundario); font-size:12px;">Nenhuma OP de paletó/blazer na fábrica (sincronize a planilha).</div>'}</div>
-            <div style="padding:8px 14px; font-size:11px; color:var(--texto-secundario);">Ordem: etapa mais perto do corte primeiro; no empate, a OP mais antiga (data de inclusão). "PEGAR" marca as OPs necessárias para cobrir o que falta.</div></div>`;
+            <div style="padding:8px 14px; font-size:12px; color:var(--texto-secundario);">Ordem: etapa mais perto do corte primeiro; no empate, a OP mais antiga (data de inclusão). "PEGAR" marca as OPs necessárias para cobrir o que falta.</div></div>`;
     }
     const sem = `${formatarChaveDataBR(dias[0]).slice(0, 5)} a ${formatarChaveDataBR(dias[4]).slice(0, 5)}`;
     raiz.innerHTML = `
@@ -87,7 +87,7 @@ function renderizarMetaCorte() {
             <div style="overflow:auto;"><table class="tabela-dados" style="width:100%;"><thead><tr><th>OP CORTADA</th><th>DESCRIÇÃO</th>${nomeDia.map(n => `<th class="num">${n}</th>`).join('')}<th class="num">TOTAL</th></tr></thead><tbody>${linhasOPs}</tbody></table></div>
         </div>
         ${sugestao}
-        <div style="font-size:11px; color:var(--texto-secundario); margin-top:8px;">Cortado = saída do setor CORTE (fábrica) no KPI, em peças reais (o KPI conta paletó/blazer ×3 por camada). Atualiza quando você importa o relatório de movimentação.</div>`;
+        <div style="font-size:12px; color:var(--texto-secundario); margin-top:8px;">Cortado = saída do setor CORTE (fábrica) no KPI, em peças reais (o KPI conta paletó/blazer ×3 por camada). Atualiza quando você importa o relatório de movimentação.</div>`;
     const bind = (id, fn) => { const e = document.getElementById(id); if (e) e.onclick = fn; };
     bind('btnSemanaAnteriorMetaCorte', () => { semanaMetaCorteOffset--; renderizarMetaCorte(); });
     bind('btnSemanaProximaMetaCorte', () => { if (semanaMetaCorteOffset < 0) { semanaMetaCorteOffset++; renderizarMetaCorte(); } });

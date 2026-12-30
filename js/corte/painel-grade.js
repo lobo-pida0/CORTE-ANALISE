@@ -121,7 +121,7 @@ function analisarGargalo() {
     const esteira = comRitmo.length ? `<div style="display:flex; gap:3px; margin-bottom:14px; align-items:stretch;">${porEtapa.map(st => {
         const peso = st.diasFila !== null ? Math.max(st.diasFila, 0.25) : 0.25;
         return `<div title="${st.nome}: ${st.diasFila !== null ? fmt1(st.diasFila) + ' dias de fila' : 'sem ritmo no KPI'}" style="flex:${peso} 1 0; min-width:44px; background:${st.diasFila !== null ? corDaFila(st.diasFila) : 'var(--borda-cor)'}; color:white; border-radius:6px; padding:6px 4px; text-align:center; overflow:hidden;">
-            <div style="font-size:9px; font-weight:700; white-space:nowrap; text-overflow:ellipsis; overflow:hidden;">${st.nome}</div>
+            <div style="font-size:10.5px; font-weight:700; white-space:nowrap; text-overflow:ellipsis; overflow:hidden;">${st.nome}</div>
             <div style="font-size:13px; font-weight:900;">${st.diasFila !== null ? fmt1(st.diasFila) + 'd' : '—'}</div></div>`;
     }).join('')}</div>` : '';
 
@@ -129,7 +129,7 @@ function analisarGargalo() {
         const x = o.op;
         const prio = opEstaNaAbaPrioridades(x.ciclo, x.id);
         return `<tr>
-            <td style="white-space:nowrap;">${prio ? '<i class="fas fa-star" style="color:var(--cor-selecao); font-size:10px;" title="Está na aba Prioridades"></i> ' : ''}<strong>${x.id}</strong>${x.ciclo ? ' · ' + x.ciclo : ''}</td>
+            <td style="white-space:nowrap;">${prio ? '<i class="fas fa-star" style="color:var(--cor-selecao); font-size:11.5px;" title="Está na aba Prioridades"></i> ' : ''}<strong>${x.id}</strong>${x.ciclo ? ' · ' + x.ciclo : ''}</td>
             <td style="max-width:230px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${String(x.desc || '').replace(/"/g, '&quot;')}">${x.desc || ''}</td>
             <td class="num">${o.pecas.toLocaleString('pt-BR')}</td>
             <td class="num" style="${o.dias >= 3 ? 'color:var(--cor-alerta); font-weight:700;' : ''}">${o.dias}d</td>
@@ -159,15 +159,15 @@ function analisarGargalo() {
                             <div style="font-size:14px; font-weight:900; color:var(--texto-cor); display:flex; align-items:center; gap:10px;">
                                 <span style="font-size:14px; width:20px; text-align:center; color:var(--texto-secundario);">${icone}</span>${s.nome}
                             </div>
-                            <div style="font-size:11px; color:var(--texto-secundario); margin-top:4px; margin-left:30px;">
+                            <div style="font-size:12px; color:var(--texto-secundario); margin-top:4px; margin-left:30px;">
                                 <strong>${s.qtdOps}</strong> OPs • <strong>${s.qtdPcs.toLocaleString('pt-BR')}</strong> pçs • no local: máx <strong style="color:${s.maxDias >= 3 ? 'var(--cor-alerta)' : 'inherit'};">${s.maxDias}d</strong>, média ${mediaDias}d
                             </div>
-                            <div style="font-size:11px; color:var(--texto-secundario); margin-top:2px; margin-left:30px;">${explicacao}</div>
+                            <div style="font-size:12px; color:var(--texto-secundario); margin-top:2px; margin-left:30px;">${explicacao}</div>
                         </div>
                         <div style="text-align:right; min-width:110px;">
-                            ${temFila ? `<div style="font-size:22px; font-weight:900; color:${corNivel}; line-height:1;">${fmt1(s.diasFila)}</div><div style="font-size:10px; color:var(--texto-secundario);">dias de fila</div>` : ''}
-                            <div style="margin-top:4px;">${s.opsCriticas > 0 ? `<span style="font-size:9px; background:var(--cor-alerta); color:white; padding:2px 6px; border-radius:4px; font-weight:bold;">${s.opsCriticas} Críticas</span>` : ''}
-                            ${s.opsComPedido > 0 ? `<span style="font-size:9px; background:${s.opsComPedidoUrgente > 0 ? 'var(--cor-roxo)' : 'var(--cor-sugestao)'}; color:white; padding:2px 6px; border-radius:4px; margin-left:3px; font-weight:bold;" title="OPs paradas aqui que também travam um pedido de cliente ainda em aberto"><i class="fas fa-user-clock"></i> ${s.opsComPedido} c/ pedido</span>` : ''}</div>
+                            ${temFila ? `<div style="font-size:22px; font-weight:900; color:${corNivel}; line-height:1;">${fmt1(s.diasFila)}</div><div style="font-size:11.5px; color:var(--texto-secundario);">dias de fila</div>` : ''}
+                            <div style="margin-top:4px;">${s.opsCriticas > 0 ? `<span style="font-size:10.5px; background:var(--cor-alerta); color:white; padding:2px 6px; border-radius:4px; font-weight:bold;">${s.opsCriticas} Críticas</span>` : ''}
+                            ${s.opsComPedido > 0 ? `<span style="font-size:10.5px; background:${s.opsComPedidoUrgente > 0 ? 'var(--cor-roxo)' : 'var(--cor-sugestao)'}; color:white; padding:2px 6px; border-radius:4px; margin-left:3px; font-weight:bold;" title="OPs paradas aqui que também travam um pedido de cliente ainda em aberto"><i class="fas fa-user-clock"></i> ${s.opsComPedido} c/ pedido</span>` : ''}</div>
                         </div>
                     </div>
                 </summary>

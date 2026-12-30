@@ -58,8 +58,8 @@ function renderizarAgrupamentoReferencia(grupos) {
         return `
             <div style="border-left:4px solid var(--cor-fila); background:var(--bg-painel); border-radius:8px; padding:12px; margin-bottom:14px;">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                    <strong style="font-size:13px;"><i class="fas fa-tag"></i> ${ref}${descricaoRef ? ` <span style="font-weight:normal; color:var(--texto-secundario); font-size:11px;">— ${escHtml(descricaoRef)}</span>` : ''}</strong>
-                    <span style="font-size:11px; color:var(--texto-secundario);">${ops.length} OPs · ${totalPecas} peças no total</span>
+                    <strong style="font-size:13px;"><i class="fas fa-tag"></i> ${ref}${descricaoRef ? ` <span style="font-weight:normal; color:var(--texto-secundario); font-size:12px;">— ${escHtml(descricaoRef)}</span>` : ''}</strong>
+                    <span style="font-size:12px; color:var(--texto-secundario);">${ops.length} OPs · ${totalPecas} peças no total</span>
                 </div>
                 <table class="tabela-dados">
                     <thead><tr><th>OP</th><th>CICLO</th><th>ETAPA</th><th>TIPO</th><th style="text-align:right;">PEÇAS</th><th>MATÉRIA-PRIMA</th><th style="text-align:right;">DIAS PARADO</th></tr></thead>
@@ -77,7 +77,7 @@ function renderizarAgrupamentoReferencia(grupos) {
                 </h2>
                 <button onclick="fecharModais()" class="modal-fechar-btn"><i class="fas fa-times"></i></button>
             </div>
-            <div style="font-size:11px; color:var(--texto-secundario); margin-bottom:12px;">
+            <div style="font-size:12px; color:var(--texto-secundario); margin-bottom:12px;">
                 Só mostra referências com 2 ou mais OPs entre PCP-Programação, Almox. Análise de Medidas e Aguardando Matéria Prima — referência com uma única OP não aparece aqui, e OPs sob medida (SBM) nunca entram, já que cada uma é única.
             </div>
             <div style="overflow-y:auto; flex:1;">
@@ -106,12 +106,12 @@ function renderizarConsoleDebug() {
     const cores = { log: '#ddd', warn: '#e2b93b', error: '#ff6b6b' };
     const icones = { log: 'fa-circle-info', warn: 'fa-triangle-exclamation', error: 'fa-circle-xmark' };
     corpo.innerHTML = logsConsoleDebug.length === 0
-        ? `<div style="padding:20px; text-align:center; color:#666; font-family:monospace; font-size:11px;">Nenhum registro ainda.</div>`
+        ? `<div style="padding:20px; text-align:center; color:#666; font-family:monospace; font-size:12px;">Nenhum registro ainda.</div>`
         : logsConsoleDebug.slice().reverse().map(l => {
             const hora = new Date(l.hora).toLocaleTimeString('pt-BR');
             const cor = cores[l.nivel] || cores.log;
             const msgSegura = String(l.mensagem).replace(/</g, '&lt;').replace(/>/g, '&gt;');
-            return `<div style="padding:5px 10px; border-bottom:1px solid #2a2a2a; font-family:'Courier New', monospace; font-size:11px; color:${cor}; display:flex; gap:8px; align-items:flex-start;">
+            return `<div style="padding:5px 10px; border-bottom:1px solid #2a2a2a; font-family:'Courier New', monospace; font-size:12px; color:${cor}; display:flex; gap:8px; align-items:flex-start;">
                 <span style="opacity:0.55; white-space:nowrap;">${hora}</span>
                 <i class="fas ${icones[l.nivel] || icones.log}" style="margin-top:2px; flex-shrink:0;"></i>
                 <span style="word-break:break-word; white-space:pre-wrap;">${msgSegura}</span>

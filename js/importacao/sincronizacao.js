@@ -277,7 +277,7 @@ function opEstaNaAbaPrioridades(ciclo, id) {
 // Selo de OP do balanço: padrão (neutro) ou DESTACADO (⭐, cor própria) se estiver na aba Prioridades.
 function seloOPBalanco(ciclo, id, texto, estiloNormal, classeNormal) {
     if (opEstaNaAbaPrioridades(ciclo, id)) {
-        return `<span class="pill" title="Essa OP está na aba Prioridades" style="background:var(--cor-selecao); color:white; font-weight:700; margin:2px 3px 0 0; display:inline-block; box-shadow:0 0 0 2px rgba(0,0,0,0.12);"><i class="fas fa-star" style="font-size:9px;"></i> ${texto}</span>`;
+        return `<span class="pill" title="Essa OP está na aba Prioridades" style="background:var(--cor-selecao); color:white; font-weight:700; margin:2px 3px 0 0; display:inline-block; box-shadow:0 0 0 2px rgba(0,0,0,0.12);"><i class="fas fa-star" style="font-size:10.5px;"></i> ${texto}</span>`;
     }
     return `<span class="pill ${classeNormal || ''}" style="${estiloNormal}">${texto}</span>`;
 }
@@ -331,7 +331,7 @@ function exibirBalancoSincronizacao(movimentacoes, entradas, saidas) {
         </div>`;
 
     const totalPrioNoBalanco = movimentacoes.filter(m => opEstaNaAbaPrioridades(m.ciclo, m.id)).length + entradas.filter(o => opEstaNaAbaPrioridades(o.ciclo, o.id)).length + saidas.filter(o => opEstaNaAbaPrioridades(o.ciclo, o.id)).length;
-    const legendaPrioridadesBalanco = `<div style="display:flex; align-items:center; gap:8px; font-size:11px; color:var(--texto-secundario); margin-bottom:10px;"><span class="pill" style="background:var(--cor-selecao); color:white; font-weight:700;"><i class="fas fa-star" style="font-size:9px;"></i> 0000</span> = OP que está na aba Prioridades${totalPrioNoBalanco ? ` — <strong style="color:var(--texto-cor);">${totalPrioNoBalanco} neste balanço</strong>` : ' — nenhuma neste balanço'}</div>`;
+    const legendaPrioridadesBalanco = `<div style="display:flex; align-items:center; gap:8px; font-size:12px; color:var(--texto-secundario); margin-bottom:10px;"><span class="pill" style="background:var(--cor-selecao); color:white; font-weight:700;"><i class="fas fa-star" style="font-size:10.5px;"></i> 0000</span> = OP que está na aba Prioridades${totalPrioNoBalanco ? ` — <strong style="color:var(--texto-cor);">${totalPrioNoBalanco} neste balanço</strong>` : ' — nenhuma neste balanço'}</div>`;
     $('modalBalancoSincronizacao').innerHTML = `
         <div class="modal-card" style="width:640px; max-width:92vw; border-top:5px solid var(--cor-sugestao); max-height:85vh;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; border-bottom:2px solid var(--borda-cor); padding-bottom:10px; flex-shrink:0;">

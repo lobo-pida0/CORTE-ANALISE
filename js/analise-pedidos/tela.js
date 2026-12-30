@@ -39,7 +39,7 @@ function filtrarAP(id, cols, linhas) {
 // Bloco de tabela com busca, contador e BAIXAR EXCEL
 function blocoTabelaAP(id, titulo, cols, linhas, cor, extra) {
     return `<div class="secao ap-secao">
-        <div class="secao-header" style="background:${cor || 'var(--cor-fila)'};"><span>${titulo}</span><span id="apCont-${id}"></span></div>
+        <div class="secao-header${cor === 'var(--cor-alerta)' ? ' tom-alerta' : (cor === 'var(--cor-despacho)' ? ' tom-ok' : '')}"><span>${titulo}</span><span id="apCont-${id}"></span></div>
         <div class="ap-ferramentas">
             <input type="search" class="ap-busca" data-tabela="${id}" placeholder="Buscar (pedido, referência, cliente, OP...)" value="${escHtml(estadoAP.busca[id] || '')}">
             <button class="btn ap-excel" data-tabela="${id}"><i class="fas fa-file-excel"></i> BAIXAR EXCEL</button>${extra || ''}
@@ -181,7 +181,7 @@ function htmlFiltroGlobalAP() {
         <span class="ap-filtro-rotulo" title="Marque um ou mais clientes">Cliente
             <details class="ap-filtro-meses ap-filtro-clientes" id="apFiltroClientes"${estadoAP.filtroClientesAberto ? ' open' : ''}><summary>${!cliSel.length ? 'todos os clientes' : (cliSel.length === 1 ? escHtml(cliSel[0]) : cliSel.length + ' clientes')}</summary>
                 <div class="ap-filtro-meses-lista"><input type="search" id="apFiltroCliBusca" placeholder="buscar cliente…" autocomplete="off">
-                ${cliSel.length ? '<button class="btn" id="apFiltroCliTodos" style="padding:2px 8px; font-size:11px; margin:4px 6px;">todos os clientes</button>' : ''}
+                ${cliSel.length ? '<button class="btn" id="apFiltroCliTodos" style="padding:2px 8px; font-size:12px; margin:4px 6px;">todos os clientes</button>' : ''}
                 ${clientes.map(c => `<label data-nome="${escHtml(c.toUpperCase())}"><input type="checkbox" class="ap-filtro-cli" value="${escHtml(c)}"${cliSel.includes(c) ? ' checked' : ''}> ${escHtml(c.length > 44 ? c.slice(0, 43) + '…' : c)} <small>(${fmtNAP(contaCli.get(c))})</small></label>`).join('')}</div>
             </details></span>
         <span class="ap-filtro-rotulo" title="Marque um ou mais meses: só aparecem os pedidos com Necessidade Fat. (ou Prev. Fat.) nesses meses">Nec. Fat.
@@ -190,7 +190,7 @@ function htmlFiltroGlobalAP() {
             </details></span>
         ${listaEst.length ? `<label>Estado <select id="apFiltroEstado"><option value="">todos os estados</option>${listaEst.filter(x => x !== '(sem estado)').map(x => `<option value="${escHtml(x)}"${x === f.estado ? ' selected' : ''}>${escHtml(x)} (${fmtNAP(contaEst.get(x))})</option>`).join('')}</select></label>` : ''}
         <label class="ap-filtro-bloq${f.semBloqueados ? ' ativo' : ''}" title="Esconde de todas as visões os pedidos com situação Bloqueado. Só muda o que aparece: a alocação do estoque e das OPs segue a CONFIGURAÇÃO (incluir bloqueados ou não)."><input type="checkbox" id="apFiltroSemBloq"${f.semBloqueados ? ' checked' : ''}> Esconder bloqueados</label>
-        ${ativo ? `<span class="ap-filtro-info"><strong>${fmtNAP(e ? e.size : 0)}</strong> pedidos no filtro</span><button class="btn" id="apFiltroLimpar" style="padding:3px 10px; font-size:11px;"><i class="fas fa-xmark"></i> LIMPAR</button>` : '<span class="ap-filtro-info">vale para todas as visões abaixo</span>'}
+        ${ativo ? `<span class="ap-filtro-info"><strong>${fmtNAP(e ? e.size : 0)}</strong> pedidos no filtro</span><button class="btn" id="apFiltroLimpar" style="padding:3px 10px; font-size:12px;"><i class="fas fa-xmark"></i> LIMPAR</button>` : '<span class="ap-filtro-info">vale para todas as visões abaixo</span>'}
     </div>`;
 }
 // Estado (UF) de cada pedido, da base ESTADOS (relatório PEDIDOS DE VENDA A FATURAR): vai em cada linha da BASE PEDIDOS
@@ -259,7 +259,7 @@ function infoBasesAP() {
     // Só o horário da publicação na tela (pedido do usuário); o detalhe das bases fica no "passar o mouse".
     // O botão PUBLICAR NA NUVEM só aparece quando precisa (a importação já publica sozinha): falhou ou ainda não publicado.
     const precisaPublicar = ['falhou', 'vazia'].includes(estadoAP.nuvem) || (!m.publicadoEm && estadoAP.nuvem !== 'verificando' && estadoAP.nuvem !== 'publicando');
-    const botaoPublicar = ehAdminAP() && estadoAP.pedidos && estadoAP.ocupacao && precisaPublicar ? ' <button class="btn" id="apBtnPublicar" style="padding:3px 9px; font-size:11px;"><i class="fas fa-cloud-arrow-up"></i> PUBLICAR NA NUVEM</button>' : '';
+    const botaoPublicar = ehAdminAP() && estadoAP.pedidos && estadoAP.ocupacao && precisaPublicar ? ' <button class="btn" id="apBtnPublicar" style="padding:3px 9px; font-size:12px;"><i class="fas fa-cloud-arrow-up"></i> PUBLICAR NA NUVEM</button>' : '';
     const txtF = x => x ? `${x.arquivo} · ${fmtNAP(x.linhas)} linhas · ${quando(x.em)}` : 'não importada';
     const detalhe = `BASE PEDIDOS: ${txtF(m.pedidos)}\nBASE OCUPAÇÃO: ${txtF(m.ocupacao)}\nSALDO FÍSICO: ${m.saldo ? txtF(m.saldo) : 'não importado'}\nSALDO POR REFERÊNCIA: ${m.saldoRef ? txtF(m.saldoRef) : 'não importado'}\nESTADOS: ${m.estados ? txtF(m.estados) : 'não importado'}`;
     return `<div class="ap-bases" title="${escHtml(detalhe)}"><span><strong>ATUALIZADO:</strong> ${nuvem}${botaoPublicar}</span></div>`;
@@ -269,7 +269,12 @@ function renderizarAnalisePedidos() {
     if (papelUsuarioAtual === 'remessa') estadoAP.visao = 'remessas';   // esse papel só enxerga a lista de remessas
     const modo = modoEfetivoAP(), temSaldo = !!(estadoAP.saldo && estadoAP.saldo.length);
     if (estadoAP.visao === 'comparacao' && modo !== 'simulacao') estadoAP.visao = 'painel';
-    $$('.ap-nav button').forEach(b => b.classList.toggle('ativo', b.dataset.visao === estadoAP.visao));
+    // menu em 2 níveis: o grupo da visão aberta fica marcado e mostra só as visões dele
+    $$('.ap-nav button[data-visao]').forEach(b => b.classList.toggle('ativo', b.dataset.visao === estadoAP.visao));
+    const subAtiva = document.querySelector(`.ap-nav-sub [data-visao="${estadoAP.visao}"]`), grupoAtivo = subAtiva ? subAtiva.closest('.ap-nav-sub').dataset.sub : '';
+    if (grupoAtivo) (estadoAP.ultimaDoGrupo = estadoAP.ultimaDoGrupo || {})[grupoAtivo] = estadoAP.visao;
+    $$('.ap-nav button[data-grupo]').forEach(b => b.classList.toggle('ativo', b.dataset.grupo === grupoAtivo));
+    $$('.ap-nav-sub').forEach(d => d.classList.toggle('aberta', d.dataset.sub === grupoAtivo));
     if ($('apNavComparacao')) $('apNavComparacao').style.display = modo === 'simulacao' ? '' : 'none';
     $('apStatusImport').innerHTML = infoBasesAP();
     if ($('apModo')) $('apModo').innerHTML = `<span class="ap-modo-rotulo">BASE DO CÁLCULO:</span>
@@ -312,10 +317,10 @@ function htmlPainelAP(R) {
             ${cartaoAP('PEÇAS EM FALTA (ATRASADOS)', fmtNAP(i.pecasFaltaAtrasadas), 'data base: ' + fmtDataAP(hojeSerialAP()), '#B8862A')}
         </div>
         <div class="ap-duas-colunas">
-            <div class="secao ap-secao"><div class="secao-header" style="background:var(--cor-alerta);"><span>FAIXA DE ATRASO</span></div><div class="secao-corpo">
+            <div class="secao ap-secao"><div class="secao-header tom-alerta"><span>FAIXA DE ATRASO</span></div><div class="secao-corpo">
                 <table class="tabela-dados"><thead><tr><th>Faixa</th><th class="num">Nº pedidos</th><th class="num">R$ em falta</th><th class="num">Peças em falta</th><th class="num">R$ total pedidos</th></tr></thead>
                 <tbody>${R.faixas.map(f => `<tr><td>${escHtml(f.faixa)}</td><td class="num">${fmtNAP(f.pedidos)}</td><td class="num">${fmtRSAP(f.rsFalta)}</td><td class="num">${fmtNAP(f.pecasFalta)}</td><td class="num">${fmtRSAP(f.rsTotal)}</td></tr>`).join('')}</tbody></table></div></div>
-            <div class="secao ap-secao"><div class="secao-header" style="background:var(--cor-roxo);"><span>TOP 10 CLIENTES (R$ EM FALTA ATRASADO)</span></div><div class="secao-corpo">
+            <div class="secao ap-secao"><div class="secao-header"><span>TOP 10 CLIENTES (R$ EM FALTA ATRASADO)</span></div><div class="secao-corpo">
                 <table class="tabela-dados"><thead><tr><th>Cliente</th><th class="num">Nº pedidos</th><th class="num">R$ em falta</th><th class="num">Maior atraso</th></tr></thead>
                 <tbody>${R.top10.map(c => `<tr><td>${escHtml(c.cliente)}</td><td class="num">${fmtNAP(c.pedidos)}</td><td class="num">${fmtRSAP(c.rsFalta)}</td><td class="num">${fmtNAP(c.maiorAtraso)} d</td></tr>`).join('') || '<tr><td colspan="4" class="tabela-vazia">Nenhum pedido atrasado.</td></tr>'}</tbody></table></div></div>
         </div>
@@ -876,7 +881,12 @@ function ligarEventosAnalisePedidos() {
     const raiz = $('aba-analise-pedidos'); if (!raiz) return;
     $('inputAnalisePedidos').addEventListener('change', e => importarAnalisePedidos(e.target));
     raiz.addEventListener('click', e => {
-        const nav = e.target.closest('.ap-nav button');
+        const grp = e.target.closest('.ap-nav button[data-grupo]');
+        if (grp) {   // abre a última visão usada do grupo (ou a primeira)
+            const sub = document.querySelector(`.ap-nav-sub[data-sub="${grp.dataset.grupo}"]`), ult = (estadoAP.ultimaDoGrupo || {})[grp.dataset.grupo];
+            estadoAP.visao = ult && !(ult === 'comparacao' && modoEfetivoAP() !== 'simulacao') ? ult : sub.querySelector('[data-visao]').dataset.visao; renderizarAnalisePedidos(); return;
+        }
+        const nav = e.target.closest('.ap-nav button[data-visao]');
         if (nav) { estadoAP.visao = nav.dataset.visao; renderizarAnalisePedidos(); return; }
         const fo = e.target.closest('[data-filtro-ordem]'); if (fo) { estadoAP.filtroOrdem = fo.dataset.filtroOrdem; renderizarAnalisePedidos(); return; }
         const nvT = e.target.closest('[data-nivel-atr]'); if (nvT) { estadoAP.nivelAtr = nvT.dataset.nivelAtr; renderizarAnalisePedidos(); return; }

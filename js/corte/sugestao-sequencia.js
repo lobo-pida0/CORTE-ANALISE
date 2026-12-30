@@ -19,9 +19,9 @@ function abrirModalSequenciamentoFifo() {
                 <button onclick="fecharModais()" class="modal-fechar-btn"><i class="fas fa-times"></i></button>
             </div>
             <div style="display:flex; align-items:center; gap:var(--espaco-sm); margin-bottom:12px; flex-wrap:wrap;">
-                <label style="font-size:11px; font-weight:700; color:var(--texto-secundario); text-transform:uppercase;">Local / Etapa</label>
+                <label style="font-size:12px; font-weight:700; color:var(--texto-secundario); text-transform:uppercase;">Local / Etapa</label>
                 <select id="filtroEtapaSequenciamento" style="flex:1; min-width:180px;" onchange="gerarSequenciamentoFifo()">${opcoesEtapa}</select>
-                <label style="font-size:11px; font-weight:700; color:var(--texto-secundario); text-transform:uppercase;">Ordenar por</label>
+                <label style="font-size:12px; font-weight:700; color:var(--texto-secundario); text-transform:uppercase;">Ordenar por</label>
                 <select id="modoOrdenacaoSequenciamento" style="min-width:150px;" onchange="gerarSequenciamentoFifo()">
                     <option value="diasParado"${modoOrdenacaoSequenciamentoFifo === 'diasParado' ? ' selected' : ''}>Dias parado</option>
                     <option value="dataCorte"${modoOrdenacaoSequenciamentoFifo === 'dataCorte' ? ' selected' : ''}>Data de corte</option>
@@ -106,8 +106,8 @@ function gerarSequenciamentoFifo() {
         ? `<div class="tabela-vazia">Nenhuma OP encontrada em <strong>${nomesEtapas[etapa]}</strong>.</div>`
         : `
         <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;">
-            <span class="pill" style="background:var(--cor-sugestao); font-size:11px;">${nomesEtapas[etapa]}</span>
-            <span style="font-size:11px; color:var(--texto-secundario);">${sequencia.length} OP(s) — ${explicacaoModo}</span>
+            <span class="pill" style="background:var(--cor-sugestao); font-size:12px;">${nomesEtapas[etapa]}</span>
+            <span style="font-size:12px; color:var(--texto-secundario);">${sequencia.length} OP(s) — ${explicacaoModo}</span>
         </div>
         <table class="tabela-dados">
             <thead><tr><th>ORDEM</th><th></th><th>OP</th><th>CICLO</th><th>MATÉRIA-PRIMA</th><th style="text-align:right;">PEÇAS</th><th>${rotuloColuna}</th></tr></thead>
