@@ -1,6 +1,6 @@
 Músicas gravadas do Lanterna da Mata
 
-Todas compostas por "nene" e publicadas no OpenGameArt sob licença CC0 (domínio público).
+Compostas por "nene" (menos a da luta contra Nyxar, no fim deste arquivo) e publicadas no OpenGameArt sob licença CC0 (domínio público).
 Os arquivos foram convertidos para MP3 e tiveram o volume equilibrado.
 
 - rock-loop.mp3 (ondas 6 a 9)
@@ -13,3 +13,9 @@ Os arquivos foram convertidos para MP3 e tiveram o volume equilibrado.
   "Boss Battle #2 [Symphonic Metal]": https://opengameart.org/content/boss-battle-2-symphonic-metal
 
 Licença CC0: https://creativecommons.org/publicdomain/zero/1.0/
+
+- nyxar-abertura.mp3 / nyxar-loop.mp3 (luta contra Nyxar e créditos finais)
+  "Soul Ripper", de Alexandr Zhelanov: https://opengameart.org/content/soul-ripper
+  Licença CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+  Mudanças: cortada em abertura e trecho que repete, volume ajustado, convertida para MP3.
+  O nome do autor precisa aparecer nos créditos do jogo.

@@ -29,6 +29,12 @@ button svg{width:18px;height:18px}
 /* telas */
 .ov{position:fixed;inset:0;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 45%,#0a1512b0,#040907ee 85%);overflow:auto;animation:ovIn .28s ease-out}
 .ov[hidden]{display:none}
+#fim{background:radial-gradient(ellipse at 50% 40%,#140a22d9,#040308f5 80%);overflow:hidden;padding:0;text-align:center}
+#fimR{position:absolute;inset:0;overflow:hidden;-webkit-mask:linear-gradient(transparent,#000 18%,#000 74%,transparent 90%);mask:linear-gradient(transparent,#000 18%,#000 74%,transparent 90%)}
+#fimT{position:absolute;left:0;right:0;top:0;padding:0 24px;will-change:transform}
+#fimT h2{font-size:54px;margin:0 0 10px;color:#efe4ff}#fimT p+h2{margin-top:120px}
+#fimT h3{font-size:20px;font-weight:500;margin:64px 0 8px;color:#b79be0}#fimT p{margin:0;font-size:20px;line-height:1.5}#fimT b{font-size:28px;color:#ffe9a8}#fimT small{font-size:15px;opacity:.8}
+#fimOk{position:absolute;right:28px;bottom:24px}
 @keyframes ovIn{from{opacity:0}}
 @keyframes up{from{opacity:0;transform:translateY(16px)}}
 @keyframes side{from{opacity:0;transform:translateX(-26px)}}
@@ -282,6 +288,7 @@ body.rot .ov{padding:8px 18px}body.rot #cards{grid-template-columns:repeat(3,min
       <div class="pane" data-p="cred" hidden>
         <p>Lanterna da Mata: desenhos, efeitos e sons criados para o jogo.</p>
         <p>Músicas das ondas 6 a 9 e dos chefes: <a href="https://opengameart.org/users/nene">nene</a>, no OpenGameArt, em domínio público (CC0). As outras músicas são geradas pelo próprio jogo.</p>
+        <p>Música da luta contra Nyxar: <a href="https://opengameart.org/content/soul-ripper">“Soul Ripper”</a>, de Alexandr Zhelanov, sob licença <a href="https://creativecommons.org/licenses/by/4.0/deed.pt-br">CC BY 4.0</a>. Cortada para repetir e com o volume ajustado.</p>
         <p>Letras: Grenze Gotisch, da Omnibus-Type, e Alegreya Sans, da Huerta Tipográfica.</p>
       </div>
     </div>
@@ -359,6 +366,18 @@ body.rot .ov{padding:8px 18px}body.rot #cards{grid-template-columns:repeat(3,min
     <div><h2>A lanterna se apagou</h2><div class="menu"><button id="again">Jogar de novo</button><button id="chars2">Personagens</button><button id="shop2">Loja da clareira</button><button id="lobby2">Voltar ao início</button></div></div>
     <div class="pan"><p id="obest"></p><div class="stats" id="ost"></div><p id="earn"></p></div>
   </div>
+</div>
+
+<div class="ov" id="fim" hidden>
+  <div id="fimR"><div id="fimT">
+    <h2>Nyxar foi banido</h2><p>A mata respira. A lanterna ainda brilha.</p>
+    <h3>Lanterna da Mata</h3><p>Desenhos, efeitos e sons criados para o jogo</p>
+    <h3>Música da luta contra Nyxar</h3><p><b>“Soul Ripper”</b><br>Alexandr Zhelanov<br><small>opengameart.org/content/soul-ripper<br>Licença CC BY 4.0. Cortada para repetir e com o volume ajustado.</small></p>
+    <h3>Músicas dos chefes e das ondas 6 a 9</h3><p><b>nene</b><br><small>opengameart.org/users/nene<br>Domínio público (CC0)</small></p>
+    <h3>Letras</h3><p>Grenze Gotisch, da Omnibus-Type<br>Alegreya Sans, da Huerta Tipográfica</p>
+    <h2>Obrigado por jogar</h2>
+  </div></div>
+  <button id="fimOk">Ver resultado</button>
 </div>
 
 <div id="iris"></div>
@@ -623,7 +642,7 @@ const SFX=(()=>{
   // coral: duas formantes de "aah"
   cho=ac.createGain();for(const [f,q,v] of [[750,6,1],[1150,7,.7],[2600,8,.25]]){const b=ac.createBiquadFilter();b.type='bandpass';b.frequency.value=f;b.Q.value=q;const gv=ac.createGain();gv.gain.value=v*2.2;cho.connect(b);b.connect(gv);gv.connect(mf)}
   nextT=ac.currentTime+.15;setInterval(sched,25);
-  setTimeout(()=>['rock',...Object.values(TRACKS)].forEach(loadTrack),2500);
+  setTimeout(()=>['rock','rei','arvore','eclipse'].forEach(loadTrack),2500);
  }
  /* ----- música de fundo: gerada nota a nota ----- */
  const MV=.34,mtof=n=>440*Math.pow(2,(n-69)/12);
@@ -678,7 +697,7 @@ const SFX=(()=>{
   while(nextT<ac.currentTime+.15){if(musicOn&&!muted&&!rec)playStep(step,nextT,sp);nextT+=sp;step=(step+1)%64}
  }
  /* ----- faixas gravadas dos chefes (abertura + trecho que repete) ----- */
- const TRACKS={boss:'rei',tree:'arvore',eclipse:'eclipse'},TV=.62,genVol=()=>musicOn?MV*vol.mus*(mood.int>=3||mood.boss?2:1)*(mood.duck?.7:1):0,bufs={},loading={};let cur=null;
+ const TRACKS={boss:'rei',tree:'arvore',eclipse:'eclipse',nyxar:'nyxar'},TV=.62,genVol=()=>musicOn?MV*vol.mus*(mood.int>=3||mood.boss?2:1)*(mood.duck?.7:1):0,bufs={},loading={},warmed={};let cur=null;
  function loadTrack(n){if(!ac)return Promise.resolve();if(bufs[n])return Promise.resolve();if(loading[n])return loading[n];
   return loading[n]=Promise.all((n==='rock'?['loop']:['abertura','loop']).map(part=>fetch(`musica/${n}-${part}.mp3`).then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(b=>ac.decodeAudioData(b))))
    .then(r=>{bufs[n]=r.length===1?{a:null,l:r[0]}:{a:r[0],l:r[1]}}).catch(()=>{delete loading[n]})}
@@ -716,6 +735,7 @@ const SFX=(()=>{
    mg.gain.setTargetAtTime(genVol(),ac.currentTime,.4);
    const want=m.bossType?TRACKS[m.bossType]:m.int===3?'rock':null;if(want&&musicOn)playTrack(want);else stopTrack()},
   toggleMusic(){musicOn=!musicOn;try{localStorage.setItem('lanterna.music',musicOn?'1':'0')}catch(e){}init();if(mg)mg.gain.setTargetAtTime(genVol(),ac.currentTime,.1);if(!musicOn)stopTrack()},
+  warm(n){if(ac&&!warmed[n]){warmed[n]=1;loadTrack(n)}},
   get track(){return cur&&bufs[cur.n]?cur.n:null},
   toggle(){muted=!muted;try{localStorage.setItem('lanterna.mute',muted?'1':'0')}catch(e){}init();if(master)master.gain.setTargetAtTime(muted?0:.55*vol.all,ac.currentTime,.02);if(!muted)this.ui()},
   ui(){if(ok('ui',.05))tone(700,.06,{type:'triangle',vol:.1})},
@@ -1686,7 +1706,8 @@ function ambient(dt){
 }
 function mood(){
  const playing=['play','pause','lvl','dead','chest','altar','call','path','sobe','pousa'].includes(st.mode),w=st.wave;
- const alive=t=>st.en.some(e=>e.type===t&&!e.dead),bt=!playing?null:alive('eclipse')||alive('giant')||alive('worm')||alive('nyxar')?'eclipse':alive('tree')?'tree':alive('boss')?'boss':null;
+ const alive=t=>st.en.some(e=>e.type===t&&!e.dead),bt=!$('fim').hidden?'nyxar':!playing?null:alive('nyxar')?'nyxar':alive('eclipse')||alive('giant')||alive('worm')?'eclipse':alive('tree')?'tree':alive('boss')?'boss':null;
+ if(playing&&w>=15)SFX.warm('nyxar');
  SFX.setMood({int:!playing?0:w<=2?1:w<=5?2:w<=9?3:4,boss:!!bt,bossType:bt,duck:st.mode!=='play'&&playing});
 }
 let fpsN=0,fpsT=0;
@@ -3462,7 +3483,7 @@ $('iris').addEventListener('animationend',()=>$('iris').classList.remove('on'));
 /* setas e WASD andam pelos menus */
 function menuNav(dx,dy){const o=[...document.querySelectorAll('.ov')].find(x=>!x.hidden);if(!o)return false;const F=[...o.querySelectorAll('button,input,a[href]')].filter(b=>!b.disabled&&b.offsetParent),a=document.activeElement;if(!F.length)return false;if(!F.includes(a)){F[0].focus();return true}if(a.type==='range'&&dx)return false;
  const r=a.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let B=null,bd=1e9;for(const b of F){if(b===a)continue;const q=b.getBoundingClientRect(),X=q.left+q.width/2-cx,Y=q.top+q.height/2-cy,m=dx?X*dx:Y*dy,l=dx?Math.max(0,Math.max(q.top-r.bottom,r.top-q.bottom)):Math.max(0,Math.max(q.left-r.right,r.left-q.right));if(m<4)continue;const d=m+l*2.6+Math.abs(dx?Y:X)*.25;if(d<bd){bd=d;B=b}}if(B){B.focus();B.scrollIntoView({block:'nearest'});SFX.tick()}return true}
-function show(id){if(id==='start'){contUI();$('rec').textContent=best.t?`Recorde: onda ${best.wave}, ${fmt(best.t)}`:'';setTimeout(()=>{if(matchMedia('(pointer:fine)').matches&&!$('start').hidden)($('cont').hidden?$('go'):$('cont')).focus({preventScroll:true})},40)}for(const o of['start','lvl','paused','over','shop','chars','dead','chest','altar','call','path','opts'])$(o).hidden=o!==id}
+function show(id){if(id==='start'){contUI();$('rec').textContent=best.t?`Recorde: onda ${best.wave}, ${fmt(best.t)}`:'';setTimeout(()=>{if(matchMedia('(pointer:fine)').matches&&!$('start').hidden)($('cont').hidden?$('go'):$('cont')).focus({preventScroll:true})},40)}for(const o of['start','lvl','paused','over','shop','chars','dead','chest','altar','call','path','opts','fim'])$(o).hidden=o!==id}
 function coinSvg(){const t=document.createElement('span');t.innerHTML=`<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="width:18px;height:18px;vertical-align:-3px">${IC.semente}</svg>`;return t.firstChild}
 let shopFrom='start',charFrom='start';
 function traits(id){const ch=CH[id];return`<span class="cls">${CLSN[CLS[id]]}</span><span class="w">${svg(ch.w)}${WP[ch.w].n}</span>`+Object.entries(ch.m).map(([k,v])=>{const [lb,pc]=TRL[k],good=k==='cd'?v<0:v>0;
@@ -3650,9 +3671,19 @@ function gameOver(){
  let rec=false;if(!best.t||r.t>best.t){best=r;rec=true;try{localStorage.setItem('lanterna.best',JSON.stringify(best))}catch(e){}}
  if(st.nyxK){const sp=document.createElement('div');sp.style.color='#c8b8ff';sp.textContent=`Nyxar banido ${st.nyxK} ${st.nyxK===1?'vez':'vezes'} · chegou à Noite ${st.nyxK+1}`;$('earn').append(sp);if(st.nyxK>(meta.nyxBest||0)){meta.nyxBest=st.nyxK;saveMeta()}}
  $('ost').innerHTML=[['Onda',r.wave],['Tempo',fmt(r.t)],['Nível',r.lvl],['Abates',r.kills]].map(([a,b])=>`<div><b>${b}</b><span>${a}</span></div>`).join('');
- if(!RMO){const B=[...$('ost').querySelectorAll('b')],V=[r.wave,r.t,r.lvl,r.kills],t0=performance.now();const f=()=>{const u=c01((performance.now()-t0-250)/900),k=1-(1-u)**3;B.forEach((b,i)=>b.textContent=i===1?fmt(V[i]*k):Math.round(V[i]*k));if(u<1&&!$('over').hidden)requestAnimationFrame(f)};requestAnimationFrame(f)}
  $('obest').textContent=rec?'Novo recorde!':`Recorde: ${fmt(best.t)} na onda ${best.wave}`;
- show('over');
+ const res=()=>{show('over');
+ if(!RMO){const B=[...$('ost').querySelectorAll('b')],V=[r.wave,r.t,r.lvl,r.kills],t0=performance.now();const f=()=>{const u=c01((performance.now()-t0-250)/900),k=1-(1-u)**3;B.forEach((b,i)=>b.textContent=i===1?fmt(V[i]*k):Math.round(V[i]*k));if(u<1&&!$('over').hidden)requestAnimationFrame(f)};requestAnimationFrame(f)}
+ };
+ st.nyxK?credits(res):res();
+}
+/* créditos rolando, para quem baniu Nyxar */
+function credits(done){
+ show('fim');const R=$('fimR'),T=$('fimT');let y=null,l=performance.now(),end=false;
+ const out=()=>{if(end)return;end=true;if($('fim').hidden)return;done();if(matchMedia('(pointer:fine)').matches)$('again').focus({preventScroll:true})};
+ $('fimOk').onclick=()=>{SFX.ui();out()};if(matchMedia('(pointer:fine)').matches)$('fimOk').focus({preventScroll:true});
+ if(RMO){R.style.overflow='auto';T.style.position='static';T.style.padding='20vh 24px';return}
+ const f=n=>{if(end||$('fim').hidden)return;const h=R.clientHeight,dt=Math.min(.05,(n-l)/1000);l=n;if(y===null)y=h*.62;y-=dt*Math.max(46,h*.075);T.style.transform=`translateY(${y}px)`;if(y+T.offsetHeight<h*.12)return out();requestAnimationFrame(f)};requestAnimationFrame(f);
 }
 $('go').onclick=()=>openChars('start');$('again').onclick=()=>start(st.char);$('resume').onclick=resume;
 $('restart').onclick=()=>start(st.char);
@@ -3680,6 +3711,7 @@ addEventListener('keydown',e=>{
  if(e.code==='KeyM'){SFX.toggle();sndUI()}
  if(e.code==='KeyN'){SFX.toggleMusic();sndUI()}
  if((e.code==='Space'||e.code==='ShiftLeft'||e.code==='ShiftRight')&&st.mode==='play'){e.preventDefault();if(!e.repeat)tryDash()}
+ if(!$('fim').hidden){if(e.code==='Escape')$('fimOk').click();return}
  if(!$('opts').hidden){if(e.code==='Escape')$('optsBack').click();return}
  if(e.code==='Escape'||e.code==='KeyP'){st.mode==='play'?pause():st.mode==='pause'&&resume()}
  if(st.mode==='path'&&(e.key==='1'||e.key==='2'))pickPath(+e.key-1);
