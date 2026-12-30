@@ -67,6 +67,7 @@ async function carregarEfAcabDaNuvem() {
             if (JSON.stringify(todos[dia] || null) !== JSON.stringify(v)) { todos[dia] = v; mudou = true; }
         });
         if (mudou) salvarEfAcab(todos);
+        if (mudou && typeof redesenharPlanoComDadoNovo === 'function') redesenharPlanoComDadoNovo();   // a conferência do plano usa esse relatório
         popularSeletorMesEfAcab();
         renderizarEficienciaAcabamento();
     } catch (e) {

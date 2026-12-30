@@ -49,9 +49,20 @@ async function publicarPlanoCosturaNuvem(dia, tipo) {
         return false;
     }
 }
+// Chegou dado novo da nuvem (plano ou relatório do KPI): redesenha o plano. Se alguém está escrevendo uma observação, espera sair do campo.
+function redesenharPlanoComDadoNovo() {
+    const foco = document.activeElement;
+    if (foco && foco.classList && foco.classList.contains('plano-obs')) { foco.addEventListener('blur', () => setTimeout(renderizarPlanoCostura, 0), { once: true }); return; }
+    renderizarPlanoCostura();
+}
+// Tudo que a aba PLANO usa da nuvem: os planos e o que saiu da costura e do acabamento (relatórios importados no KPI por qualquer pessoa).
+function atualizarPlanoDaNuvem() {
+    return Promise.all([carregarPlanosCosturaDaNuvem(), carregarEfCosturaDaNuvem(), carregarEfAcabDaNuvem()]);
+}
 async function carregarPlanosCosturaDaNuvem() {
     if (!supabaseClient || !sessaoAdminAtual) return;
     try {
+        let chegouPlano = false;
         const linhas = await buscarTodasLinhasSupabase('plano_costura');
         for (const tipo of TIPOS_PLANO) {
             const pref = cfgPlano(tipo).pref;
@@ -68,10 +79,10 @@ async function carregarPlanosCosturaDaNuvem() {
                 if (!local || String(l.dados.salvoEm || '') > String(local.salvoEm || '')) { locais[l.dia] = l.dados; mudou = true; }   // vale o mais recente
             });
             const soLocais = Object.keys(locais).filter(d => !doTipo.some(l => l.dia === d));   // (dia com marca de excluído na nuvem não é "só local": não sobe de novo)
-            if (mudou) salvarPlanosCostura(locais, tipo);
+            if (mudou) { salvarPlanosCostura(locais, tipo); chegouPlano = true; }
             for (const d of soLocais) await publicarPlanoCosturaNuvem(d, tipo);
         }
-        renderizarPlanoCostura();
+        if (chegouPlano) redesenharPlanoComDadoNovo();
     } catch (e) { registrarLogDebug('error', ['[PLANO COSTURA] falha ao carregar da nuvem: ' + e.message]); }
 }
 

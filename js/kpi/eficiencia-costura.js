@@ -131,6 +131,7 @@ async function carregarEfCosturaDaNuvem() {
             if (JSON.stringify(todos[l.id] || null) !== JSON.stringify(novo)) { todos[l.id] = novo; mudou = true; }
         });
         if (mudou) salvarEficienciaCostura(todos);
+        if (mudou && typeof redesenharPlanoComDadoNovo === 'function') redesenharPlanoComDadoNovo();   // a conferência do plano usa esse relatório
         const soLocais = Object.keys(todos).filter(d => !naNuvem.has(d));   // dias que só existem neste navegador → sobem
         if (soLocais.length) await publicarDiasEfCostura(soLocais);
         popularSeletorMesEfCostura();

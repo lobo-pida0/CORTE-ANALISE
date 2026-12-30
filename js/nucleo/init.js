@@ -119,7 +119,7 @@ function inicializarEventosUI() {
         wireEvento('prepBusca', 'input', () => { renderizarBuscaPreparacao(); });
         carregarTemposPreparacao();
         wireEvento('abrirAba-aba-producao-grupo', 'click', (event) => { abrirAba(event, 'aba-producao-grupo'); renderizarProducaoGrupo(); carregarEfCosturaDaNuvem().then(() => renderizarProducaoGrupo()); });
-        wireEvento('abrirAba-aba-plano-costura', 'click', (event) => { abrirAba(event, 'aba-plano-costura'); renderizarPlanoCostura(); carregarPlanosCosturaDaNuvem(); carregarEfCosturaDaNuvem(); });
+        wireEvento('abrirAba-aba-plano-costura', 'click', (event) => { abrirAba(event, 'aba-plano-costura'); renderizarPlanoCostura(); atualizarPlanoDaNuvem(); });
         wireEvento('planoCosturaData', 'change', () => { renderizarPlanoCostura(); });
         wireEvento('planoAcabData', 'change', () => { renderizarPlanoCostura(); });
         wireEvento('planoEnfData', 'change', () => { renderizarPlanoCostura(); });
@@ -247,6 +247,8 @@ window.onload = function () {
         // a página na mão pra ver publicação nova. Admin não precisa disso (usa
         // o dado local, ao vivo).
         setInterval(() => { if (precisaDadosGeraisNuvem()) carregarTudoDaNuvemParaVisitante(); }, 3 * 60 * 1000);
+        // aba PLANO aberta na tela: busca sozinha o plano e os relatórios que outra pessoa mandou
+        setInterval(() => { const a = $('aba-plano-costura'); if (sessaoAdminAtual && !document.hidden && a && a.classList.contains('ativa')) atualizarPlanoDaNuvem(); }, 3 * 60 * 1000);
         // Remoções do Seq. Costura são diferentes — precisam ficar iguais em
         // QUALQUER computador, admin incluído, já que o objetivo é o admin
         // conseguir ver o que outra pessoa removeu de outro lugar.
