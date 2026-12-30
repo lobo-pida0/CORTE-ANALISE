@@ -113,22 +113,26 @@ function renderizarSequenciaAtraso() {
     const fmtD = d => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
     const capDia = Number(cfg.capacidade) || 0;
     const atrasoHtml = v => v === null ? '<span style="color:var(--texto-secundario);">—</span>' : (v > 0 ? `<strong style="color:var(--cor-alerta);">${v}</strong>` : `<span style="color:var(--texto-secundario);">${v}</span>`);
+    // Um quadrinho por dia de corte: clicar leva até o dia na lista
     const resumo = R.dias.map(d => {
-        const pct = capDia ? Math.min(100, Math.round(d.pecasCap / capDia * 100)) : 0;
-        return `<tr><td>${DIA_SEMANA_SEQ_ATRASO[d.data.getDay()]} ${fmtD(d.data)}</td><td class="num">${d.ops.length}</td><td class="num">${fmtN(d.pecasCap)}</td>
-            <td><div class="seq-atraso-barra" title="${fmtN(d.pecasCap)} de ${fmtN(capDia)} peças"><div style="width:${pct}%;${d.pecasCap > capDia + (Number(cfg.tolerancia) || 0) ? ' background:var(--cor-alerta);' : ''}"></div></div></td>
-            <td class="num">${fmtN(d.pecasAtrasadas)}</td><td class="num">${d.laser ? fmtN(d.laser) : ''}</td></tr>`;
+        const pct = capDia ? Math.min(100, Math.round(d.pecasCap / capDia * 100)) : 0, passou = d.pecasCap > capDia + (Number(cfg.tolerancia) || 0);
+        return `<button type="button" class="seq-atraso-quadro" data-dia="${d.iso}" title="${fmtN(d.pecasCap)} de ${fmtN(capDia)} peças${d.laser ? ` · ${fmtN(d.laser)} no laser` : ''}. Clique para ir até este dia">
+            <strong>${DIA_SEMANA_SEQ_ATRASO[d.data.getDay()]} ${fmtD(d.data)}</strong><span>${fmtN(d.pecasCap)} pç · ${d.ops.length} OPs</span>
+            <span class="seq-atraso-barra"><i style="width:${pct}%;${passou ? ' background:var(--cor-alerta);' : ''}"></i></span>
+            <small>${d.pecasAtrasadas ? `<b>${fmtN(d.pecasAtrasadas)} atrasadas</b>` : 'sem atraso'}</small></button>`;
     }).join('');
+    const nFora = (cfg.locaisFora || []).length, ajAberto = ajustesAbertos('seqAtrasoAjustes');
+    const resumoCfg = [`início ${fmtD(dataDeISOSeqAtraso(cfg.inicio))}`, `${fmtN(cfg.capacidade)} pç/dia (+${fmtN(cfg.tolerancia)})`, cfg.laserNaCapacidade ? 'laser conta' : '', cfg.soComPedido ? '' : 'inclui OPs sem pedido'].filter(Boolean).join(' · ');
     let seq = 0;
     const linhas = R.dias.map(d => {
         let acum = 0;
-        const cab = `<tr class="seq-atraso-dia"><td colspan="12"><i class="fas fa-calendar-day"></i> ${DIA_SEMANA_SEQ_ATRASO[d.data.getDay()].toUpperCase()} ${fmtD(d.data)} — ${d.ops.length} OPs · ${fmtN(d.pecasCap)} peças na capacidade${d.laser ? ` · ${fmtN(d.laser)} no laser` : ''}</td></tr>`;
+        const cab = `<tr class="seq-atraso-dia" id="seqAtrasoDia-${d.iso}"><td colspan="12"><i class="fas fa-calendar-day"></i> ${DIA_SEMANA_SEQ_ATRASO[d.data.getDay()].toUpperCase()} ${fmtD(d.data)} — ${d.ops.length} OPs · ${fmtN(d.pecasCap)} peças na capacidade${d.laser ? ` · ${fmtN(d.laser)} no laser` : ''}</td></tr>`;
         return cab + d.ops.map((x, i) => {
             const o = x.op, q = Number(o.qtd) || 0; seq++; if (!o.laser || cfg.laserNaCapacidade) acum += q;
             const peds = pedidosDe(x), lp = x.localProducao || '';
             const pedTxt = peds === null ? '' : peds.map(p => p.pedido).join(', ');
             return `<tr class="${x.atraso > 0 ? 'seq-atraso-atrasada' : ''}">
-                <td class="num">${seq}</td><td class="num">${i + 1}</td><td><strong>${escHtml(x.chave)}</strong>${x.fixo ? ' <span class="pill" style="background:var(--cor-roxo); color:white;" title="Dia fixo">fixo</span>' : ''}</td>
+                <td class="num">${seq}</td><td class="num">${i + 1}</td><td style="white-space:nowrap;"><strong>${escHtml(x.chave)}</strong>${x.fixo ? ' <span class="pill" style="background:var(--cor-roxo); color:white;" title="Dia fixo">fixo</span>' : ''}</td>
                 <td style="font-size:11px;">${escHtml(o.desc || '')}</td><td style="font-size:11px;">${escHtml(o.localExcel || nomesEtapas[o.etapa] || '')}</td>
                 <td style="font-size:11px;">${escHtml(lp)}${o.laser ? ' <span class="pill" style="background:var(--cor-historico); color:white;">laser</span>' : ''}</td>
                 <td class="num">${fmtN(q)}</td><td class="num">${o.laser && !cfg.laserNaCapacidade ? '' : fmtN(acum)}</td>
@@ -138,7 +142,15 @@ function renderizarSequenciaAtraso() {
         }).join('');
     }).join('');
     el.innerHTML = `
-        <div class="seq-atraso-cfg">
+        <div class="barra-tela seq-atraso-linha">
+            <span class="seq-atraso-num"><strong>${fmtN(R.total)}</strong> OPs</span><span class="seq-atraso-num"><strong>${fmtN(R.pecas)}</strong> peças</span>
+            <span class="seq-atraso-num" style="color:var(--cor-alerta);"><strong>${fmtN(R.atrasadas)}</strong> atrasadas</span>
+            <span class="seq-atraso-num"><strong>${fmtN(R.dias.length)}</strong> dias${R.dias.length ? `, até ${fmtD(R.dias[R.dias.length - 1].data)}` : ''}</span>
+            ${nFora ? `<span class="seq-atraso-num" title="Locais de produção desmarcados nos ajustes"><strong>${nFora}</strong> local(is) fora: ${fmtN(R.excluidas.n)} OPs</span>` : ''}
+            <span class="barra-tela-fim"><button type="button" class="btn btn-ajustar" id="btnAjustarSeqAtraso" onclick="alternarAjustes('seqAtrasoAjustes', this)" aria-expanded="${ajAberto}" title="Início, capacidade, laser, locais, prazos e dias fixos"><i class="fas fa-sliders"></i> <span>${resumoCfg}</span> <i class="fas fa-chevron-down"></i></button>
+            <details class="ajuda ajuda-dir"><summary title="Como funciona">?</summary><div>Entram as OPs que ainda não foram cortadas (Programação → Enfesto; as que estão no CORTE ou aguardando matéria-prima ficam fora). Ordem: o maior <strong>dias de atraso</strong> primeiro, depois a Data Finalização mais próxima e a OP maior. São distribuídas nos dias de corte pela capacidade em peças; as do laser não ocupam a capacidade. Dias de atraso e pedidos vêm da Análise de Pedidos.</div></details></span>
+        </div>
+        <div class="seq-atraso-cfg" id="seqAtrasoAjustes"${ajAberto ? '' : ' style="display:none;"'}>
             <label>Início do corte <input type="date" id="seqAtrasoInicio" value="${cfg.inicio}"></label>
             <label>Capacidade por dia (peças) <input type="number" id="seqAtrasoCap" min="0" step="100" value="${cfg.capacidade}"></label>
             <label>Pode passar até (peças) <input type="number" id="seqAtrasoTol" min="0" step="10" value="${cfg.tolerancia}"></label>
@@ -160,17 +172,12 @@ function renderizarSequenciaAtraso() {
             <button class="btn btn-acao" id="seqAtrasoAplicar"><i class="fas fa-rotate"></i> RECALCULAR</button>
         </div>
         ${temAtraso ? '' : '<div class="seq-atraso-aviso"><i class="fas fa-triangle-exclamation"></i> Ainda não tem os dias de atraso da Análise de Pedidos neste computador — a ordem usa a coluna "Dias atraso" da Sincronização. Abra a ANÁLISE PEDIDOS (ou aguarde a nuvem) para usar o cálculo do sistema.</div>'}
-        <div class="seq-atraso-topo">
-            <div class="seq-atraso-cartao"><span>OPs NA FILA</span><strong>${fmtN(R.total)}</strong><small>${fmtN(R.pecas)} peças</small></div>
-            <div class="seq-atraso-cartao"><span>ATRASADAS</span><strong style="color:var(--cor-alerta);">${fmtN(R.atrasadas)}</strong><small>dias de atraso &gt; 0</small></div>
-            <div class="seq-atraso-cartao"><span>DIAS DE CORTE</span><strong>${fmtN(R.dias.length)}</strong><small>${R.dias.length ? `até ${fmtD(R.dias[R.dias.length - 1].data)}` : ''}</small></div>
-            <div class="seq-atraso-resumo"><table class="tabela-dados"><thead><tr><th>Dia</th><th class="num">OPs</th><th class="num">Peças</th><th>Capacidade</th><th class="num">Atrasadas</th><th class="num">Laser</th></tr></thead><tbody>${resumo || '<tr><td colspan="6" class="tabela-vazia">Nenhuma OP</td></tr>'}</tbody></table></div>
-        </div>
-        <div style="overflow-x:auto;"><table class="tabela-dados seq-atraso-tabela"><thead><tr>
+        <div class="seq-atraso-dias">${resumo}</div>
+        <div class="tabela-pagina"><table class="tabela-dados seq-atraso-tabela"><thead><tr>
             <th class="num">Seq.</th><th class="num">No dia</th><th>OP</th><th>Descrição</th><th>Local atual</th><th>Local de produção</th><th class="num">Peças</th><th class="num">Acum. no dia</th>
             <th>Data finalização</th><th class="num">Dias atraso</th><th>Pedidos que atende</th><th class="num">Min. enfesto</th></tr></thead>
             <tbody>${linhas || '<tr><td colspan="12" class="tabela-vazia">Nenhuma OP antes do corte. Importe a Sincronização.</td></tr>'}</tbody></table></div>`;
-    if ($('contSeqAtraso')) $('contSeqAtraso').textContent = `${fmtN(R.total)} OPs · ${fmtN(R.dias.length)} dias`;
+    if ($('contSeqAtraso')) $('contSeqAtraso').textContent = '';   // os números estão na barra logo abaixo
     // pedidos de cada OP: quem não vê a Análise busca na nuvem uma vez
     if (R.total && typeof obterPedidosPorOPGuardado === 'function' && !obterPedidosPorOPGuardado() && typeof carregarPedidosPorOPDaNuvem === 'function' && !renderizarSequenciaAtraso._buscou) {
         renderizarSequenciaAtraso._buscou = true;
@@ -190,6 +197,7 @@ function ligarEventosSeqAtraso() {
     const raiz = $('seqAtrasoConteudo'); if (!raiz || raiz._ligado) return; raiz._ligado = true;
     raiz.addEventListener('click', e => {
         if (e.target.closest('#seqAtrasoAplicar')) { salvarCfgSeqAtraso(lerFormSeqAtraso()); renderizarSequenciaAtraso(); }
+        const qd = e.target.closest('.seq-atraso-quadro'); if (qd) { const tr = $('seqAtrasoDia-' + qd.dataset.dia); if (tr) tr.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
         if (e.target.closest('#seqAtrasoLocaisTodos')) { salvarCfgSeqAtraso({ ...lerFormSeqAtraso(), locaisFora: [] }); renderizarSequenciaAtraso._locaisAberto = true; renderizarSequenciaAtraso(); }
     });
     raiz.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('seq-atraso-locais')) renderizarSequenciaAtraso._locaisAberto = e.target.open; }, true);

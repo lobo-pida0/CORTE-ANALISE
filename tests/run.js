@@ -439,6 +439,19 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
         return r;
       } finally { supabaseClient = velho; sessaoAdminAtual = velhaS; papelUsuarioAtual = velhoP; ks.forEach((k, i) => bak[i] === null ? localStorage.removeItem(k) : localStorage.setItem(k, bak[i])); renderizarPreparacao(); }
     }), [1, '1,2', 'CALÇA É', true, true, false, 1, '1,2', 1, '3', 1, 2]);
+    igual('visual: ajustes recolhidos abrem pelo botão e a escolha fica gravada; resumo da capacidade no botão; título da Sequência Atraso preso ao rolar; "?" fecha ao clicar fora', await p.evaluate(async () => {
+      const abaAntes = document.querySelector('.aba-conteudo.ativa'), vel = bancoDadosOPs, velCfg = localStorage.getItem('ajustesAbertos'), velSeq = localStorage.getItem('seqAtrasoCfg'), q = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      localStorage.removeItem('ajustesAbertos'); localStorage.setItem('seqAtrasoCfg', JSON.stringify({ soComPedido: false }));
+      abrirAba(null, 'aba-seq-costura'); renderizarSequenciamentoCostura(); const aj = $('seqCostAjustes'); aj.style.display = 'none';
+      const r = [/pessoas .* min\/dia/.test($('seqCostResumoCfg').textContent)]; $('btnAjustarSeqCost').click(); r.push(aj.offsetParent !== null, ajustesAbertos('seqCostAjustes')); $('btnAjustarSeqCost').click(); r.push(aj.offsetParent === null);
+      bancoDadosOPs = Array.from({ length: 150 }, (_, i) => ({ id: String(8000 + i), ciclo: '211', etapa: 6, qtd: 100, desc: 'X', diasAtraso: 5 }));
+      abrirAba(null, 'aba-prioridades'); renderizarAbaPrioridades(); r.push($('seqAtrasoAjustes').offsetParent === null);
+      $('btnAjustarSeqAtraso').click(); renderizarAbaPrioridades(); r.push($('seqAtrasoAjustes').offsetParent !== null);   // continua aberto ao recalcular
+      const aj2 = document.querySelector('#seqAtrasoConteudo .ajuda'); aj2.open = true; document.body.click(); r.push(!aj2.open);
+      window.scrollTo(0, 2000); await new Promise(ok => setTimeout(ok, 700)); await q(); r.push(window.innerWidth < 1100 || Math.abs(document.querySelector('.seq-atraso-tabela thead th').getBoundingClientRect().top) < 2);
+      bancoDadosOPs = vel; [['ajustesAbertos', velCfg], ['seqAtrasoCfg', velSeq]].forEach(([k, v]) => v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v));
+      renderizarAbaPrioridades(); if (abaAntes) abrirAba(null, abaAntes.id); window.scrollTo(0, 0); return r;
+    }), [true, true, true, true, true, true, true, true]);
     igual('marcar urgente não tira a janela do lugar na tela (nem a página, nem o quadro do grupo, nem a janela voltam pro topo)', await p.evaluate(async () => {
       const bak = localStorage.getItem('porOPPreparacao'), L = [], abaAntes = document.querySelector('.aba-conteudo.ativa');
       ['PNP PREP PARTES SUP', 'PNP PREP GOLA E PUNHO', 'PNP COSTURA PROGAMADA'].forEach((local, j) => { for (let i = 0; i < 40; i++) L.push({ op: 'S' + j + i, ciclo: '400', local, parte: false, ref: '', descRef: 'X', cor: '', qtd: 1, tipo: '', localProd: '', fin: null, dias: i }); });

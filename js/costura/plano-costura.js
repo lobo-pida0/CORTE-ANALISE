@@ -303,7 +303,6 @@ function renderizarConferenciaPlanoCostura(tipo) {
         const extras = `<div style="display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap;"><div style="flex:1; min-width:240px;">${listaExtras}</div>${totalDia}</div>`;
         return `<details ${i === 0 ? 'open' : ''} style="border:1px solid var(--borda-cor); border-left:4px solid ${cor}; border-radius:8px; padding:8px 12px; margin-bottom:8px; background:var(--bg-painel);">
             <summary style="cursor:pointer; font-size:12px; display:flex; gap:14px; flex-wrap:wrap; align-items:center;">${cab}
-                ${r.plano.cap ? `<span style="color:var(--texto-secundario);">${htmlCapacidadePlanoCostura(r.plano)}</span>` : ''}
                 <span>conferido com <strong>${formatarChaveDataBR(r.dataConf)}</strong></span>
                 <span style="color:${cor}; font-weight:900; font-size:15px;">${r.pct}% cumprido</span>
                 <span>${fmt(r.pecasCumpridas)} de ${fmt(r.pecasProgramadas)} peças</span>
