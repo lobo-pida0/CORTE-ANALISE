@@ -106,7 +106,7 @@ async function abrirBackupsNuvem() {
         const { data, error } = await supabaseClient.from('backups_nuvem').select('id,criado_em,tabelas,linhas,tamanho_bytes').order('criado_em', { ascending: false });
         if (error) throw error; lista = data || [];
     } catch (e) { erro = e.message || 'erro'; }
-    const linhas = lista.map(b => `<tr><td><strong>${new Date(b.criado_em).toLocaleDateString('pt-BR')}</strong> <span style="font-size:11px; color:var(--texto-secundario);">${new Date(b.criado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span></td>
+    const linhas = lista.map(b => `<tr><td><strong>${new Date(b.criado_em).toLocaleDateString('pt-BR')}</strong> <span style="font-size:12px; color:var(--texto-secundario);">${new Date(b.criado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span></td>
         <td style="text-align:right;">${(b.linhas || 0).toLocaleString('pt-BR')}</td><td style="text-align:right;">${((b.tamanho_bytes || 0) / 1048576).toFixed(1)} MB</td>
         <td style="text-align:right;"><button class="btn" style="padding:4px 10px; background:#35505C; color:white;" onclick="baixarBackupGuardadoNuvem('${b.id}')"><i class="fas fa-download"></i> BAIXAR</button></td></tr>`).join('');
     $('modalBalancoSincronizacao').innerHTML = `

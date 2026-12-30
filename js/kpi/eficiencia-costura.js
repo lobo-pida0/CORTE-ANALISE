@@ -348,7 +348,7 @@ function desenharGraficoEficienciaCostura(dias, serieEf) {
         return `<div style="border:1px solid var(--borda-cor); border-top:4px solid ${pn.cor}; border-radius:8px; background:var(--bg-card); padding:8px 10px;">
             <div style="display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin-bottom:4px;">
                 <strong style="font-size:13px;">${pn.titulo}</strong>
-                <span style="font-size:11px; color:var(--texto-secundario);">média <strong style="color:${COR_STATUS_EF(media)};">${fmtp(media)}</strong> · último <strong style="color:${COR_STATUS_EF(ultimo)};">${fmtp(ultimo)}</strong></span>
+                <span style="font-size:12px; color:var(--texto-secundario);">média <strong style="color:${COR_STATUS_EF(media)};">${fmtp(media)}</strong> · último <strong style="color:${COR_STATUS_EF(ultimo)};">${fmtp(ultimo)}</strong></span>
             </div>
             <div style="position:relative; height:190px;"><canvas id="graficoEfCosturaSep${i}"></canvas></div></div>`;
     }).join('');
@@ -383,11 +383,11 @@ function renderizarTabelaPecasCostura(dias, todos) {
             const l = locais[n];
             if (!l || !l.pecas) return `<td style="text-align:right; color:var(--texto-secundario);">—</td>`;
             pecasDia += l.pecas; totaisLocal[n] = (totaisLocal[n] || 0) + l.pecas;
-            return `<td style="text-align:right;">${fmt(l.pecas)} <span style="color:var(--texto-secundario); font-size:11px;">(${l.ops} OP${l.ops === 1 ? '' : 's'})</span></td>`;
+            return `<td style="text-align:right;">${fmt(l.pecas)} <span style="color:var(--texto-secundario); font-size:12px;">(${l.ops} OP${l.ops === 1 ? '' : 's'})</span></td>`;
         }).join('');
         totalGeral += pecasDia;
         const opsDia = todos[dia].opsTotal;
-        return `<tr><td><strong>${formatarChaveDataBR(dia)}</strong></td>${celulas}<td style="text-align:right; font-weight:700;">${pecasDia ? fmt(pecasDia) : '—'}${pecasDia && opsDia ? ` <span style="color:var(--texto-secundario); font-size:11px; font-weight:400;">(${opsDia} OP${opsDia === 1 ? '' : 's'})</span>` : ''}</td></tr>`;
+        return `<tr><td><strong>${formatarChaveDataBR(dia)}</strong></td>${celulas}<td style="text-align:right; font-weight:700;">${pecasDia ? fmt(pecasDia) : '—'}${pecasDia && opsDia ? ` <span style="color:var(--texto-secundario); font-size:12px; font-weight:400;">(${opsDia} OP${opsDia === 1 ? '' : 's'})</span>` : ''}</td></tr>`;
     }).join('');
     el.innerHTML = `<table class="tabela-dados" style="width:100%;">
         <thead><tr><th>DATA</th>${nomes.map(n => `<th style="text-align:right;">${nomeLocalEfCostura(n)}</th>`).join('')}<th style="text-align:right;">TOTAL</th></tr></thead>
@@ -463,13 +463,13 @@ function renderizarEficienciaCostura() {
     desenharGraficoEficienciaCostura(dias, serieEf);
     renderizarTabelaPecasCostura(dias, todos);
     const eficMes = minDisp ? (minComPessoas / minDisp) * 100 : null;
-    const card = (titulo, valor, sub) => `<div class="kpi-card" style="flex:1; min-width:180px; border-top:4px solid #35505C; padding:14px; background:var(--bg-card); border-radius:8px;"><div style="font-size:11px; color:var(--texto-secundario); text-transform:uppercase; font-weight:700;">${titulo}</div><div style="font-size:26px; font-weight:700; font-family:var(--fonte-display);">${valor}</div><div style="font-size:11px; color:var(--texto-secundario);">${sub}</div></div>`;
+    const card = (titulo, valor, sub) => `<div class="kpi-card" style="flex:1; min-width:180px; border-top:4px solid #35505C; padding:14px; background:var(--bg-card); border-radius:8px;"><div style="font-size:12px; color:var(--texto-secundario); text-transform:uppercase; font-weight:700;">${titulo}</div><div style="font-size:26px; font-weight:700; font-family:var(--fonte-display);">${valor}</div><div style="font-size:12px; color:var(--texto-secundario);">${sub}</div></div>`;
     $('efCosturaResumo').innerHTML =
         card('Eficiência do mês (todos os locais)', eficMes !== null ? fmt(eficMes, 1) + '%' : '—', minDisp ? 'só locais/dias com pessoas informadas' : 'informe as pessoas por local') +
         card('Peças no mês', fmt(totPecas), `${dias.length} dia(s) importados`) +
         card('Minutos produzidos', fmt(totMin), '');
     if ($('efCosturaPorLocal')) {
-        $('efCosturaPorLocal').innerHTML = `<div style="font-size:11px; font-weight:700; color:var(--texto-secundario); text-transform:uppercase; margin:18px 0 8px;">Resumo do mês por local</div>
+        $('efCosturaPorLocal').innerHTML = `<div style="font-size:12px; font-weight:700; color:var(--texto-secundario); text-transform:uppercase; margin:18px 0 8px;">Resumo do mês por local</div>
         <table class="tabela-dados" style="width:100%;"><thead><tr><th>LOCAL</th><th>PEÇAS</th><th>MIN. PRODUZIDOS</th><th>DIAS COM PESSOAS</th><th>EFICIÊNCIA</th></tr></thead><tbody>` +
         Object.entries(porLocalMes).sort((a, b) => b[1].minutos - a[1].minutos).map(([n, p]) =>
             `<tr><td><strong>${nomeCurto(n)}</strong></td><td style="text-align:right;">${fmt(p.pecas)}</td><td style="text-align:right;">${fmt(p.minutos)}</td><td style="text-align:center;">${p.dias} de ${dias.length}</td><td style="text-align:right; font-weight:700;">${efTxt(p.disp ? (p.minOk / p.disp) * 100 : null)}</td></tr>`).join('') +
@@ -1131,7 +1131,7 @@ function renderizarTabelaKPI(setoresParaMostrar, datasOrdenadas, totalPorSetorPo
             const opsDoDia = opsPorSetorPorDia[setor][dia];
             const qtdOPs = opsDoDia ? opsDoDia.size : 0;
             return peças
-                ? `<td style="text-align:right;">${peças.toLocaleString('pt-BR')} <span style="color:var(--texto-secundario); font-size:11px;">(${qtdOPs} OP${qtdOPs === 1 ? '' : 's'})</span></td>`
+                ? `<td style="text-align:right;">${peças.toLocaleString('pt-BR')} <span style="color:var(--texto-secundario); font-size:12px;">(${qtdOPs} OP${qtdOPs === 1 ? '' : 's'})</span></td>`
                 : `<td style="text-align:right; color:var(--texto-secundario);">—</td>`;
         }).join('');
         return `<tr><td><strong>${formatarChaveDataBR(dia)}</strong></td>${celulas}</tr>`;

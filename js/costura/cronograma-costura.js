@@ -225,7 +225,7 @@ function renderizarSequenciamentoCostura() {
         // que fica colorida quando está atrasada/vai atrasar, já que é o
         // prazo que a Costura precisa cumprir de verdade.
         const dataFinalizacaoHtml = dataLimiteTexto
-            ? `${dataFinalizacaoTexto}<br><span class="data-limite-costura-esconde-impressao" style="font-size:10px; ${corDataFinalizacao ? `color:${corDataFinalizacao}; font-weight:700;` : 'color:var(--texto-secundario);'}" title="Data limite pra Costura terminar, já descontando ${DIAS_RESERVA_ACABAMENTO_COSTURA} dias úteis de reserva pro Acabamento">limite: ${dataLimiteTexto}</span>`
+            ? `${dataFinalizacaoTexto}<br><span class="data-limite-costura-esconde-impressao" style="font-size:11.5px; ${corDataFinalizacao ? `color:${corDataFinalizacao}; font-weight:700;` : 'color:var(--texto-secundario);'}" title="Data limite pra Costura terminar, já descontando ${DIAS_RESERVA_ACABAMENTO_COSTURA} dias úteis de reserva pro Acabamento">limite: ${dataLimiteTexto}</span>`
             : dataFinalizacaoTexto;
 
         // "Previsão" mostra quando essa OP começa e termina de ser
@@ -245,8 +245,8 @@ function renderizarSequenciamentoCostura() {
         const podeSubir = indice > 0;
         const podeDescer = indice < filaComResultado.length - 1;
         const setasHtml = isEnfesto ? `<span class="data-limite-costura-esconde-impressao" style="display:inline-flex; flex-direction:column; gap:1px; margin-right:6px; vertical-align:middle;">
-            <button class="btn somente-admin tambem-usuario" style="padding:0 4px; font-size:9px; line-height:1.4; background:var(--cor-historico); ${podeSubir ? '' : 'opacity:0.25;'}" ${podeSubir ? '' : 'disabled'} onclick="moverOPEnfesto('${chaveLinha}', -1)" title="Mover pra cima"><i class="fas fa-caret-up"></i></button>
-            <button class="btn somente-admin tambem-usuario" style="padding:0 4px; font-size:9px; line-height:1.4; background:var(--cor-historico); ${podeDescer ? '' : 'opacity:0.25;'}" ${podeDescer ? '' : 'disabled'} onclick="moverOPEnfesto('${chaveLinha}', 1)" title="Mover pra baixo"><i class="fas fa-caret-down"></i></button>
+            <button class="btn somente-admin tambem-usuario" style="padding:0 4px; font-size:10.5px; line-height:1.4; background:var(--cor-historico); ${podeSubir ? '' : 'opacity:0.25;'}" ${podeSubir ? '' : 'disabled'} onclick="moverOPEnfesto('${chaveLinha}', -1)" title="Mover pra cima"><i class="fas fa-caret-up"></i></button>
+            <button class="btn somente-admin tambem-usuario" style="padding:0 4px; font-size:10.5px; line-height:1.4; background:var(--cor-historico); ${podeDescer ? '' : 'opacity:0.25;'}" ${podeDescer ? '' : 'disabled'} onclick="moverOPEnfesto('${chaveLinha}', 1)" title="Mover pra baixo"><i class="fas fa-caret-down"></i></button>
         </span>` : '';
         // Linha separadora bem visível entre "Em andamento" e "Aguardando"
         // — pedido do usuário, pra ficar claro pra quem olha a tela onde
@@ -262,7 +262,7 @@ function renderizarSequenciamentoCostura() {
             <td><input type="checkbox" class="check-imprimir-seq" data-id="${chaveLinha}" data-tempo="${op.tempoCostura ?? ''}" data-pecas="${Math.round(op.qtd || 0)}"${marcadasAntes.has(chaveLinha) ? ' checked' : ''}></td>
             <td>${setasHtml}<strong>${op.op}</strong>${(() => { const pl = planosAnteriores.get(montarChaveOP(op.ciclo, op.op)); if (!pl) return '';
                 return ` <button type="button" class="alerta-plano-seq" data-plano-op="${chaveLinha}" title="Estava no plano de ${formatarDiaISOBR(pl[0].dia)}${pl.length > 1 ? ` (e em mais ${pl.length - 1} plano(s))` : ''} e continua na fila — clique para ver">!</button>`; })()}</td>
-            <td><span style="color:${situacaoCor}; font-weight:700; font-size:11px;">${op.situacaoCostura}</span>${/TERCEIROS/.test(op.local || '') ? '<br><span class="pill" style="font-size:9px; background:var(--cor-historico); color:white;" title="' + op.local + '">Acab. terceiros</span>' : ''}</td>
+            <td><span style="color:${situacaoCor}; font-weight:700; font-size:12px;">${op.situacaoCostura}</span>${/TERCEIROS/.test(op.local || '') ? '<br><span class="pill" style="font-size:10.5px; background:var(--cor-historico); color:white;" title="' + op.local + '">Acab. terceiros</span>' : ''}</td>
             <td>${op.prioridade ?? '—'}</td>
             <td>${dataFinalizacaoHtml}</td>
             <td class="num" title="Dias de atraso: hoje − data do pedido mais antigo que essa OP atende (Análise de Pedidos)">${htmlDiasAtrasoOP(op.diasAtraso)}</td>
@@ -312,7 +312,7 @@ function abrirPedidosDaOPSequencia(opId, ciclo, jaBuscou) {
             </div>
             <div style="font-size:12px; color:var(--texto-secundario); margin-bottom:10px;">${escHtml(op.descRef || '')}${op.cor ? ' · ' + escHtml(op.cor) : ''}${op.qtd ? ' · ' + Number(op.qtd).toLocaleString('pt-BR') + ' peças' : ''} · Dias atraso da OP: ${htmlDiasAtrasoOP(op.diasAtraso ?? null)} (o pedido mais atrasado que ela atende)</div>
             <div style="overflow:auto;">${corpo}</div>
-            <div style="font-size:11px; color:var(--texto-secundario); margin-top:8px;">Da Análise de Pedidos: pedidos com falta de estoque que recebem peças desta OP. Nec. Fat. = Necessidade de Faturamento (ou Prev. Fat. quando não tem).</div>
+            <div style="font-size:12px; color:var(--texto-secundario); margin-top:8px;">Da Análise de Pedidos: pedidos com falta de estoque que recebem peças desta OP. Nec. Fat. = Necessidade de Faturamento (ou Prev. Fat. quando não tem).</div>
         </div>`;
     $('modalPedidosDaOP').style.display = 'flex';
 }
@@ -336,9 +336,9 @@ function abrirPlanosAnterioresDaOP(opId, ciclo) {
             </div>
             <div style="font-size:12px; color:var(--texto-secundario); margin-bottom:10px;">${escHtml(op.descRef || '')}${op.cor ? ' · ' + escHtml(op.cor) : ''} · continua na Sequência (${escHtml(op.situacaoCostura || '')}).</div>
             <div style="overflow:auto;">${lista.length ? `<table class="tabela-dados" style="width:100%;"><thead><tr><th>PLANO DO DIA</th><th class="num">PEÇAS PLANEJADAS</th><th>SAÍDA NESSE DIA</th></tr></thead><tbody>
-                ${lista.map(x => `<tr><td><strong>${formatarDiaISOBR(x.dia)}</strong> <span style="color:var(--texto-secundario); font-size:11px;">(${diaSemana(x.dia)})</span></td><td class="num">${(x.qtd || 0).toLocaleString('pt-BR')}</td><td>${txtSaiu(x)}</td></tr>`).join('')}
+                ${lista.map(x => `<tr><td><strong>${formatarDiaISOBR(x.dia)}</strong> <span style="color:var(--texto-secundario); font-size:12px;">(${diaSemana(x.dia)})</span></td><td class="num">${(x.qtd || 0).toLocaleString('pt-BR')}</td><td>${txtSaiu(x)}</td></tr>`).join('')}
                 </tbody></table>` : '<div style="padding:16px; color:var(--texto-secundario);">Essa OP não está em nenhum plano de dias anteriores.</div>'}</div>
-            <div style="font-size:11px; color:var(--texto-secundario); margin-top:8px;">Planos salvos com o botão SALVAR NO PLANO (${escHtml(typeof nomePlanoDoTipo === 'function' ? nomePlanoDoTipo(tipo).replace('plano de hoje', 'plano da costura') : tipo)}). A saída vem da conferência do plano (aba PLANO).</div>
+            <div style="font-size:12px; color:var(--texto-secundario); margin-top:8px;">Planos salvos com o botão SALVAR NO PLANO (${escHtml(typeof nomePlanoDoTipo === 'function' ? nomePlanoDoTipo(tipo).replace('plano de hoje', 'plano da costura') : tipo)}). A saída vem da conferência do plano (aba PLANO).</div>
         </div>`;
     $('modalPedidosDaOP').style.display = 'flex';
 }

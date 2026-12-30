@@ -81,7 +81,7 @@ function abrirModalPrioridadeManual() {
                     <label>CICLO (preencha se o número existir em mais de um ciclo)</label>
                     <input type="text" id="inputOPManualCiclo" placeholder="Ex: 211">
                 </div>
-                <div id="statusOPManual" style="font-size:11px;"></div>
+                <div id="statusOPManual" style="font-size:12px;"></div>
                 <div id="camposOPManual" style="display:flex; flex-direction:column; gap:10px;">
                     <div class="campo-meta"><label>DESCRIÇÃO</label><input type="text" id="inputOPManualDesc"></div>
                     <div class="campo-meta"><label>ETAPA</label><select id="inputOPManualEtapa">${opcoesEtapa}</select></div>

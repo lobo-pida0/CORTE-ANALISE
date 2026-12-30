@@ -88,7 +88,7 @@ function montarTabelaFilaCorte(setores, media) {
         totalDiasFila += diasFila;
         if (ehProximoCorte) totalDiasFilaCorte += diasFila;
         return `<tr${ehProximoCorte ? ' style="background:rgba(62, 124, 151, 0.06);"' : ''}>
-            <td>${s.nome} <span style="color:var(--texto-secundario); font-size:10px;">(${s.codigo})</span></td>
+            <td>${s.nome} <span style="color:var(--texto-secundario); font-size:11.5px;">(${s.codigo})</span></td>
             <td style="text-align:right;">${s.pecas.toLocaleString('pt-BR', { maximumFractionDigits: 0 })}</td>
             <td style="text-align:right;">${s.ops}</td>
             <td style="text-align:right; font-weight:bold;">${diasFila.toFixed(2).replace('.', ',')}</td>

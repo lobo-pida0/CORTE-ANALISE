@@ -33,6 +33,6 @@ function renderizarBuscaSequenciaCostura() {
             <span class="pill" style="background:var(--cor-primaria); color:white;">${esc(a.rotulo)}</span>
             <span style="font-weight:700; color:${a.op.situacaoCostura === 'Em andamento' ? 'var(--cor-despacho)' : 'var(--texto-secundario)'};">${esc(a.op.situacaoCostura)}</span>
             <span>${a.posicao}º na fila</span><span>${(a.op.qtd || 0).toLocaleString('pt-BR')} peças</span>
-            <span style="color:var(--texto-secundario);">${esc(String(a.op.descRef || '').slice(0, 50))}</span></div>`).join('')}${achados.length > 40 ? `<div style="padding:6px 12px; font-size:11px; color:var(--texto-secundario);">+${achados.length - 40} resultados — digite mais para afinar.</div>` : ''}</div>`
+            <span style="color:var(--texto-secundario);">${esc(String(a.op.descRef || '').slice(0, 50))}</span></div>`).join('')}${achados.length > 40 ? `<div style="padding:6px 12px; font-size:12px; color:var(--texto-secundario);">+${achados.length - 40} resultados — digite mais para afinar.</div>` : ''}</div>`
         : '<div style="padding:8px 12px; font-size:12px; color:var(--texto-secundario);">Nenhuma OP encontrada na Sequência (ela pode estar oculta, removida ou fora dos locais de costura).</div>';
 }

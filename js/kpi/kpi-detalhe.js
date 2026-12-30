@@ -66,19 +66,19 @@ function calcularTempoNoSetorKPI(setor, anoMes) {
 function montarTempoNoSetorKPI(setor, anoMes) {
     const t = calcularTempoNoSetorKPI(setor, anoMes);
     const f1 = v => v === null ? '—' : String(v).replace('.', ',');
-    const titulo = '<div style="font-size:11px; font-weight:700; color:var(--texto-secundario); text-transform:uppercase; margin-bottom:6px;">Tempo no setor <span style="font-weight:400; text-transform:none;">(da saída de ' + (t.anterior || 'inclusão da OP') + ' até a saída daqui, em dias úteis)</span></div>';
+    const titulo = '<div style="font-size:12px; font-weight:700; color:var(--texto-secundario); text-transform:uppercase; margin-bottom:6px;">Tempo no setor <span style="font-weight:400; text-transform:none;">(da saída de ' + (t.anterior || 'inclusão da OP') + ' até a saída daqui, em dias úteis)</span></div>';
     if (!t.itens.length) return `<div style="margin-bottom:14px;">${titulo}<div style="font-size:12px; color:var(--texto-secundario); padding:8px 0;">Sem OPs com entrada e saída conhecidas nesse mês${t.semEntrada ? ` (${t.semEntrada} saíram daqui sem registro da entrada)` : ''}.</div></div>`;
     const lentas = [...t.itens].sort((a, b) => b.dias - a.dias).slice(0, 8);
     const fmtD = iso => formatarChaveDataBR(String(iso).slice(0, 10)).slice(0, 5);
-    const linhas = lentas.map(x => `<tr><td style="white-space:nowrap;"><strong>${x.op}</strong>${x.ciclo ? ` <span style="font-size:11px; color:var(--texto-secundario);">· ciclo ${x.ciclo}</span>` : ''}</td>
-        <td style="font-size:11px; color:var(--texto-secundario);">${String(x.desc).replace(/</g, '&lt;').slice(0, 46)}</td>
-        <td style="font-size:11px; color:var(--texto-secundario);">${fmtD(x.entrada)} → ${fmtD(x.saida)}</td>
+    const linhas = lentas.map(x => `<tr><td style="white-space:nowrap;"><strong>${x.op}</strong>${x.ciclo ? ` <span style="font-size:12px; color:var(--texto-secundario);">· ciclo ${x.ciclo}</span>` : ''}</td>
+        <td style="font-size:12px; color:var(--texto-secundario);">${String(x.desc).replace(/</g, '&lt;').slice(0, 46)}</td>
+        <td style="font-size:12px; color:var(--texto-secundario);">${fmtD(x.entrada)} → ${fmtD(x.saida)}</td>
         <td style="text-align:right; ${x.dias >= 5 ? 'color:var(--cor-alerta); font-weight:700;' : ''}">${x.dias}d</td></tr>`).join('');
     return `<div style="margin-bottom:14px;">${titulo}
         <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:8px;">
-            <div style="flex:1; min-width:130px; padding:8px 12px; background:var(--bg-card); border-radius:8px;"><div style="font-size:10px; color:var(--texto-secundario); text-transform:uppercase; font-weight:700;">Média</div><div style="font-size:20px; font-weight:900;">${f1(t.media)}<span style="font-size:11px; font-weight:400; color:var(--texto-secundario);"> dias</span></div></div>
-            <div style="flex:1; min-width:130px; padding:8px 12px; background:var(--bg-card); border-radius:8px;"><div style="font-size:10px; color:var(--texto-secundario); text-transform:uppercase; font-weight:700;">Mediana</div><div style="font-size:20px; font-weight:900;">${f1(t.mediana)}<span style="font-size:11px; font-weight:400; color:var(--texto-secundario);"> dias</span></div></div>
-            <div style="flex:1; min-width:130px; padding:8px 12px; background:var(--bg-card); border-radius:8px;"><div style="font-size:10px; color:var(--texto-secundario); text-transform:uppercase; font-weight:700;">OPs medidas</div><div style="font-size:20px; font-weight:900;">${t.itens.length}</div><div style="font-size:10px; color:var(--texto-secundario);">${t.semEntrada ? `${t.semEntrada} sem entrada registrada` : 'todas com entrada'}</div></div>
+            <div style="flex:1; min-width:130px; padding:8px 12px; background:var(--bg-card); border-radius:8px;"><div style="font-size:11.5px; color:var(--texto-secundario); text-transform:uppercase; font-weight:700;">Média</div><div style="font-size:20px; font-weight:900;">${f1(t.media)}<span style="font-size:12px; font-weight:400; color:var(--texto-secundario);"> dias</span></div></div>
+            <div style="flex:1; min-width:130px; padding:8px 12px; background:var(--bg-card); border-radius:8px;"><div style="font-size:11.5px; color:var(--texto-secundario); text-transform:uppercase; font-weight:700;">Mediana</div><div style="font-size:20px; font-weight:900;">${f1(t.mediana)}<span style="font-size:12px; font-weight:400; color:var(--texto-secundario);"> dias</span></div></div>
+            <div style="flex:1; min-width:130px; padding:8px 12px; background:var(--bg-card); border-radius:8px;"><div style="font-size:11.5px; color:var(--texto-secundario); text-transform:uppercase; font-weight:700;">OPs medidas</div><div style="font-size:20px; font-weight:900;">${t.itens.length}</div><div style="font-size:11.5px; color:var(--texto-secundario);">${t.semEntrada ? `${t.semEntrada} sem entrada registrada` : 'todas com entrada'}</div></div>
         </div>
         <details><summary style="cursor:pointer; font-size:12px; padding:4px 2px; color:var(--texto-secundario);">Ver as ${lentas.length} OPs mais lentas do mês</summary>
             <table class="tabela-dados" style="width:100%; margin-top:4px;"><thead><tr><th>OP</th><th>PRODUTO</th><th>ENTROU → SAIU</th><th style="text-align:right;">NO SETOR</th></tr></thead><tbody>${linhas}</tbody></table></details>
@@ -128,9 +128,9 @@ function montarProdutosSetorKPI(porProduto, cor) {
         <td style="width:34%;"><div style="display:flex; height:8px; border-radius:4px; overflow:hidden; background:var(--borda-cor); width:${Math.max(4, Math.round(x.total / maior * 100))}%;"><div style="width:${x.total ? x.fab / x.total * 100 : 0}%; background:${cor};"></div><div style="width:${x.total ? x.ext / x.total * 100 : 0}%; background:var(--cor-alerta);"></div></div></td>
         <td style="text-align:right;"><strong>${fmt(x.total)}</strong></td>
         <td style="text-align:right; color:var(--texto-secundario);">${Math.round(x.total / totalGeral * 100)}%</td>
-        ${temExt ? `<td style="text-align:right; font-size:11px; color:${x.ext ? 'var(--cor-alerta)' : 'var(--texto-secundario)'};">${x.ext ? fmt(x.ext) : '—'}</td>` : ''}
-        <td style="text-align:right; font-size:11px; color:var(--texto-secundario);">${x.ops.size}</td></tr>`).join('');
-    return `<div style="margin-bottom:14px;"><div style="font-size:11px; font-weight:700; color:var(--texto-secundario); text-transform:uppercase; margin-bottom:6px;">O que saiu no mês <span style="font-weight:400; text-transform:none;">(peças por grupo de produto, dias úteis${temExt ? '; vermelho = externo' : ''})</span></div>
+        ${temExt ? `<td style="text-align:right; font-size:12px; color:${x.ext ? 'var(--cor-alerta)' : 'var(--texto-secundario)'};">${x.ext ? fmt(x.ext) : '—'}</td>` : ''}
+        <td style="text-align:right; font-size:12px; color:var(--texto-secundario);">${x.ops.size}</td></tr>`).join('');
+    return `<div style="margin-bottom:14px;"><div style="font-size:12px; font-weight:700; color:var(--texto-secundario); text-transform:uppercase; margin-bottom:6px;">O que saiu no mês <span style="font-weight:400; text-transform:none;">(peças por grupo de produto, dias úteis${temExt ? '; vermelho = externo' : ''})</span></div>
         <div style="max-height:240px; overflow-y:auto; border:1px solid var(--borda-cor); border-radius:8px;"><table class="tabela-dados" style="width:100%;"><thead><tr><th>PRODUTO</th><th></th><th style="text-align:right;">PEÇAS</th><th style="text-align:right;">%</th>${temExt ? '<th style="text-align:right;">EXTERNO</th>' : ''}<th style="text-align:right;">OPs</th></tr></thead><tbody>${linhas}</tbody></table></div></div>`;
 }
 
@@ -139,15 +139,15 @@ function montarFilaSetorKPI(setor) {
     const idEtapa = Object.keys(SETOR_KPI_DA_ETAPA).find(k => SETOR_KPI_DA_ETAPA[k] === setor);
     if (idEtapa === undefined) return '';
     const st = (calcularRankingGargalo() || []).find(x => x.id === Number(idEtapa));
-    const titulo = '<div style="font-size:11px; font-weight:700; color:var(--texto-secundario); text-transform:uppercase; margin-bottom:6px;">Fila agora <span style="font-weight:400; text-transform:none;">(OPs que estão nessa etapa neste momento)</span></div>';
+    const titulo = '<div style="font-size:12px; font-weight:700; color:var(--texto-secundario); text-transform:uppercase; margin-bottom:6px;">Fila agora <span style="font-weight:400; text-transform:none;">(OPs que estão nessa etapa neste momento)</span></div>';
     if (!st) return `<div style="margin-bottom:14px;">${titulo}<div style="font-size:12px; color:var(--texto-secundario); padding:8px 0;">Nenhuma OP na etapa ${nomesEtapas[idEtapa] || setor} agora (ou a planilha de Sincronização ainda não foi importada).</div></div>`;
     const corDaFila = d => d >= 3 ? 'var(--cor-alerta)' : (d >= 1.5 ? 'var(--cor-selecao)' : 'var(--cor-despacho)');
     const temFila = st.diasFila !== null;
     const ordenadas = [...st.ops].sort((a, b) => (opEstaNaAbaPrioridades(b.op.ciclo, b.op.id) ? 1 : 0) - (opEstaNaAbaPrioridades(a.op.ciclo, a.op.id) ? 1 : 0) || (b.urgente ? 1 : 0) - (a.urgente ? 1 : 0) || b.dias - a.dias);
     const linhas = ordenadas.map(o => {
         const x = o.op, prio = opEstaNaAbaPrioridades(x.ciclo, x.id);
-        return `<tr><td style="white-space:nowrap;">${prio ? '<i class="fas fa-star" style="color:var(--cor-selecao); font-size:10px;" title="Está na aba Prioridades"></i> ' : ''}<strong>${x.id}</strong>${x.ciclo ? ' · ' + x.ciclo : ''}</td>
-            <td style="max-width:260px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11px; color:var(--texto-secundario);" title="${String(x.desc || '').replace(/"/g, '&quot;')}">${String(x.desc || '').replace(/</g, '&lt;')}</td>
+        return `<tr><td style="white-space:nowrap;">${prio ? '<i class="fas fa-star" style="color:var(--cor-selecao); font-size:11.5px;" title="Está na aba Prioridades"></i> ' : ''}<strong>${x.id}</strong>${x.ciclo ? ' · ' + x.ciclo : ''}</td>
+            <td style="max-width:260px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; color:var(--texto-secundario);" title="${String(x.desc || '').replace(/"/g, '&quot;')}">${String(x.desc || '').replace(/</g, '&lt;')}</td>
             <td style="text-align:right;">${fmt(o.pecas)}</td>
             <td style="text-align:right; ${o.dias >= 3 ? 'color:var(--cor-alerta); font-weight:700;' : ''}">${o.dias}d</td>
             <td>${o.comPedido ? `<span class="pill" style="background:${o.urgente ? 'var(--cor-roxo)' : 'var(--cor-sugestao)'}; color:white;">${o.urgente ? 'PEDIDO URGENTE' : 'PEDIDO'}</span>` : ''}</td></tr>`;
@@ -156,9 +156,9 @@ function montarFilaSetorKPI(setor) {
     return `<div style="margin-bottom:14px;">${titulo}
         <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; padding:10px 12px; background:var(--bg-card); border-radius:8px; border-left:4px solid ${temFila ? corDaFila(st.diasFila) : 'var(--borda-cor)'};">
             <div style="font-size:12px;"><strong>${st.qtdOps}</strong> OPs · <strong>${fmt(st.pcsFila)}</strong> pçs${st.pcsFila !== st.qtdPcs ? ' <span title="Enfesto e Corte contam por camada, igual ao KPI">(contando camadas)</span>' : ''}
-                <div style="font-size:11px; color:var(--texto-secundario); margin-top:2px;">no local: máx <strong style="color:${st.maxDias >= 3 ? 'var(--cor-alerta)' : 'inherit'};">${st.maxDias}d</strong>, média ${media}d${st.opsCriticas ? ` · <span style="color:var(--cor-alerta); font-weight:700;">${st.opsCriticas} crítica${st.opsCriticas === 1 ? '' : 's'} (3+ dias)</span>` : ''}${st.opsComPedido ? ` · <span style="font-weight:700;">${st.opsComPedido} com pedido${st.opsComPedidoUrgente ? ` (${st.opsComPedidoUrgente} urgente${st.opsComPedidoUrgente === 1 ? '' : 's'})` : ''}</span>` : ''}</div>
-                ${temFila ? `<div style="font-size:11px; color:var(--texto-secundario); margin-top:2px;">÷ ritmo de <strong>${fmt(Math.round(st.ritmo.media))}</strong> pçs/dia (últimos ${st.ritmo.dias} dias úteis, só fábrica)</div>` : '<div style="font-size:11px; color:var(--texto-secundario); margin-top:2px;">Sem ritmo do KPI pra calcular dias de fila.</div>'}</div>
-            ${temFila ? `<div style="text-align:right;"><div style="font-size:24px; font-weight:900; line-height:1; color:${corDaFila(st.diasFila)};">${st.diasFila.toFixed(1).replace('.', ',')}</div><div style="font-size:10px; color:var(--texto-secundario);">dias de fila</div></div>` : ''}
+                <div style="font-size:12px; color:var(--texto-secundario); margin-top:2px;">no local: máx <strong style="color:${st.maxDias >= 3 ? 'var(--cor-alerta)' : 'inherit'};">${st.maxDias}d</strong>, média ${media}d${st.opsCriticas ? ` · <span style="color:var(--cor-alerta); font-weight:700;">${st.opsCriticas} crítica${st.opsCriticas === 1 ? '' : 's'} (3+ dias)</span>` : ''}${st.opsComPedido ? ` · <span style="font-weight:700;">${st.opsComPedido} com pedido${st.opsComPedidoUrgente ? ` (${st.opsComPedidoUrgente} urgente${st.opsComPedidoUrgente === 1 ? '' : 's'})` : ''}</span>` : ''}</div>
+                ${temFila ? `<div style="font-size:12px; color:var(--texto-secundario); margin-top:2px;">÷ ritmo de <strong>${fmt(Math.round(st.ritmo.media))}</strong> pçs/dia (últimos ${st.ritmo.dias} dias úteis, só fábrica)</div>` : '<div style="font-size:12px; color:var(--texto-secundario); margin-top:2px;">Sem ritmo do KPI pra calcular dias de fila.</div>'}</div>
+            ${temFila ? `<div style="text-align:right;"><div style="font-size:24px; font-weight:900; line-height:1; color:${corDaFila(st.diasFila)};">${st.diasFila.toFixed(1).replace('.', ',')}</div><div style="font-size:11.5px; color:var(--texto-secundario);">dias de fila</div></div>` : ''}
         </div>
         <details style="margin-top:6px;"><summary style="cursor:pointer; font-size:12px; padding:6px 2px; color:var(--texto-secundario);">Ver as ${st.qtdOps} OPs na etapa (estrela = aba Prioridades)</summary>
             <div style="max-height:260px; overflow-y:auto; border-top:1px solid var(--borda-cor);"><table class="tabela-dados" style="width:100%;"><thead><tr><th>OP</th><th>DESCRIÇÃO</th><th style="text-align:right;">PEÇAS</th><th style="text-align:right;">NO LOCAL</th><th></th></tr></thead><tbody>${linhas}</tbody></table></div></details>
@@ -198,21 +198,21 @@ function abrirDetalheSetorKPI(setor, anoMes) {
     const pior = diasFab.reduce((a, k) => (!a || dias[k].fab.pecas < dias[a].fab.pecas) ? k : a, null);
     const total = totFab + totExt;
     const pctExt = total ? Math.round((totExt / total) * 100) : 0;
-    const card = (t, v, sub, cor) => `<div style="flex:1; min-width:140px; padding:10px 12px; background:var(--bg-card); border-radius:8px; border-top:3px solid ${cor || 'var(--borda-cor)'};"><div style="font-size:10px; color:var(--texto-secundario); text-transform:uppercase; font-weight:700;">${t}</div><div style="font-size:20px; font-weight:900;">${v}</div><div style="font-size:10px; color:var(--texto-secundario);">${sub || ''}</div></div>`;
+    const card = (t, v, sub, cor) => `<div style="flex:1; min-width:140px; padding:10px 12px; background:var(--bg-card); border-radius:8px; border-top:3px solid ${cor || 'var(--borda-cor)'};"><div style="font-size:11.5px; color:var(--texto-secundario); text-transform:uppercase; font-weight:700;">${t}</div><div style="font-size:20px; font-weight:900;">${v}</div><div style="font-size:11.5px; color:var(--texto-secundario);">${sub || ''}</div></div>`;
     const blocos = chaves.length ? chaves.map(k => {
         const d = dias[k];
         const pico = media && d.fab.pecas > media * 1.6;
-        const marca = k === melhor && diasFab.length > 1 ? '<span class="pill" style="background:var(--cor-despacho); color:white; font-size:9px; padding:1px 6px; margin-left:6px;">MELHOR</span>' : (k === pior && diasFab.length > 1 ? '<span class="pill" style="background:var(--cor-alerta); color:white; font-size:9px; padding:1px 6px; margin-left:6px;">MENOR</span>' : '');
+        const marca = k === melhor && diasFab.length > 1 ? '<span class="pill" style="background:var(--cor-despacho); color:white; font-size:10.5px; padding:1px 6px; margin-left:6px;">MELHOR</span>' : (k === pior && diasFab.length > 1 ? '<span class="pill" style="background:var(--cor-alerta); color:white; font-size:10.5px; padding:1px 6px; margin-left:6px;">MENOR</span>' : '');
         const lista = d.lista.sort((a, b) => b.qtd - a.qtd).map(x => `<tr${x.ext ? ' style="background:rgba(193,68,78,.10);"' : ''}>
-            <td><strong>${x.op}</strong>${x.ciclo ? ` <span style="color:var(--texto-secundario); font-size:11px;">· ciclo ${x.ciclo}</span>` : ''}</td>
-            <td style="font-size:11px; color:var(--texto-secundario);">${String(x.desc).replace(/</g, '&lt;').slice(0, 60)}</td>
+            <td><strong>${x.op}</strong>${x.ciclo ? ` <span style="color:var(--texto-secundario); font-size:12px;">· ciclo ${x.ciclo}</span>` : ''}</td>
+            <td style="font-size:12px; color:var(--texto-secundario);">${String(x.desc).replace(/</g, '&lt;').slice(0, 60)}</td>
             <td style="text-align:right;">${fmt(x.qtd)}</td>
-            <td>${x.ext ? `<span style="color:var(--cor-alerta); font-weight:700; font-size:11px;">EXTERNO</span> <span style="font-size:10px; color:var(--texto-secundario);">${String(x.of).replace(/</g, '&lt;')}</span>` : '<span style="font-size:11px; color:var(--texto-secundario);">fábrica</span>'}</td></tr>`).join('');
+            <td>${x.ext ? `<span style="color:var(--cor-alerta); font-weight:700; font-size:12px;">EXTERNO</span> <span style="font-size:11.5px; color:var(--texto-secundario);">${String(x.of).replace(/</g, '&lt;')}</span>` : '<span style="font-size:12px; color:var(--texto-secundario);">fábrica</span>'}</td></tr>`).join('');
         return `<details style="border-bottom:1px solid var(--borda-cor);">
             <summary style="display:grid; grid-template-columns:150px 1fr 1fr 1fr; gap:8px; padding:8px 6px; cursor:pointer; font-size:12px; align-items:center; ${pico ? 'background:rgba(217,164,65,.14);' : ''}">
                 <span><strong>${formatarChaveDataBR(k).slice(0, 5)}</strong> <span style="color:var(--texto-secundario);">${nomesDia[d.dow]}</span>${marca}</span>
-                <span style="text-align:right;">${d.fab.pecas ? `<strong>${fmt(d.fab.pecas)}</strong> <span style="font-size:10px; color:var(--texto-secundario);">(${d.fab.ops.size} OP${d.fab.ops.size === 1 ? '' : 's'})</span>` : '—'}${pico ? ' <span title="Bem acima da média dos dias do mês" style="color:var(--cor-selecao);">▲</span>' : ''}</span>
-                <span style="text-align:right; color:${d.ext.pecas ? 'var(--cor-alerta)' : 'var(--texto-secundario)'};">${d.ext.pecas ? `<strong>${fmt(d.ext.pecas)}</strong> <span style="font-size:10px;">(${d.ext.ops.size} OP${d.ext.ops.size === 1 ? '' : 's'})</span>` : '—'}</span>
+                <span style="text-align:right;">${d.fab.pecas ? `<strong>${fmt(d.fab.pecas)}</strong> <span style="font-size:11.5px; color:var(--texto-secundario);">(${d.fab.ops.size} OP${d.fab.ops.size === 1 ? '' : 's'})</span>` : '—'}${pico ? ' <span title="Bem acima da média dos dias do mês" style="color:var(--cor-selecao);">▲</span>' : ''}</span>
+                <span style="text-align:right; color:${d.ext.pecas ? 'var(--cor-alerta)' : 'var(--texto-secundario)'};">${d.ext.pecas ? `<strong>${fmt(d.ext.pecas)}</strong> <span style="font-size:11.5px;">(${d.ext.ops.size} OP${d.ext.ops.size === 1 ? '' : 's'})</span>` : '—'}</span>
                 <span style="text-align:right; font-weight:700;">${fmt(d.fab.pecas + d.ext.pecas)}</span>
             </summary>
             <div style="padding:4px 6px 10px 20px;"><table class="tabela-dados" style="width:100%;"><thead><tr><th>OP</th><th>PRODUTO</th><th style="text-align:right;">PEÇAS</th><th>ORIGEM</th></tr></thead><tbody>${lista}</tbody></table></div>
@@ -236,11 +236,11 @@ function abrirDetalheSetorKPI(setor, anoMes) {
             ${montarTempoNoSetorKPI(setor, anoMes)}
             ${montarProdutosSetorKPI(porProduto, cor)}
             ${montarComparacaoSetorKPI(setor, anoMes)}
-            ${total ? `<div style="margin-bottom:14px;" title="Fábrica x externo"><div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700; margin-bottom:4px;"><span style="color:${cor};">FÁBRICA ${100 - pctExt}% <span style="font-weight:400; font-size:11px; color:var(--texto-secundario);">(${fmt(totFab)} pçs)</span></span><span style="color:var(--cor-alerta);"><span style="font-weight:400; font-size:11px; color:var(--texto-secundario);">(${fmt(totExt)} pçs)</span> EXTERNO ${pctExt}%</span></div><div style="display:flex; height:10px; border-radius:5px; overflow:hidden;"><div style="width:${100 - pctExt}%; background:${cor};"></div><div style="width:${pctExt}%; background:var(--cor-alerta);"></div></div></div>` : ''}
-            <div style="font-size:11px; color:var(--texto-secundario); margin-bottom:6px;">Clique num dia para ver as OPs que foram movimentadas. <span style="color:var(--cor-selecao);">▲</span> = dia bem acima da média. Linhas em vermelho são OPs de oficina externa.</div>
-            <div style="display:grid; grid-template-columns:150px 1fr 1fr 1fr; gap:8px; padding:6px; font-size:10px; font-weight:700; text-transform:uppercase; color:var(--texto-secundario); border-bottom:2px solid var(--borda-cor);"><span>DIA</span><span style="text-align:right;">FÁBRICA</span><span style="text-align:right;">EXTERNO</span><span style="text-align:right;">TOTAL</span></div>
+            ${total ? `<div style="margin-bottom:14px;" title="Fábrica x externo"><div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700; margin-bottom:4px;"><span style="color:${cor};">FÁBRICA ${100 - pctExt}% <span style="font-weight:400; font-size:12px; color:var(--texto-secundario);">(${fmt(totFab)} pçs)</span></span><span style="color:var(--cor-alerta);"><span style="font-weight:400; font-size:12px; color:var(--texto-secundario);">(${fmt(totExt)} pçs)</span> EXTERNO ${pctExt}%</span></div><div style="display:flex; height:10px; border-radius:5px; overflow:hidden;"><div style="width:${100 - pctExt}%; background:${cor};"></div><div style="width:${pctExt}%; background:var(--cor-alerta);"></div></div></div>` : ''}
+            <div style="font-size:12px; color:var(--texto-secundario); margin-bottom:6px;">Clique num dia para ver as OPs que foram movimentadas. <span style="color:var(--cor-selecao);">▲</span> = dia bem acima da média. Linhas em vermelho são OPs de oficina externa.</div>
+            <div style="display:grid; grid-template-columns:150px 1fr 1fr 1fr; gap:8px; padding:6px; font-size:11.5px; font-weight:700; text-transform:uppercase; color:var(--texto-secundario); border-bottom:2px solid var(--borda-cor);"><span>DIA</span><span style="text-align:right;">FÁBRICA</span><span style="text-align:right;">EXTERNO</span><span style="text-align:right;">TOTAL</span></div>
             ${blocos}
-            ${fimDeSemana ? `<div style="font-size:11px; color:var(--texto-secundario); margin-top:10px;">Obs.: ${fmt(fimDeSemana)} peças foram movimentadas em fim de semana e não entram nessa conta (os cards também não contam).</div>` : ''}
+            ${fimDeSemana ? `<div style="font-size:12px; color:var(--texto-secundario); margin-top:10px;">Obs.: ${fmt(fimDeSemana)} peças foram movimentadas em fim de semana e não entram nessa conta (os cards também não contam).</div>` : ''}
         </div>
         <div style="display:flex; justify-content:flex-end; border-top:1px solid var(--borda-cor); padding-top:12px; margin-top:10px;"><button onclick="document.getElementById('modalDetalheSetorKPI').style.display='none'" class="btn" style="background:var(--borda-cor); color:var(--texto-cor);">FECHAR</button></div>
     </div>`;
@@ -268,33 +268,33 @@ function renderizarStatsKPI(setoresParaMostrar, mesSelecionado) {
                 const ant = i > 0 ? semanas[i - 1].mediaDiaria : null;
                 const varia = (ant && ant > 0) ? Math.round(((s.mediaDiaria - ant) / ant) * 100) : null;
                 const tendencia = varia === null ? '' : varia === 0
-                    ? `<span style="font-size:10px; color:var(--texto-secundario);" title="Igual à semana anterior">＝ 0%</span>`
-                    : `<span style="font-size:10px; font-weight:700; color:${varia > 0 ? 'var(--cor-despacho)' : 'var(--cor-alerta)'};" title="Média por dia comparada com a semana anterior">${varia > 0 ? '▲' : '▼'} ${Math.abs(varia)}%</span>`;
+                    ? `<span style="font-size:11.5px; color:var(--texto-secundario);" title="Igual à semana anterior">＝ 0%</span>`
+                    : `<span style="font-size:11.5px; font-weight:700; color:${varia > 0 ? 'var(--cor-despacho)' : 'var(--cor-alerta)'};" title="Média por dia comparada com a semana anterior">${varia > 0 ? '▲' : '▼'} ${Math.abs(varia)}%</span>`;
                 const larg = Math.max(3, Math.round((s.mediaDiaria / maiorMedia) * 100));
                 return `
             <div style="padding:6px 6px 6px 8px; margin:0 -6px; border-bottom:1px solid var(--borda-cor); ${s.ehSemanaAtual ? `background:rgba(217,164,65,0.14); border-left:3px solid var(--cor-selecao); border-radius:4px;` : 'border-left:3px solid transparent;'}">
-                <div style="display:flex; justify-content:space-between; align-items:baseline; font-size:11px;">
-                    <span style="color:var(--texto-secundario);">${s.rotulo}${s.ehSemanaAtual ? ' <span class="pill" style="background:var(--cor-selecao); color:#1c1710; padding:1px 7px; font-size:9px; margin-left:4px;">SEMANA ATUAL</span>' : ''}</span>
+                <div style="display:flex; justify-content:space-between; align-items:baseline; font-size:12px;">
+                    <span style="color:var(--texto-secundario);">${s.rotulo}${s.ehSemanaAtual ? ' <span class="pill" style="background:var(--cor-selecao); color:#1c1710; padding:1px 7px; font-size:10.5px; margin-left:4px;">SEMANA ATUAL</span>' : ''}</span>
                     <span style="text-align:right;">
-                        <strong style="font-size:14px; font-variant-numeric:tabular-nums;">${s.mediaDiaria.toLocaleString('pt-BR')}<span style="font-size:10px; font-weight:400; color:var(--texto-secundario);"> peças/dia</span></strong>
-                        <span style="font-size:10px; color:var(--texto-secundario); display:block; font-variant-numeric:tabular-nums;">${s.totalOPs.toLocaleString('pt-BR')} OP(s) · <b>${s.mediaOPsDia.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</b> OPs/dia ${tendencia}</span>
+                        <strong style="font-size:14px; font-variant-numeric:tabular-nums;">${s.mediaDiaria.toLocaleString('pt-BR')}<span style="font-size:11.5px; font-weight:400; color:var(--texto-secundario);"> peças/dia</span></strong>
+                        <span style="font-size:11.5px; color:var(--texto-secundario); display:block; font-variant-numeric:tabular-nums;">${s.totalOPs.toLocaleString('pt-BR')} OP(s) · <b>${s.mediaOPsDia.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</b> OPs/dia ${tendencia}</span>
                     </span>
                 </div>
                 <div style="height:4px; border-radius:2px; background:var(--borda-cor); margin-top:5px;" title="Média por dia, comparada com a melhor semana do mês"><div style="height:100%; width:${larg}%; border-radius:2px; background:${corSetor};"></div></div>
             </div>`;
             }).join('')
-            : `<div style="font-size:11px; color:var(--texto-secundario); padding:8px 0;">Sem dados importados pra esse mês ainda.</div>`;
+            : `<div style="font-size:12px; color:var(--texto-secundario); padding:8px 0;">Sem dados importados pra esse mês ainda.</div>`;
         return `
         <div class="kpi-card" onclick="abrirDetalheSetorKPI('${setor}')" title="Clique para ver o detalhe do setor (dia a dia, OPs de cada dia, fábrica x externo)" style="flex:1; min-width:240px; border-top:4px solid ${CORES_SETORES_KPI[setor] || '#999'}; padding:14px; background:var(--bg-card); border-radius:8px; cursor:pointer;">
-            <div style="font-weight:700; margin-bottom:8px; font-size:12px; display:flex; justify-content:space-between; align-items:center;"><span>${setor}</span><span style="font-size:10px; font-weight:600; color:var(--texto-secundario);">detalhes <i class="fas fa-chevron-right"></i></span></div>
+            <div style="font-weight:700; margin-bottom:8px; font-size:12px; display:flex; justify-content:space-between; align-items:center;"><span>${setor}</span><span style="font-size:11.5px; font-weight:600; color:var(--texto-secundario);">detalhes <i class="fas fa-chevron-right"></i></span></div>
             ${linhasSemanas}
             <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-top:8px;">
                 <div>
-                    <div style="font-size:11px; color:var(--texto-secundario);">Lead time médio</div>
+                    <div style="font-size:12px; color:var(--texto-secundario);">Lead time médio</div>
                     <div style="font-size:18px; font-weight:900;">${lead.mediaLeadTime !== null ? lead.mediaLeadTime + ' dias' : '—'}</div>
                 </div>
                 <div style="text-align:right;">
-                    <div style="font-size:11px; color:var(--texto-secundario);">Total no mês</div>
+                    <div style="font-size:12px; color:var(--texto-secundario);">Total no mês</div>
                     <div style="font-size:18px; font-weight:900;">${totalMovimentado.toLocaleString('pt-BR')}</div>
                 </div>
             </div>

@@ -239,7 +239,7 @@ function renderizarEficienciaAcabamento() {
         </tr>`;
     }).join('');
     desenharGraficoEficienciaAcabamento(linhas);
-    const card = (titulo, valor, sub) => `<div class="kpi-card" style="flex:1; min-width:180px; border-top:4px solid #35505C; padding:14px; background:var(--bg-card); border-radius:8px;"><div style="font-size:11px; color:var(--texto-secundario); text-transform:uppercase; font-weight:700;">${titulo}</div><div style="font-size:26px; font-weight:700; font-family:var(--fonte-display);">${valor}</div><div style="font-size:11px; color:var(--texto-secundario);">${sub}</div></div>`;
+    const card = (titulo, valor, sub) => `<div class="kpi-card" style="flex:1; min-width:180px; border-top:4px solid #35505C; padding:14px; background:var(--bg-card); border-radius:8px;"><div style="font-size:12px; color:var(--texto-secundario); text-transform:uppercase; font-weight:700;">${titulo}</div><div style="font-size:26px; font-weight:700; font-family:var(--fonte-display);">${valor}</div><div style="font-size:12px; color:var(--texto-secundario);">${sub}</div></div>`;
     $('efAcabResumo').innerHTML =
         card('Eficiência do mês', tot.efic !== null ? fmt(tot.efic, 1) + '%' : '—', tot.disp ? `${tot.diasPessoas} de ${linhas.length} dia(s) com pessoas informadas` : 'informe as pessoas por dia') +
         card('Peças no mês', fmt(tot.pecas), `${linhas.length} dia(s) importados`) +

@@ -278,7 +278,7 @@ function renderizarOpsRemovidasSeqCostura() {
             <td>${item.motivo || '<span style="color:var(--texto-secundario);">—</span>'}</td>
             <td>${quemTexto}</td>
             <td style="white-space:nowrap;">${quandoTexto}
-                <button class="btn somente-admin tambem-usuario tambem-sequencia" style="padding:2px 8px; margin-left:8px; background:var(--cor-despacho); font-size:10px;" onclick="restaurarOPRemovidaSeqCostura('${chave}')" title="Restaurar essa OP (volta a aparecer na próxima importação)"><i class="fas fa-rotate-left"></i> RESTAURAR</button>
+                <button class="btn somente-admin tambem-usuario tambem-sequencia" style="padding:2px 8px; margin-left:8px; background:var(--cor-despacho); font-size:11.5px;" onclick="restaurarOPRemovidaSeqCostura('${chave}')" title="Restaurar essa OP (volta a aparecer na próxima importação)"><i class="fas fa-rotate-left"></i> RESTAURAR</button>
             </td>
         </tr>`;
     }).join('');
@@ -339,9 +339,9 @@ function exibirBalancoSeqCostura(antes, depois, opc = {}) {
     const selo = o => seloOPBalanco(o.ciclo, o.op, `${o.op}${o.ciclo ? ' · ' + o.ciclo : ''}`, 'background:var(--bg-card); border:1px solid var(--borda-cor); color:var(--texto-cor); display:inline-block;');
     const ref = o => {
         const cod = String(o.codRef || '').trim(), desc = String(o.ref || '').trim();
-        const codHtml = cod ? `<strong style="font-size:11px; background:var(--bg-card); border:1px solid var(--borda-cor); border-radius:4px; padding:1px 6px;" title="Referência">${cod}</strong>` : '';
+        const codHtml = cod ? `<strong style="font-size:12px; background:var(--bg-card); border:1px solid var(--borda-cor); border-radius:4px; padding:1px 6px;" title="Referência">${cod}</strong>` : '';
         const descSemCod = cod ? desc.replace(cod, '').trim() : desc;
-        return `${codHtml}${descSemCod ? `<span style="color:var(--texto-secundario); font-size:11px;" title="${desc.replace(/"/g, '')}"> ${descSemCod.slice(0, 45)}</span>` : ''}`;
+        return `${codHtml}${descSemCod ? `<span style="color:var(--texto-secundario); font-size:12px;" title="${desc.replace(/"/g, '')}"> ${descSemCod.slice(0, 45)}</span>` : ''}`;
     };
     const barra = pct => `<span style="display:inline-block; width:70px; height:7px; background:var(--borda-cor); border-radius:4px; overflow:hidden; vertical-align:middle;"><span style="display:block; width:${Math.min(100, pct)}%; height:100%; background:var(--cor-sugestao);"></span></span>`;
     const linhaLocais = loc => Object.entries(loc).filter(([, q]) => q > 0).map(([l, q]) => `${nomeLocalBal(l)} ${n(q)}`).join(' + ') || '—';
@@ -406,7 +406,7 @@ function exibirHistoricoBalancoCostura() {
                     ${h.completas.length ? `<div><strong>Completas:</strong> ${h.completas.map(o => `<span class="pill pill-ok">${o.op}${o.ciclo ? ' · ' + o.ciclo : ''} (${n(o.saiu)})</span>`).join(' ')}</div>` : ''}
                 </div>
             </details>`).join('');
-        conteudo = `<div style="font-size:11px; color:var(--texto-secundario); margin-bottom:8px;">Um registro por importação do POR OP. Clique para ver as OPs.</div>${linhas}`;
+        conteudo = `<div style="font-size:12px; color:var(--texto-secundario); margin-bottom:8px;">Um registro por importação do POR OP. Clique para ver as OPs.</div>${linhas}`;
     }
     $('modalBalancoSincronizacao').innerHTML = `
         <div class="modal-card" style="width:680px; max-width:92vw; border-top:5px solid var(--cor-sugestao); max-height:85vh;">
@@ -579,7 +579,7 @@ function renderizarOpsOcultasSeqCostura() {
             <td><strong>${item.op}</strong></td>
             <td>${item.ciclo || '—'}</td>
             <td>${item.descRef || ''}</td>
-            <td style="text-align:center;"><button class="btn somente-admin tambem-usuario tambem-sequencia" style="padding:2px 8px; background:var(--cor-despacho); font-size:10px;" onclick="reexibirOPOcultaSeqCostura('${chave}')" title="Reexibir essa OP na sequência"><i class="fas fa-eye"></i> REEXIBIR</button></td>
+            <td style="text-align:center;"><button class="btn somente-admin tambem-usuario tambem-sequencia" style="padding:2px 8px; background:var(--cor-despacho); font-size:11.5px;" onclick="reexibirOPOcultaSeqCostura('${chave}')" title="Reexibir essa OP na sequência"><i class="fas fa-eye"></i> REEXIBIR</button></td>
         </tr>`).join('');
 }
 

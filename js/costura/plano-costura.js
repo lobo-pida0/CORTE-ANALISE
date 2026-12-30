@@ -106,7 +106,7 @@ function htmlFinalizacaoPlanoCostura(o, atuais) {
     const salva = formatarDataBR(o.fin) || '—';
     const k = chaveOPPlanoCostura(o), agora = atuais ? formatarDataBR(atuais[k]) : '';
     const mudou = o.fin && agora && agora !== salva;
-    return `${salva}${mudou ? ` <span style="color:var(--cor-alerta); font-weight:700; font-size:10px;" title="A data de finalização dessa OP foi alterada na SEQUÊNCIA depois que você salvou o plano">→ agora ${agora}</span>` : ''}`;
+    return `${salva}${mudou ? ` <span style="color:var(--cor-alerta); font-weight:700; font-size:11.5px;" title="A data de finalização dessa OP foi alterada na SEQUÊNCIA depois que você salvou o plano">→ agora ${agora}</span>` : ''}`;
 }
 
 // Saída do PNP ENFESTO num dia, por OP ("ciclo-OP" → { q }), a partir das movimentações do KPI (setor ENFESTO).
@@ -252,13 +252,13 @@ function renderizarPlanoDoTipo(tipo) {
         plano.ops.forEach(o => { (grupos[o.grupo || 'Outros'] = grupos[o.grupo || 'Outros'] || []).push(o); });
         $(C.lista).innerHTML = Object.entries(grupos).map(([g, ops]) => `
             <div style="border:1px solid var(--borda-cor); border-radius:8px; margin-bottom:8px; background:var(--bg-painel);">
-                <div style="padding:8px 12px; font-weight:700; font-size:13px;">${esc(g)} <span style="font-weight:400; font-size:11px; color:var(--texto-secundario);">${ops.length} OPs · ${fmt(ops.reduce((t, o) => t + o.qtd, 0))} peças</span></div>
+                <div style="padding:8px 12px; font-weight:700; font-size:13px;">${esc(g)} <span style="font-weight:400; font-size:12px; color:var(--texto-secundario);">${ops.length} OPs · ${fmt(ops.reduce((t, o) => t + o.qtd, 0))} peças</span></div>
                 <div style="padding:0 12px 8px;">${ops.map(o => `<div style="display:flex; gap:10px; align-items:center; padding:4px 0; border-top:1px solid var(--borda-cor); font-size:12px;">
                     <strong style="min-width:70px;">${esc(o.op)}</strong><span style="color:var(--texto-secundario); min-width:70px;">ciclo ${esc(o.ciclo || '—')}</span>
-                    <span style="min-width:150px; font-size:11px;" title="Data de finalização no dia em que a OP foi salva no plano">final.: ${htmlFinalizacaoPlanoCostura(o, atuais)}</span>
+                    <span style="min-width:150px; font-size:12px;" title="Data de finalização no dia em que a OP foi salva no plano">final.: ${htmlFinalizacaoPlanoCostura(o, atuais)}</span>
                     <span style="flex:1; color:var(--texto-secundario); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(String(o.desc).slice(0, 60))}</span>
                     <strong style="min-width:60px; text-align:right;">${fmt(o.qtd)}</strong>
-                    ${admin && dia >= hojeISOLocalPlanoCostura() ? `<button type="button" class="btn" style="padding:2px 8px; font-size:11px; margin:0; background:var(--bg-card); color:var(--texto-cor); border:1px solid var(--borda-cor);" onclick="tirarOPDoPlanoCostura('${esc(o.op)}', '${esc(o.ciclo || '')}', '${tipo}', '${dia}')" title="Tirar essa OP do plano desse dia"><i class="fas fa-xmark"></i> TIRAR</button>` : ''}</div>`).join('')}</div>
+                    ${admin && dia >= hojeISOLocalPlanoCostura() ? `<button type="button" class="btn" style="padding:2px 8px; font-size:12px; margin:0; background:var(--bg-card); color:var(--texto-cor); border:1px solid var(--borda-cor);" onclick="tirarOPDoPlanoCostura('${esc(o.op)}', '${esc(o.ciclo || '')}', '${tipo}', '${dia}')" title="Tirar essa OP do plano desse dia"><i class="fas fa-xmark"></i> TIRAR</button>` : ''}</div>`).join('')}</div>
             </div>`).join('');
     }
     renderizarConferenciaPlanoCostura(tipo);
@@ -277,27 +277,27 @@ function renderizarConferenciaPlanoCostura(tipo) {
     el.innerHTML = dias.map((d, i) => {
         const obsDia = (obterPlanosCostura(tipo)[d] || {}).obs || {};
         const r = compararPlanoCostura(d, tipo);
-        const btnExcel = `<button type="button" class="btn" style="padding:2px 8px; font-size:11px; margin:0 0 0 auto; background:var(--bg-card); color:var(--cor-despacho); border:1px solid var(--borda-cor);" onclick="event.preventDefault(); event.stopPropagation(); exportarPlanoXRealizadoExcel('${tipo}', '${d}')" title="Baixa o Excel só deste dia"><i class="fas fa-file-excel"></i> EXCEL</button>`;
-        const btnExcluir = podeEditar ? `<button type="button" class="btn" style="padding:2px 8px; font-size:11px; margin:0; background:var(--bg-card); color:var(--cor-alerta); border:1px solid var(--borda-cor);" onclick="event.preventDefault(); event.stopPropagation(); excluirPlanoCostura('${d}', '${tipo}')" title="Excluir este plano (some da nuvem também)"><i class="fas fa-trash"></i> EXCLUIR</button>` : '';
-        const cab = `<strong>${formatarChaveDataBR(d)}</strong> <span style="color:var(--texto-secundario); font-size:11px;">(${r.plano.ops.length} OPs, ${fmt(r.plano.ops.reduce((t, o) => t + o.qtd, 0))} peças${r.plano.cap ? ' · ' + htmlCapacidadePlanoCostura(r.plano) : ''})</span>`;
+        const btnExcel = `<button type="button" class="btn" style="padding:2px 8px; font-size:12px; margin:0 0 0 auto; background:var(--bg-card); color:var(--cor-despacho); border:1px solid var(--borda-cor);" onclick="event.preventDefault(); event.stopPropagation(); exportarPlanoXRealizadoExcel('${tipo}', '${d}')" title="Baixa o Excel só deste dia"><i class="fas fa-file-excel"></i> EXCEL</button>`;
+        const btnExcluir = podeEditar ? `<button type="button" class="btn" style="padding:2px 8px; font-size:12px; margin:0; background:var(--bg-card); color:var(--cor-alerta); border:1px solid var(--borda-cor);" onclick="event.preventDefault(); event.stopPropagation(); excluirPlanoCostura('${d}', '${tipo}')" title="Excluir este plano (some da nuvem também)"><i class="fas fa-trash"></i> EXCLUIR</button>` : '';
+        const cab = `<strong>${formatarChaveDataBR(d)}</strong> <span style="color:var(--texto-secundario); font-size:12px;">(${r.plano.ops.length} OPs, ${fmt(r.plano.ops.reduce((t, o) => t + o.qtd, 0))} peças${r.plano.cap ? ' · ' + htmlCapacidadePlanoCostura(r.plano) : ''})</span>`;
         if (r.estado !== 'conferido') {
             const msg = r.estado === 'aguardando' ? `aguardando o relatório de ${formatarChaveDataBR(r.dataConf)}${tipo === 'enfesto' ? ' (movimentação do PNP ENFESTO no KPI)' : ''}` : `o relatório de ${formatarChaveDataBR(r.dataConf)} foi importado antes dessa versão (sem o detalhe por OP) — reimporte-o`;
             return `<div style="border:1px solid var(--borda-cor); border-radius:8px; padding:10px 12px; margin-bottom:8px; background:var(--bg-painel); font-size:12px;">${cab} <span class="pill" style="background:var(--borda-cor); color:var(--texto-cor); margin-left:8px;">${msg}</span> ${btnExcel} ${btnExcluir}</div>`;
         }
         const cor = r.pct >= 80 ? 'var(--cor-despacho)' : (r.pct >= 50 ? 'var(--cor-sugestao)' : 'var(--cor-alerta)');
         const linhas = r.itens.sort((a, b) => ({ nao: 0, parcial: 1, completa: 2 })[a.status] - ({ nao: 0, parcial: 1, completa: 2 })[b.status]).map(x => `<tr>
-            <td style="white-space:nowrap;"><strong>${esc(x.op)}</strong> <span style="font-size:11px; color:var(--texto-secundario);">ciclo ${esc(x.ciclo || '—')}</span></td>
+            <td style="white-space:nowrap;"><strong>${esc(x.op)}</strong> <span style="font-size:12px; color:var(--texto-secundario);">ciclo ${esc(x.ciclo || '—')}</span></td>
             <td class="plano-conf-produto" title="${esc(x.grupo)} · ${esc(x.desc)}">${esc(x.grupo)} · ${esc(x.desc)}</td>
-            <td style="white-space:nowrap; font-size:11px;">${htmlFinalizacaoPlanoCostura(x, atuais)}</td><td style="text-align:right;">${fmt(x.qtd)}</td><td style="text-align:right;">${fmt(x.saiu)}</td>
-            <td><span style="color:${sel[x.status][1]}; font-weight:700; font-size:11px;">${sel[x.status][0]}</span>${x.status === 'parcial' ? ` <span style="font-size:11px; color:var(--texto-secundario);">faltam ${fmt(x.qtd - x.saiu)}</span>` : ''}</td>
+            <td style="white-space:nowrap; font-size:12px;">${htmlFinalizacaoPlanoCostura(x, atuais)}</td><td style="text-align:right;">${fmt(x.qtd)}</td><td style="text-align:right;">${fmt(x.saiu)}</td>
+            <td><span style="color:${sel[x.status][1]}; font-weight:700; font-size:12px;">${sel[x.status][0]}</span>${x.status === 'parcial' ? ` <span style="font-size:12px; color:var(--texto-secundario);">faltam ${fmt(x.qtd - x.saiu)}</span>` : ''}</td>
             <td class="plano-conf-obs">${(() => { const k = chaveOPPlanoCostura(x), v = obsDia[k] || ''; return podeObs
                 ? `<input type="text" class="plano-obs" maxlength="300" value="${esc(v).replace(/"/g, '&quot;')}" placeholder="${x.status === 'completa' ? 'observação…' : 'justificativa…'}" title="${esc(v).replace(/"/g, '&quot;')}" onclick="event.stopPropagation()" onchange="salvarObsPlanoCostura('${tipo}', '${d}', '${esc(k)}', this.value)">`
-                : (v ? `<span style="font-size:11px;">${esc(v)}</span>` : '<span style="color:var(--texto-secundario);">—</span>'); })()}</td></tr>`).join('');
-        const listaExtras = r.extras.length ? `<div style="font-size:11px; font-weight:700; color:var(--texto-secundario); margin:10px 0 4px;">SAÍRAM SEM ESTAR NO PLANO (${r.extras.length} OPs · ${fmt(r.pecasExtras)} peças)</div>
+                : (v ? `<span style="font-size:12px;">${esc(v)}</span>` : '<span style="color:var(--texto-secundario);">—</span>'); })()}</td></tr>`).join('');
+        const listaExtras = r.extras.length ? `<div style="font-size:12px; font-weight:700; color:var(--texto-secundario); margin:10px 0 4px;">SAÍRAM SEM ESTAR NO PLANO (${r.extras.length} OPs · ${fmt(r.pecasExtras)} peças)</div>
             <div style="font-size:12px; line-height:1.8;">${r.extras.slice(0, 40).map(x => `<span class="pill" style="background:var(--bg-card); border:1px solid var(--borda-cor); color:var(--texto-cor);">${esc(x.chave)} · ${fmt(x.saiu)}</span>`).join(' ')}${r.extras.length > 40 ? ' …' : ''}</div>` : '';
         // Total feito no dia = tudo que saiu das OPs do plano + o que saiu fora do plano
         const totalDia = `<div class="plano-total-dia" title="Saída do dia: o que saiu das OPs do plano (mesmo acima do programado) somado ao que saiu de OPs que não estavam no plano">
-            <div style="font-size:11px; font-weight:700; color:var(--texto-secundario);">TOTAL FEITO NO DIA</div>
+            <div style="font-size:12px; font-weight:700; color:var(--texto-secundario);">TOTAL FEITO NO DIA</div>
             <div style="font-size:12px; color:var(--texto-secundario);">${fmt(r.pecasSaiuPlano)} do plano + ${fmt(r.pecasExtras)} fora do plano</div>
             <div style="font-size:20px; font-weight:900; color:var(--texto-cor);">${fmt(r.pecasSaiuPlano + r.pecasExtras)} <span style="font-size:12px; font-weight:700;">peças</span></div></div>`;
         const extras = `<div style="display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap;"><div style="flex:1; min-width:240px;">${listaExtras}</div>${totalDia}</div>`;
@@ -308,7 +308,7 @@ function renderizarConferenciaPlanoCostura(tipo) {
                 <span>${fmt(r.pecasCumpridas)} de ${fmt(r.pecasProgramadas)} peças</span>
                 ${btnExcel}${btnExcluir}
                 <span style="color:var(--cor-despacho);">${r.qtdCompletas} completas</span><span style="color:var(--cor-sugestao);">${r.qtdParciais} parciais</span><span style="color:var(--cor-alerta);">${r.qtdNao} não saíram</span></summary>
-            <table class="tabela-dados plano-conf-tabela" style="width:100%; margin-top:8px;"><colgroup><col style="width:120px;"><col style="width:30%;"><col style="width:110px;"><col style="width:100px;"><col style="width:70px;"><col style="width:170px;"><col></colgroup>
+            <table class="tabela-dados plano-conf-tabela" style="width:100%; margin-top:8px;"><colgroup><col style="width:120px;"><col style="width:30%;"><col style="width:115px;"><col style="width:122px;"><col style="width:72px;"><col style="width:170px;"><col></colgroup>
                 <thead><tr><th>OP</th><th>GRUPO / PRODUTO</th><th>FINALIZAÇÃO (SALVA)</th><th style="text-align:right;">PROGRAMADO</th><th style="text-align:right;">SAIU</th><th>SITUAÇÃO</th><th>OBSERVAÇÃO / JUSTIFICATIVA</th></tr></thead><tbody>${linhas}</tbody></table>${extras}
         </details>`;
     }).join('');
@@ -331,7 +331,7 @@ function abrirSubabaPlano(tipo) {
     if (!PLANO_CFG[tipo]) tipo = 'costura';
     [['costura', 'subaba-plano-costura'], ['acabamento', 'subaba-plano-acabamento'], ['enfesto', 'subaba-plano-enfesto']].forEach(([t, id]) => { if ($(id)) $(id).style.display = t === tipo ? '' : 'none'; });
     const ativo = (id, on, cor) => { const b = $(id); if (!b) return; b.style.background = on ? cor : 'var(--bg-card)'; b.style.color = on ? 'white' : 'var(--texto-cor)'; b.style.border = on ? 'none' : '1px solid var(--borda-cor)'; };
-    ativo('btnSubPlanoCostura', tipo === 'costura', 'var(--cor-sugestao)'); ativo('btnSubPlanoAcabamento', tipo === 'acabamento', '#5C4A35'); ativo('btnSubPlanoEnfesto', tipo === 'enfesto', '#3D5C35');
+    ativo('btnSubPlanoCostura', tipo === 'costura', 'var(--cor-primaria)'); ativo('btnSubPlanoAcabamento', tipo === 'acabamento', 'var(--cor-primaria)'); ativo('btnSubPlanoEnfesto', tipo === 'enfesto', 'var(--cor-primaria)');
     renderizarPlanoCostura();
 }
 

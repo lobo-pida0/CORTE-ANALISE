@@ -285,14 +285,14 @@ function renderizarAbaPrioridades() {
         const estrela = `<i class="fas fa-star" style="cursor:pointer; color:${destacada ? '#B8862A' : 'var(--borda-cor)'};" onclick="toggleDestaquePrioridade('${chaveDestaOP}')" title="${destacada ? 'Tirar destaque' : 'Destacar — faça essa primeiro'}"></i>`;
         return `
         <tr style="${destacada ? 'background:rgba(184, 134, 42, 0.15);' : ''}">
-            <td>${estrela} <strong>${op.id}</strong>${op.ciclo ? ` <span style="font-size:10px; color:var(--texto-secundario);" title="Ciclo">${op.ciclo}</span>` : ''}${ehManual ? ' <i class="fas fa-hand" style="font-size:9px; color:var(--texto-secundario);" title="Adicionada manualmente"></i>' : ''}${ehAutomatica ? ' <i class="fas fa-file-import" style="font-size:9px; color:var(--texto-secundario);" title="Não existe na Sincronização — montada com dado do Destino"></i>' : ''}</td>
+            <td>${estrela} <strong>${op.id}</strong>${op.ciclo ? ` <span style="font-size:11.5px; color:var(--texto-secundario);" title="Ciclo">${op.ciclo}</span>` : ''}${ehManual ? ' <i class="fas fa-hand" style="font-size:10.5px; color:var(--texto-secundario);" title="Adicionada manualmente"></i>' : ''}${ehAutomatica ? ' <i class="fas fa-file-import" style="font-size:10.5px; color:var(--texto-secundario);" title="Não existe na Sincronização — montada com dado do Destino"></i>' : ''}</td>
             <td>${op.numeroPrioridade !== null && op.numeroPrioridade !== undefined ? op.numeroPrioridade : '<span style="color:var(--texto-secundario);">—</span>'}</td>
             <td>${escHtml(op.desc)}</td>
             <td><span class="pill selo-setor">${obterSetorExibicaoPrioridade(op)}</span></td>
             <td style="text-align:right;">${op.qtd}</td>
             <td style="text-align:right; color:${(op.diasLocal || 0) >= 3 ? 'var(--cor-alerta)' : 'var(--texto-cor)'};">${op.diasLocal || 0}</td>
             <td>${op.mesDestino ? `<span class="pill selo-mes">${op.mesDestino}</span>` : '<span style="color:var(--texto-secundario);">—</span>'}</td>
-            <td style="font-size:11px;">${localProducao || '<span style="color:var(--texto-secundario);">—</span>'}</td>
+            <td style="font-size:12px;">${localProducao || '<span style="color:var(--texto-secundario);">—</span>'}</td>
             <td>${botaoRemover}</td>
         </tr>
     `;
@@ -326,7 +326,7 @@ function renderizarNecessidadePorReferencia() {
             <td>${l.tam || '-'}</td>
             <td style="text-align:right; font-weight:900; color:var(--cor-alerta); font-size:14px;">${l.total.toLocaleString('pt-BR')}</td>
             <td style="text-align:right;">${l.qtdPedidos}</td>
-            <td style="font-size:11px; color:var(--texto-secundario);">${l.pedidos.slice(0, 5).join(', ')}${l.pedidos.length > 5 ? ` +${l.pedidos.length - 5}` : ''}</td>
+            <td style="font-size:12px; color:var(--texto-secundario);">${l.pedidos.slice(0, 5).join(', ')}${l.pedidos.length > 5 ? ` +${l.pedidos.length - 5}` : ''}</td>
         </tr>
     `).join('');
 }
@@ -422,13 +422,13 @@ function pesquisarSequenciamentoPedido() {
             if (!melhor) {
                 const algumaComGrade = jornada.some(j => j.grade);
                 indicador = algumaComGrade
-                    ? `<span class="pill" style="background:var(--cor-alerta); font-size:9px;"><i class="fas fa-triangle-exclamation"></i> nenhuma OP tem esse tamanho</span>`
-                    : `<span class="pill" style="background:var(--cor-historico); font-size:9px;">grade não conferida</span>`;
+                    ? `<span class="pill" style="background:var(--cor-alerta); font-size:10.5px;"><i class="fas fa-triangle-exclamation"></i> nenhuma OP tem esse tamanho</span>`
+                    : `<span class="pill" style="background:var(--cor-historico); font-size:10.5px;">grade não conferida</span>`;
             } else {
                 const posConhecida = melhor.posicao !== null;
                 indicador = posConhecida
-                    ? `<span class="pill" style="background:var(--cor-despacho); font-size:9px;"><i class="fas fa-arrow-right"></i> use a OP ${melhor.op} (${melhor.local})</span>`
-                    : `<span class="pill" style="background:var(--cor-selecao); color:#2d3436; font-size:9px;">OP ${melhor.op} num local ainda não mapeado (${melhor.local})</span>`;
+                    ? `<span class="pill" style="background:var(--cor-despacho); font-size:10.5px;"><i class="fas fa-arrow-right"></i> use a OP ${melhor.op} (${melhor.local})</span>`
+                    : `<span class="pill" style="background:var(--cor-selecao); color:#2d3436; font-size:10.5px;">OP ${melhor.op} num local ainda não mapeado (${melhor.local})</span>`;
             }
             return `<div style="display:inline-flex; flex-direction:column; align-items:flex-start; gap:4px; background:var(--bg-painel); border:1px solid var(--borda-cor); border-radius:6px; padding:6px 10px; margin:0 8px 8px 0;">
                 ${l.faltaProduzir > 0
@@ -453,11 +453,11 @@ function pesquisarSequenciamentoPedido() {
         return `
             <div style="border-left:4px solid var(--cor-roxo); background:var(--bg-card); border:1px solid var(--borda-cor); border-radius:8px; padding:12px; margin-bottom:14px;">
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
-                    <strong style="font-size:13px;"><i class="fas fa-tag"></i> ${referencia}${descricaoRef ? ` <span style="font-weight:normal; color:var(--texto-secundario); font-size:11px;">— ${escHtml(descricaoRef)}</span>` : ''}</strong>
-                    <span style="font-size:11px; color:var(--texto-secundario);">${jornada.length} OP(s) encontrada(s) na jornada completa</span>
+                    <strong style="font-size:13px;"><i class="fas fa-tag"></i> ${referencia}${descricaoRef ? ` <span style="font-weight:normal; color:var(--texto-secundario); font-size:12px;">— ${escHtml(descricaoRef)}</span>` : ''}</strong>
+                    <span style="font-size:12px; color:var(--texto-secundario);">${jornada.length} OP(s) encontrada(s) na jornada completa</span>
                 </div>
                 <div style="margin-top:8px;">${linhasTamanhoHtml}</div>
-                ${jornada.length === 0 ? `<div style="font-size:11px; color:var(--texto-secundario); font-style:italic; margin-top:6px;">Nenhuma OP dessa referência encontrada (nem na Planilha A, nem na planilha geral).</div>` : `
+                ${jornada.length === 0 ? `<div style="font-size:12px; color:var(--texto-secundario); font-style:italic; margin-top:6px;">Nenhuma OP dessa referência encontrada (nem na Planilha A, nem na planilha geral).</div>` : `
                 <table class="tabela-dados" style="margin-top:10px;">
                     <thead><tr><th>OP</th><th>LOCAL ATUAL</th><th style="text-align:right;">PEÇAS</th><th style="text-align:right;">GRADE</th><th style="width:120px;">JORNADA</th></tr></thead>
                     <tbody>${linhasJornada}</tbody>
@@ -528,18 +528,18 @@ function pesquisarPedido() {
             let avisoGrade = '';
             if (algumaComGrade) {
                 if (qtdGrade === 0) {
-                    avisoGrade = `<span class="pill" style="background:var(--cor-alerta); font-size:9px;"><i class="fas fa-triangle-exclamation"></i> sem grade ${l.tam}</span>`;
+                    avisoGrade = `<span class="pill" style="background:var(--cor-alerta); font-size:10.5px;"><i class="fas fa-triangle-exclamation"></i> sem grade ${l.tam}</span>`;
                 } else if (qtdGrade < l.faltaProduzir) {
-                    avisoGrade = `<span class="pill" style="background:var(--cor-selecao); font-size:9px; color:#2d3436;"><i class="fas fa-circle-half-stroke"></i> ${qtdGrade}/${l.faltaProduzir} coberto</span>`;
+                    avisoGrade = `<span class="pill" style="background:var(--cor-selecao); font-size:10.5px; color:#2d3436;"><i class="fas fa-circle-half-stroke"></i> ${qtdGrade}/${l.faltaProduzir} coberto</span>`;
                 } else {
-                    avisoGrade = `<span class="pill" style="background:var(--cor-despacho); font-size:9px;"><i class="fas fa-check"></i> coberto (${qtdGrade})</span>`;
+                    avisoGrade = `<span class="pill" style="background:var(--cor-despacho); font-size:10.5px;"><i class="fas fa-check"></i> coberto (${qtdGrade})</span>`;
                 }
             }
             const detalheContribuicoes = contribuicoes.length === 0 ? '' : `
                 <div style="margin-top:4px; display:flex; flex-direction:column; gap:2px; border-top:1px dashed var(--borda-cor); padding-top:4px;">
                     ${contribuicoes.map(c => {
                         const locaisTxt = c.locais.length > 0 ? c.locais.map(loc => `${loc.local} (${loc.qtd})`).join(' + ') : 'local não informado na grade';
-                        return `<div style="font-size:9px; color:var(--texto-secundario);"><strong style="color:var(--texto-cor);">OP ${c.opId}</strong>: ${c.qtd} pçs · <i class="fas fa-location-dot"></i> ${locaisTxt}</div>`;
+                        return `<div style="font-size:10.5px; color:var(--texto-secundario);"><strong style="color:var(--texto-cor);">OP ${c.opId}</strong>: ${c.qtd} pçs · <i class="fas fa-location-dot"></i> ${locaisTxt}</div>`;
                     }).join('')}
                 </div>`;
             return `<div style="display:inline-flex; flex-direction:column; align-items:flex-start; gap:4px; background:var(--bg-painel); border:1px solid var(--borda-cor); border-radius:6px; padding:6px 10px; margin:0 8px 8px 0; max-width:280px;">
@@ -552,7 +552,7 @@ function pesquisarPedido() {
         }).join('');
 
         const opsHtml = opsExistentes.length === 0
-            ? `<div style="font-size:11px; color:var(--texto-secundario); font-style:italic; margin-top:8px;"><i class="fas fa-triangle-exclamation"></i> Nenhuma OP existente hoje pra essa referência.</div>`
+            ? `<div style="font-size:12px; color:var(--texto-secundario); font-style:italic; margin-top:8px;"><i class="fas fa-triangle-exclamation"></i> Nenhuma OP existente hoje pra essa referência.</div>`
             : `<table class="tabela-dados" style="margin-top:8px;">
                 <thead><tr><th>OP</th><th>CICLO</th><th>ETAPA ATUAL</th><th style="text-align:right;">PEÇAS</th><th style="text-align:right;">DIAS PARADO</th></tr></thead>
                 <tbody>${opsExistentes.map(op => `
@@ -569,8 +569,8 @@ function pesquisarPedido() {
         return `
             <div style="border-left:4px solid var(--cor-roxo); background:var(--bg-card); border:1px solid var(--borda-cor); border-radius:8px; padding:12px; margin-bottom:12px;">
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
-                    <strong style="font-size:13px;"><i class="fas fa-tag"></i> ${referencia}${descricaoRef ? ` <span style="font-weight:normal; color:var(--texto-secundario); font-size:11px;">— ${escHtml(descricaoRef)}</span>` : ''}</strong>
-                    <span style="font-size:11px; color:var(--texto-secundario);">${opsExistentes.length} OP(s) já existente(s) · ${totalOPs} peças já em produção hoje</span>
+                    <strong style="font-size:13px;"><i class="fas fa-tag"></i> ${referencia}${descricaoRef ? ` <span style="font-weight:normal; color:var(--texto-secundario); font-size:12px;">— ${escHtml(descricaoRef)}</span>` : ''}</strong>
+                    <span style="font-size:12px; color:var(--texto-secundario);">${opsExistentes.length} OP(s) já existente(s) · ${totalOPs} peças já em produção hoje</span>
                 </div>
                 <div style="margin-top:8px;">${linhasTamanhoHtml}</div>
                 ${opsHtml}

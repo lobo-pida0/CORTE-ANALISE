@@ -224,7 +224,7 @@ function renderizarListaOPsFilaCorte(opsParam) {
             <td><strong>${o.op}</strong></td>
             <td>${o.ref || '-'}</td>
             <td>${nomeSetor[o.cod] || o.cod}</td>
-            <td><span class="pill" style="background:${c.cor}; font-size:9px;">${o.obs || 'sem info'}</span></td>
+            <td><span class="pill" style="background:${c.cor}; font-size:10.5px;">${o.obs || 'sem info'}</span></td>
             <td style="text-align:right;">${(o.qtd || 0).toLocaleString('pt-BR', { maximumFractionDigits: 0 })}</td>
         </tr>`;
     }).join('');
