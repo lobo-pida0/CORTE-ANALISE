@@ -261,7 +261,7 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
     $('modalDiasExtras').style.display = 'none'; sessaoAdminAtual = velhaS; papelUsuarioAtual = velhoP; document.body.classList.remove('modo-sequencia', 'modo-visitante'); aplicarRestricaoDeAbaVisitante();
     if (bak) localStorage.setItem('diasExtrasSeqProducao', bak); else localStorage.removeItem('diasExtrasSeqProducao'); return r;
   }), [true, false, true, true, true]);
-  igual('papel sequencia: acessa Sequência, KPI (só eficiência da costura), Plano da costura e Produção por grupo; o resto continua fechado', await p.evaluate(() => {
+  igual('papel sequencia: acessa Sequência, KPI (só eficiência da costura), Plano da costura, Produção por grupo e Preparação; o resto continua fechado', await p.evaluate(() => {
     const velhaS = sessaoAdminAtual, velhoP = papelUsuarioAtual, velhoSel = document.querySelector('.aba-conteudo.ativa').id;
     sessaoAdminAtual = { user: { email: 'luis@x.com' } }; papelUsuarioAtual = 'sequencia'; document.body.classList.add('modo-sequencia', 'modo-visitante');
     const liberada = ['aba-seq-costura', 'aba-kpi', 'aba-plano-costura', 'aba-prioridades', 'aba-preparacao', 'aba-producao-grupo'].map(abaLiberadaAgora);
@@ -269,7 +269,7 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
     const r = [liberada.join(), vis('#aba-kpi > .secao:not(#secaoEficienciaCostura)'), vis('#secaoEficienciaCostura'), vis('#btnBaixarMesEfCostura'), vis('#btnLimparMesEfCostura'), vis('#btnPlanoSeqCostura')];
     r.push(exigirLogadoNaSequencia('x'));
     document.body.classList.remove('modo-sequencia', 'modo-visitante'); sessaoAdminAtual = velhaS; papelUsuarioAtual = velhoP; abrirAba(null, velhoSel); return r;
-  }), ['true,true,true,false,false,true', false, true, true, false, true, true]);
+  }), ['true,true,true,false,true,true', false, true, true, false, true, true]);
   // ---------- 10b. Plano da costura ----------
   await p.evaluate(() => {
     localStorage.removeItem('planoCostura'); localStorage.removeItem('eficienciaCostura');
@@ -419,6 +419,26 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
       definirFiltroTipoPreparacao('partes'); r.push(n()); definirFiltroTipoPreparacao('inteiras'); r.push(n()); definirFiltroTipoPreparacao('todas');
       localStorage.setItem('porOPPreparacao', JSON.stringify(bak)); renderizarPreparacao(); return r;
     }), [2, 1, true, 1, 1]);
+    igual('PREPARAÇÃO na nuvem: quem importa publica, os outros veem a mesma lista (só a mais nova vale) e o papel "sequencia" só consulta', await p.evaluate(async () => {
+      const ks = ['porOPPreparacao', 'porOPPreparacaoEm', 'porOPPrepNuvemEm', 'porOPPrepPublicadaEm'], bak = ks.map(k => localStorage.getItem(k)), limpa = () => ks.forEach(k => localStorage.removeItem(k));
+      const velho = supabaseClient, velhaS = sessaoAdminAtual, velhoP = papelUsuarioAtual, T = {}; let falhar = false, envios = 0;
+      supabaseClient = { from: () => ({ upsert: async l => { if (falhar) return { error: { message: 'sem rede' } }; envios++; T[l.id] = JSON.parse(JSON.stringify(l)); return { error: null }; }, select: () => ({ eq: (_, id) => ({ maybeSingle: async () => ({ data: T[id] || null, error: null }) }) }) }) };
+      const mk = op => ({ op, ciclo: '900', local: 'PNP PREP PARTES SUP', parte: false, ref: 'R', descRef: 'CALÇA É', cor: '', qtd: 5, tipo: '', localProd: '', fin: null, dias: 1 });
+      const tem = (ops, em) => { localStorage.setItem('porOPPreparacao', JSON.stringify(ops.map(mk))); localStorage.setItem('porOPPreparacaoEm', em); }, lista = () => obterOPsPreparacao().map(o => o.op).join();
+      const entra = (quem, papel) => { sessaoAdminAtual = { user: { email: quem + '@x.com' } }; papelUsuarioAtual = papel; };
+      try {
+        limpa(); entra('raquel', 'usuario'); tem(['1', '2'], '2026-12-30T10:00:00.000Z'); await carregarOPsPreparacaoDaNuvem();   // já tinha importado antes de existir a publicação
+        const r = [envios];
+        limpa(); entra('luis', 'sequencia'); await carregarOPsPreparacaoDaNuvem(); abrirSubabaPreparacao('SUP');
+        const inp = $('preparacaoConteudo').querySelector('.prep-obs'), fogo = $('preparacaoConteudo').querySelector('.prep-urg');
+        r.push(lista(), obterOPsPreparacao()[0].descRef, abaLiberadaAgora('aba-preparacao'), inp.readOnly, fogo.hasAttribute('onclick'));
+        tem(['velha'], '2026-12-31T10:00:00.000Z'); await carregarOPsPreparacaoDaNuvem(); r.push(envios);   // quem só consulta nunca publica
+        limpa(); entra('admin', 'admin'); tem(['antiga'], '2026-12-01T10:00:00.000Z'); await carregarOPsPreparacaoDaNuvem(); r.push(lista(), envios);   // a daqui é mais velha: vale a da nuvem
+        falhar = true; tem(['3'], '2026-12-30T12:00:00.000Z'); await publicarOPsPreparacao(); await carregarOPsPreparacaoDaNuvem(); r.push(lista(), envios);
+        falhar = false; await carregarOPsPreparacaoDaNuvem(); await carregarOPsPreparacaoDaNuvem(); r.push(envios);   // reenvia uma vez só
+        return r;
+      } finally { supabaseClient = velho; sessaoAdminAtual = velhaS; papelUsuarioAtual = velhoP; ks.forEach((k, i) => bak[i] === null ? localStorage.removeItem(k) : localStorage.setItem(k, bak[i])); renderizarPreparacao(); }
+    }), [1, '1,2', 'CALÇA É', true, true, false, 1, '1,2', 1, '3', 1, 2]);
     igual('marcar urgente não tira a janela do lugar na tela (nem a página, nem o quadro do grupo, nem a janela voltam pro topo)', await p.evaluate(async () => {
       const bak = localStorage.getItem('porOPPreparacao'), L = [], abaAntes = document.querySelector('.aba-conteudo.ativa');
       ['PNP PREP PARTES SUP', 'PNP PREP GOLA E PUNHO', 'PNP COSTURA PROGAMADA'].forEach((local, j) => { for (let i = 0; i < 40; i++) L.push({ op: 'S' + j + i, ciclo: '400', local, parte: false, ref: '', descRef: 'X', cor: '', qtd: 1, tipo: '', localProd: '', fin: null, dias: i }); });
@@ -780,7 +800,7 @@ function verdade(nome, cond, detalhe) { if (cond) ok++; else falhas.push(`${nome
       const out = { visiveis, ativa, usuario: exigirAdminOuUsuario('x'), admin: exigirAdmin('x'), visitante: document.body.classList.contains('modo-visitante') };
       papelUsuarioAtual = velhoP; sessaoAdminAtual = velhaS; aplicarRestricaoDeAbaVisitante(); return out;
     });
-    igual('papel "sequencia": Sequência, KPI e Plano da costura, sem ações de admin ou usuário', r, { visiveis: ['aba-kpi', 'aba-seq-costura', 'aba-plano-costura', 'aba-producao-grupo'], ativa: 'aba-seq-costura', usuario: false, admin: false, visitante: true });
+    igual('papel "sequencia": Sequência, KPI e Plano da costura, sem ações de admin ou usuário', r, { visiveis: ['aba-kpi', 'aba-seq-costura', 'aba-preparacao', 'aba-plano-costura', 'aba-producao-grupo'], ativa: 'aba-seq-costura', usuario: false, admin: false, visitante: true });
     const fSeq = path.join(os.tmpdir(), 'corte-pro-seq-role.csv');
     fs.writeFileSync(fSeq, 'Descricao Local;OP;Ciclo;Qt OP Local\nPNP COST INF CALCA;9901;211;40\n');
     await p.evaluate(() => { localStorage.removeItem('porOPCosturaDetalhado'); sessaoAdminAtual = { user: { email: 'luis@x.com' } }; papelUsuarioAtual = 'sequencia'; atualizarIndicadorLogin(); });

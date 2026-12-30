@@ -247,6 +247,8 @@ window.onload = function () {
         // a página na mão pra ver publicação nova. Admin não precisa disso (usa
         // o dado local, ao vivo).
         setInterval(() => { if (precisaDadosGeraisNuvem()) carregarTudoDaNuvemParaVisitante(); }, 3 * 60 * 1000);
+        // aba PREPARAÇÃO aberta na tela: busca sozinha a lista, os urgentes e as observações que outra pessoa mandou
+        setInterval(() => { const a = $('aba-preparacao'); if (sessaoAdminAtual && !document.hidden && a && a.classList.contains('ativa')) carregarUrgentesPreparacaoDaNuvem(); }, 3 * 60 * 1000);
         // aba PLANO aberta na tela: busca sozinha o plano e os relatórios que outra pessoa mandou
         setInterval(() => { const a = $('aba-plano-costura'); if (sessaoAdminAtual && !document.hidden && a && a.classList.contains('ativa')) atualizarPlanoDaNuvem(); }, 3 * 60 * 1000);
         // Remoções do Seq. Costura são diferentes — precisam ficar iguais em
