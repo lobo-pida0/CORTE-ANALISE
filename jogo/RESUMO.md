@@ -8,7 +8,7 @@ Atualizado em 30/12/2026. Leia este arquivo antes de mexer no jogo.
 - **Músicas:** `jogo/musica/`, com autores e licenças em `CREDITOS.txt`.
 - **Protótipo 3D:** `jogo/prototipo-3d.html`. É uma ideia guardada para o futuro.
 - **Branch:** `claude/sweet-fermat-7lngfe`. Salvar e enviar depois de cada mudança.
-- **Link público:** https://claude.ai/artifact/4kF7EzLYd1E5oonYMidG5J (versão `1798597184-cd02`, igual ao arquivo do projeto).
+- **Link público:** https://claude.ai/artifact/4kF7EzLYd1E5oonYMidG5J (versão `1798597184-cd02`, ainda sem os ajustes de celular).
 - **Álbum de fotos e vídeos (privado):** https://claude.ai/artifact/RcDv9bBGSjybF12rnaHPLo
 - **Resto do repositório:** é um aplicativo de trabalho, sem relação com o jogo. Não mexer.
 
@@ -17,7 +17,7 @@ Atualizado em 30/12/2026. Leia este arquivo antes de mexer no jogo.
 - Responder em português, simples e sem termos técnicos. O dono do jogo prefere conversa solta, com gíria e palavrão liberados. Textos do jogo, commits e documentos ficam limpos.
 - **Perguntar sempre antes de atualizar o link público.** Antes de publicar, conferir se a versão no ar ainda é a última conhecida. Se for outra, juntar as mudanças em vez de passar por cima.
 - Testar no navegador antes de entregar: luta, salvar e continuar, menus pelo teclado, tamanhos de tela.
-- O foco é o computador. O celular fica para depois.
+- O foco é o computador. O celular também funciona, deitado ou em pé (em pé o jogo gira sozinho). Testar os dois.
 
 ## O jogo hoje
 
