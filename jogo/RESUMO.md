@@ -9,7 +9,7 @@ Atualizado em 30/12/2026. Leia este arquivo antes de mexer no jogo.
 - **Arte pintada:** `jogo/arte/` (arquivos usados pelo jogo) e `jogo/arte-nova/` (originais, folhas e programas; ler o `LEIA.md` de lá).
 - **Protótipo 3D:** `jogo/prototipo-3d.html`. É uma ideia guardada para o futuro.
 - **Branch:** `claude/sweet-fermat-7lngfe`. Salvar e enviar depois de cada mudança.
-- **Link público:** https://claude.ai/artifact/4kF7EzLYd1E5oonYMidG5J (versão `1798646188-59c2`, ainda sem a arte pintada).
+- **Link público:** https://claude.ai/artifact/4kF7EzLYd1E5oonYMidG5J (versão `1798778032-a01a`, igual ao arquivo do projeto).
 - **Álbum de fotos e vídeos (privado):** https://claude.ai/artifact/RcDv9bBGSjybF12rnaHPLo
 - **Resto do repositório:** é um aplicativo de trabalho, sem relação com o jogo. Não mexer.
 
