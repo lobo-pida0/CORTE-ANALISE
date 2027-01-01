@@ -1,0 +1,7 @@
+Fonte do protótipo 3D (prototipo-3d.html).
+- main.js: cena em Three.js 0.187 (cenário 3D, luz da lanterna, sprites do jogo em pé no cenário).
+- sprites.js é gerado a partir do index.html (tabela CH e o código de sprites, de "const PX" até heroRows),
+  com a linha final: export {CH,SPR,mkSprite,HERO_FR,HFRONT,heroRows,ACC,shade};
+- Para gerar o arquivo único: npm i three@0.187.0 esbuild, depois
+  npx esbuild main.js --bundle --minify --format=iife --outfile=bundle.js
+  e cole o bundle no lugar de /*BUNDLE*/ em shell.html.
