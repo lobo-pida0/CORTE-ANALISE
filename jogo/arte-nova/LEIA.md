@@ -33,3 +33,10 @@ provavelmente por limite mensal.
 `morfarv.py` faz o mesmo na Árvore: 24 quadros de golpe e 24 de andar (`arvore-*-fluido.webp`, 6 por linha, 480 px).
 Onde os braços se cruzam, só o corpo acompanha, para a imagem não entortar. `montar-teste.py` monta a cópia do jogo com os dois chefes
 e apaga as árvores do cenário que ficam na frente de um chefe.
+
+## Mapa novo (teste, sem usar IA nova)
+
+`mapa/recortes.py` tira samambaias, pedras, cogumelos e musgo da folha de cenário (`folha-cenario.webp`) e cria as texturas do chão.
+`monta6.py` aplica tudo numa cópia do jogo: chão mais escuro com textura pintada, plantas em posições fixas, versões de neve, deserto e outono
+das árvores e pedras, e feixes de luar. Os `monta*.py` rodam em cadeia e esperam os arquivos na mesma pasta de trabalho.
+Ainda no desenho antigo: água, barraca, fogueira, colunas, ossos, cristais, bichinhos, postes e os outros lugares marcantes.
