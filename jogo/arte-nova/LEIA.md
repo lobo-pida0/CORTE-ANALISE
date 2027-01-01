@@ -27,3 +27,9 @@ Folhas no Canva: páginas 4 (golpe) e 5 (andar) do mesmo design.
 (coroa, olhos, boca, caveira, espada, punhos): 21 quadros de golpe e 18 de andar, 6 por linha, 480 px cada. Usa o Python do textrig (OpenCV).
 O mesmo truque serve para a Árvore Anciã. Faltou pintar a segunda metade do golpe: a IA do Canva parou de aceitar pedidos em 01/01/2027,
 provavelmente por limite mensal.
+
+### Árvore Anciã fluida
+
+`morfarv.py` faz o mesmo na Árvore: 24 quadros de golpe e 24 de andar (`arvore-*-fluido.webp`, 6 por linha, 480 px).
+Onde os braços se cruzam, só o corpo acompanha, para a imagem não entortar. `montar-teste.py` monta a cópia do jogo com os dois chefes
+e apaga as árvores do cenário que ficam na frente de um chefe.

@@ -19,8 +19,19 @@ function kKing(e,x,y,r,t,o){const af=st.t-(e.shotT??-9),T=af<.62?af:-e.cd,at=T>-
  const ps=e.kp??at;e.kp=at&&T>=0;if(at&&T>=0&&!ps)for(let q=0;q<20;q++){const a=-Math.PI*Math.random(),v=120+Math.random()*190;st.parts.push({x:x+Math.cos(a)*60,y:y+r*.7,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:0,max:.6,c:q%3?'#9a3ae0':'#d08aff',s:5})}
  g.save();g.translate(x,y+r*.9);g.fillStyle='rgba(5,2,10,.5)';g.beginPath();g.ellipse(0,-2,132,18,0,0,TAU);g.fill();g.scale(1-sy*.8,1+sy);const D=()=>g.drawImage(im,i%6*O,(i/6|0)*O,O,O,-h/2+jx,-h*.945,h,h);D();if(o.flash){g.globalCompositeOperation='lighter';g.globalAlpha=.22;D()}g.restore();g.globalAlpha=1}
 '''
+V={a:'data:image/webp;base64,'+base64.b64encode(open(f'q/s-arv-{a}.webp','rb').read()).decode() for a in('anda','golpe')}
+js+='const AG={},AGS='+str(V).replace("'",'"')+''';for(const k in AGS){const i=new Image();i.src=AGS[k];i.decode().then(()=>{const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const x=c.getContext('2d');x.filter='brightness(1.5) saturate(1.15) contrast(1.05)';x.drawImage(i,0,0);AG[k]=c})}
+const AT=[[0,0],[.2,4],[.46,4.4],[.64,8],[.78,11],[1,11.4],[1.01,12],[1.07,12.4],[1.1,13],[1.3,13.4],[1.45,16],[1.64,20],[1.8,23.9]];
+function aTree(e,x,y,r,t,o){const s=e.st==='slam',af=st.t-(e.shotT??-9),q=rec(e,.45),O=480,h=372;let im=AG.anda,i,sy=0,jx=0;
+ if(s||af<.7){const T=s?1.1-Math.max(0,e.tm):1.1+af;im=AG.golpe;i=Math.min(23,Math.floor(kAt(AT,T)));if(T>.78&&T<1){jx=Math.sin(t*72)*1.6;sy=.02}if(T>=1.1)sy=-.09*Math.exp(-(T-1.1)*10)*Math.cos((T-1.1)*24)}else i=Math.floor(t/1.25%1*24);
+ const at=s||af<.7;if(at!==!!e.wa){e.wa=at}
+ g.save();g.translate(x,y+r*.9);g.fillStyle='rgba(4,2,8,.5)';g.beginPath();g.ellipse(0,-3,im===AG.golpe&&i>=12&&i<20?125:106,18,0,0,TAU);g.fill();g.scale(1-sy*.7,1+sy);const D=()=>g.drawImage(im,i%6*O,(i/6|0)*O,O,O,-h/2+jx,-h*690/720,h,h);D();if(o.flash){g.globalCompositeOperation='lighter';g.globalAlpha=.25;D()}g.restore();g.globalAlpha=1}
+let BBt=-1,BBl=[];const bossNow=()=>{if(BBt!==st.t){BBt=st.t;BBl=st.en.filter(e=>!e.dead&&BOSS.has(e.type)&&e.type!=='nyxar')}return BBl};
+'''
+z="q.a+=((hid?.42:1)-q.a)*.14";assert s.count(z)==1
+s=s.replace(z,"let bo=false;for(const e of bossNow())if(q.y>e.y&&q.y-h<e.y+20&&Math.abs(q.x-e.x)<w*.4+105){bo=true;break}q.a+=((bo?.1:hid?.42:1)-q.a)*.14")
 b="function drawKing(e,x,y,r,t,o){if(PT.rei)";assert s.count(b)==1
 s=s.replace(b,"function drawKing(e,x,y,r,t,o){if(KG.anda&&KG.golpe)return kKing(e,x,y,r,t,o);if(PT.rei)")
 a="function drawTreeAct(e,x,y,r,t,o){if(PT.arv)";assert s.count(a)==1
-s=s.replace(a,js+"function drawTreeAct(e,x,y,r,t,o){if(QG.golpe&&QG.anda)return qTree(e,x,y,r,t,o);if(PT.arv)")
-open('rei.html','w',encoding='utf8').write(s)
+s=s.replace(a,js+"function drawTreeAct(e,x,y,r,t,o){if(AG.golpe&&AG.anda)return aTree(e,x,y,r,t,o);if(PT.arv)")
+open('dupla.html','w',encoding='utf8').write(s)

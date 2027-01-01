@@ -33,7 +33,7 @@ def out(im):
 def folha(fr,n,c=6):
     S=Image.new('RGBA',(O*c,O*((len(fr)+c-1)//c)))
     for i,f in enumerate(fr):S.paste(f,(i%c*O,i//c*O))
-    S.save(f'q/s-rei-{n}.webp',quality=87,method=4);b=Image.new('RGB',S.size,(60,95,78));b.paste(S,(0,0),S);b.resize((O*c*2//3,S.height*2//3)).save(f'q/v-rei-{n}.png')
+    S.save(f'q/s-rei-{n}.webp',quality=76,method=6);b=Image.new('RGB',S.size,(60,95,78));b.paste(S,(0,0),S);b.resize((O*c*2//3,S.height*2//3)).save(f'q/v-rei-{n}.png')
 if __name__=='__main__':
     g=[]
     for a,b,n in((1,2,3),(2,3,3),(3,4,4),(4,5,3),(5,6,3),(6,3,4)):
