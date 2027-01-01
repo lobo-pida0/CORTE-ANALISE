@@ -6,9 +6,10 @@ Atualizado em 30/12/2026. Leia este arquivo antes de mexer no jogo.
 
 - **Jogo:** `jogo/index.html`, um arquivo só (JavaScript e canvas, sem biblioteca).
 - **Músicas:** `jogo/musica/`, com autores e licenças em `CREDITOS.txt`.
+- **Arte pintada:** `jogo/arte/` (arquivos usados pelo jogo) e `jogo/arte-nova/` (originais, folhas e programas; ler o `LEIA.md` de lá).
 - **Protótipo 3D:** `jogo/prototipo-3d.html`. É uma ideia guardada para o futuro.
 - **Branch:** `claude/sweet-fermat-7lngfe`. Salvar e enviar depois de cada mudança.
-- **Link público:** https://claude.ai/artifact/4kF7EzLYd1E5oonYMidG5J (versão `1798646188-59c2`, igual ao arquivo do projeto).
+- **Link público:** https://claude.ai/artifact/4kF7EzLYd1E5oonYMidG5J (versão `1798646188-59c2`, ainda sem a arte pintada).
 - **Álbum de fotos e vídeos (privado):** https://claude.ai/artifact/RcDv9bBGSjybF12rnaHPLo
 - **Resto do repositório:** é um aplicativo de trabalho, sem relação com o jogo. Não mexer.
 
@@ -38,6 +39,8 @@ Atualizado em 30/12/2026. Leia este arquivo antes de mexer no jogo.
 6. Menus e identidade visual novos.
 7. "Soul Ripper" na luta contra Nyxar e créditos rolando no final.
 
+8. Mapa das quatro regiões, Rei Lodo e Árvore Anciã com arte pintada e animação. Se os arquivos de `arte/` não carregarem, o jogo usa o desenho antigo.
+
 ## Decisões do dono do jogo
 
 - **Redesenho dos outros 5 heróis e dos inimigos comuns:** é com ele. Esperar as imagens ou o pedido.
@@ -46,8 +49,12 @@ Atualizado em 30/12/2026. Leia este arquivo antes de mexer no jogo.
 - **Música:** gosta de metal pesado, com foco na batida (referência: trilha do DOOM). Não gosta de som com cara de 8-bit ou de desenho animado.
 - **Objetivo:** um jogo que dê para vender e que não pareça jogo de navegador.
 
+- **Arte pintada (01/01/2027):** quer visual de jogo pago da Steam, sem cara de formas geométricas. Aprovou o estilo dos chefes novos e pediu para não ficarem grandes demais (estão em 74%). Quer animação fluida, com poses de verdade.
+- **Próximos na arte, quando a IA do Canva voltar:** outros chefes, inimigos comuns, heróis, água, barraca, fogueira, colunas, cristais e bichinhos.
+
 ## Licenças para vender
 
+- A arte feita com IA precisa ser declarada no formulário da Steam.
 - "Soul Ripper", de Alexandr Zhelanov, é CC BY 4.0. O nome do autor **tem** que continuar nos créditos.
 - As músicas de "nene" são CC0, de uso livre.
 - Músicas do YouTube servem só de inspiração. Não podem entrar no jogo.

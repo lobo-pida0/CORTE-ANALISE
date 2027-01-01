@@ -47,4 +47,8 @@ r("function lifeSky(cam,vw,vh){","""function clima(cam,vw,vh){const t=st.t,b=st.
  if(b==='floresta'||b==='vila'){g.globalCompositeOperation='lighter';for(let i=0;i<4;i++){const px=(((i*410-cam.x*.35)%(vw*2.6))+vw*2.6)%(vw*2.6)-vw*1.3,a=.045+.03*Math.sin(t*.4+i*2);g.save();g.translate(cam.x+px,cam.y-vh);g.rotate(.34);const w=150+60*(i%3);if(!PT.feixe){const[c,x]=mkC(64,128),im=x.createImageData(64,128);for(let v=0;v<128;v++)for(let u=0;u<64;u++){const o=(v*64+u)*4,d=(u-31.5)/32;im.data[o]=130;im.data[o+1]=190;im.data[o+2]=215;im.data[o+3]=255*Math.pow(Math.max(0,1-d*d),2.2)*Math.pow(1-v/128,1.1)}x.putImageData(im,0,0);PT.feixe=c}g.globalAlpha=a*3.4;g.drawImage(PT.feixe,-w/2,-60,w,vh*2.3);g.restore()}g.globalCompositeOperation='source-over'}
  g.restore();g.globalAlpha=1}
 function lifeSky(cam,vw,vh){""")
+# tamanho dos chefes em relação ao boneco
+for fn in('kKing','aTree'):
+    i=s.index('function '+fn+'(');j=s.index('g.save();g.translate(x,y+r*.9);',i);k=j+len('g.save();g.translate(x,y+r*.9);');s=s[:k]+'g.scale(BTAM,BTAM);'+s[k:]
+r("const KG={},","const BTAM=.74,KG={},")
 open('mapa.html','w',encoding='utf8').write(s)

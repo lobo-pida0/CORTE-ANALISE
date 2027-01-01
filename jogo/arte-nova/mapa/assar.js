@@ -1,0 +1,7 @@
+const {chromium}=require('playwright'),fs=require('fs');(async()=>{const b=await chromium.launch();const p=await b.newPage();p.on('pageerror',e=>console.log('ERRO',e.message));
+let h=fs.readFileSync('mapa.html','utf8');h=h.replace('window.__lm=()=>st;','window.__lm=()=>st;window.__art=()=>({PT,PCI,AG,KG,pvar,PCH:()=>PCH});');fs.writeFileSync('assar.html',h);
+await p.goto('file://'+process.cwd()+'/assar.html');await p.waitForFunction(()=>{const a=window.__art&&__art();return a&&a.PCH()&&a.PT.casa&&a.PT.outono&&a.PT.seca&&a.PT.pedra&&a.PT.pinho&&a.PT.tronco&&a.AG.anda&&a.AG.golpe&&a.KG.anda&&a.KG.golpe},{timeout:20000});
+const L=await p.evaluate(()=>{const a=__art(),o={};const ex=(n,c,mx,q)=>{const k=Math.min(1,mx/Math.max(c.width,c.height)),d=document.createElement('canvas');d.width=Math.round(c.width*k);d.height=Math.round(c.height*k);const x=d.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(c,0,0,d.width,d.height);o[n]=d.toDataURL('image/webp',q)};
+ for(const n of['carvalho','outono','pinho','seca','pedra','tronco','casa'])ex(n,a.PT[n],n==='casa'?440:n==='carvalho'?400:330,.84);for(const n of['carv2','outono2','outono3','pinhoN','secaN','pedraN','pedraD'])ex(n,a.pvar(n),330,.84);
+ for(const k in a.PCI)ex(k[0]==='_'?k.slice(1):k,a.PCI[k],512,k[0]==='_'?.72:.86);ex('rei-anda',a.KG.anda,2880,.78);ex('rei-golpe',a.KG.golpe,2880,.78);ex('arvore-anda',a.AG.anda,2880,.76);ex('arvore-golpe',a.AG.golpe,2880,.76);return o});
+for(const n in L)fs.writeFileSync(`arte/${n}.webp`,Buffer.from(L[n].split(',')[1],'base64'));await b.close()})()
