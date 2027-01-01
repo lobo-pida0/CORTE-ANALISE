@@ -14,3 +14,9 @@ Ela fica só na máquina temporária da sessão. Para reinstalar: clonar, criar 
 opencv-python-headless e mcp, e rodar `pnpm install --ignore-scripts` em `renderer/`, usando o Chromium já instalado.
 
 `animacao/arvore.py` define ossos, cortes e movimentos (parado, anda, golpe). `f-*.webp` são os quadros prontos, 8 por linha, 440 px cada.
+
+## Poses pintadas (caminho preferido)
+
+O dono do jogo achou que a versão com ossos parece "uma imagem só que se mexe". A solução testada é pintar cada pose:
+folha 4 por 2 na IA do Canva, com a imagem do chefe como referência. Ver `poses/`, 8 poses por folha, 520 px cada, pés em 690/720 da altura.
+Folhas no Canva: páginas 4 (golpe) e 5 (andar) do mesmo design.
