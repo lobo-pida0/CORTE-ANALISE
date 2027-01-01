@@ -20,3 +20,10 @@ opencv-python-headless e mcp, e rodar `pnpm install --ignore-scripts` em `render
 O dono do jogo achou que a versão com ossos parece "uma imagem só que se mexe". A solução testada é pintar cada pose:
 folha 4 por 2 na IA do Canva, com a imagem do chefe como referência. Ver `poses/`, 8 poses por folha, 520 px cada, pés em 690/720 da altura.
 Folhas no Canva: páginas 4 (golpe) e 5 (andar) do mesmo design.
+
+### Rei Lodo e quadros do meio
+
+6 poses pintadas (`poses/rei-pose1..6.webp`, página 6 da folha no Canva). `morf.py` cria os quadros do meio por pontos marcados à mão
+(coroa, olhos, boca, caveira, espada, punhos): 21 quadros de golpe e 18 de andar, 6 por linha, 480 px cada. Usa o Python do textrig (OpenCV).
+O mesmo truque serve para a Árvore Anciã. Faltou pintar a segunda metade do golpe: a IA do Canva parou de aceitar pedidos em 01/01/2027,
+provavelmente por limite mensal.
